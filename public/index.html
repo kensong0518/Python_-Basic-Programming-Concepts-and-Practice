@@ -361,7 +361,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
     <div class="page on" id="page-exam">
       <div class="hero" style="text-align:center">
         <h2 id="hero-greet">⌨️ Python與C++ 程式能力自我檢測</h2>
-        <p>程式能力自我檢測・完整解析・Word 報告下載</p>
+        <p>程式能力自我檢測・完整解析・個人學習紀錄追蹤</p>
         <div class="hero-stats">
           <div class="hs"><div class="v" id="hs-exam">0</div><div class="l">已完成模擬考</div></div>
           <div class="hs"><div class="v" id="hs-best">—</div><div class="l">最佳成績</div></div>
@@ -372,7 +372,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         <div class="card" style="text-align:center;padding:2rem;margin-bottom:16px">
           <div style="font-size:50px;margin-bottom:12px">🎯</div>
           <div style="font-size:22px;font-weight:700;margin-bottom:8px">程式能力自我檢測模擬考</div>
-          <p style="color:var(--muted);font-size:13px;margin-bottom:22px">標準考試格式・程式碼縮排顯示・考完直接顯示完整解析 + Word 下載</p>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:22px">標準考試格式・程式碼縮排顯示・考完直接顯示完整解析</p>
           <div style="background:var(--greenll);border-radius:11px;padding:14px;margin-bottom:18px;text-align:left">
             <div style="font-weight:700;color:var(--green);margin-bottom:6px">📋 標準考試規則</div>
             <div style="font-size:13px;color:#1d5c3a;line-height:1.8">
@@ -3985,8 +3985,7 @@ function renderExamResult(rec){
         <div style="font-size:12px;color:#047857;margin-top:2px">所有題目皆已附超詳細解析（含核心觀念、解題步驟、常見陷阱、錯誤選項分析）</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-green btn-sm" onclick="downloadWordReport()">📥 下載 Word 詳解</button>
-        <button class="btn btn-outline btn-sm" onclick="backToExamIntro()">🔄 重新考試</button>
+        <button class="btn btn-green btn-sm" onclick="backToExamIntro()">🔄 重新考試</button>
       </div>
     </div>
   </div>
@@ -4005,95 +4004,6 @@ function renderExamHist(){
   if(wrap) wrap.innerHTML = '';
 }
 
-/* ============ Word 下載 ============ */
-function downloadWordReport(){
-  const rec = G.examState.result;
-  const d = new Date(rec.ts);
-  const ds = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  let chStatHtml = '<table border="1" cellpadding="6" style="border-collapse:collapse;width:100%"><tr style="background:#1d5c3a;color:white"><th>章節</th><th>題數</th><th>答對</th><th>正確率</th></tr>';
-  Object.keys(rec.chStat).sort().forEach(ch=>{
-    const s = rec.chStat[ch];
-    const c = CHS.find(x=>x.id==ch);
-    chStatHtml += `<tr><td>第${ch}章 ${c?c.name:''}</td><td align="center">${s.tot}</td><td align="center">${s.ok}</td><td align="center">${Math.round(s.ok/s.tot*100)}%</td></tr>`;
-  });
-  chStatHtml += '</table>';
-
-  // 把超詳解轉為 Word 美化版
-  function fmtDetailed(text){
-    if(!text) return '';
-    const sectStyles = {
-      '【本題考點】': 'background:#eff6ff;color:#1e40af;border-left:4px solid #3b82f6',
-      '【解題步驟】': 'background:#ecfdf5;color:#065f46;border-left:4px solid #10b981',
-      '【正確答案】': 'background:#ecfdf5;color:#065f46;border-left:4px solid #10b981',
-      '【其他選項說明】': 'background:#fdf2f8;color:#9d174d;border-left:4px solid #ec4899',
-      '【解題關鍵提示】': 'background:#fffbeb;color:#92400e;border-left:4px solid #f59e0b',
-      '【常見錯誤陷阱】': 'background:#fef2f2;color:#991b1b;border-left:4px solid #ef4444',
-      '【延伸觀念】': 'background:#f5f3ff;color:#5b21b6;border-left:4px solid #8b5cf6'
-    };
-    let safe = String(text).replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    Object.entries(sectStyles).forEach(([k,v])=>{
-      const re = new RegExp('^'+k.replace(/([.*+?^=!:${}()|\[\]\/\\])/g,'\\$1')+'$','m');
-      safe = safe.replace(re, `</p><p style="margin:14px 0 6px;padding:8px 12px;font-weight:bold;font-size:14px;${v};border-radius:6px">${k}</p><p style="margin:0;padding:4px 10px;font-size:13px;line-height:1.85;white-space:pre-wrap">`);
-    });
-    return '<p style="margin:0;padding:4px 10px;font-size:13px;line-height:1.85;white-space:pre-wrap">' + safe + '</p>';
-  }
-
-  let qHtml = '';
-  rec.qs.forEach((q,i)=>{
-    const right = rec.ans[i]===q.a;
-    let optHtml = '';
-    q.opts.forEach((o,j)=>{
-      let style = 'padding:7px 12px;margin:4px 0;border:1px solid #ddd;border-radius:5px';
-      let prefix = '';
-      if(j===q.a){ style += ';background:#d1fae5;border-color:#10b981;font-weight:bold'; prefix='✓ '; }
-      if(rec.ans[i]===j && j!==q.a){ style += ';background:#fee2e2;border-color:#ef4444'; prefix='✗ '; }
-      optHtml += `<div style="${style}">${prefix}<strong>${String.fromCharCode(65+j)}:</strong> ${escapeHtml(o)}</div>`;
-    });
-    qHtml += `<div style="margin-bottom:28px;padding:16px;border-left:5px solid ${right?'#10b981':'#ef4444'};background:#fafbfc;border-radius:6px;page-break-inside:avoid">
-      <div style="font-size:13px;color:#6b7280;margin-bottom:8px">第 ${i+1} 題　第 ${q.ch} 章　${right?'<span style="color:#10b981;font-weight:bold">✓ 答對</span>':'<span style="color:#ef4444;font-weight:bold">✗ 答錯</span>'}<br>學生作答：${rec.ans[i]<0?'未作答':String.fromCharCode(65+rec.ans[i])+': '+escapeHtml(q.opts[rec.ans[i]])}　正確答案：${String.fromCharCode(65+q.a)}: ${escapeHtml(q.opts[q.a])}</div>
-      <div style="font-size:16px;font-weight:bold;margin-bottom:10px;color:#1f2937">${q.q.replace(/<[^>]+>/g,'')}</div>
-      ${q.code?(()=>{
-        const src = codeForDisplay(q);
-        const langTag = q.lang==='python' ? '🐍 Python' : '⚙️ C++';
-        return `<div style="margin:10px 0;border-radius:8px;overflow:hidden;border:1px solid #30363d"><div style="background:#161b22;color:#c9d1d9;padding:6px 12px;font-size:11px;font-family:Consolas,monospace;text-align:right">${langTag}</div><pre style="background:#0d1117;color:#c9d1d9;padding:14px;margin:0;font-family:'Consolas','Courier New',monospace;font-size:13px;white-space:pre;overflow-x:auto;line-height:1.6;tab-size:4">${src.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre></div>`;
-      })():''}
-      ${optHtml}
-      <div style="margin-top:14px;padding:14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px">
-        <div style="font-weight:bold;font-size:14px;color:#1f2937;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #e5e7eb">📋 完整詳細解析</div>
-        ${fmtDetailed(q.detailedExp || q.exp)}
-      </div>
-    </div>`;
-  });
-
-  const examLangLabel = rec.lang === 'python' ? '🐍 Python' : '⚙️ C++';
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Python與C++ 程式能力自我檢測詳解報告</title></head><body style="font-family:'Microsoft JhengHei','Microsoft YaHei',sans-serif;padding:28px;line-height:1.6;color:#1f2937">
-    <h1 style="text-align:center;color:#1d5c3a;font-size:26px;margin-bottom:6px">Python與C++ 程式能力自我檢測詳解報告</h1>
-    <div style="text-align:center;color:#6b7280;margin-bottom:24px;font-size:13px">考生：${G.user}　|　考試時間：${ds}　|　共 ${rec.n} 題　|　語言：${examLangLabel}</div>
-    <div style="text-align:center;padding:28px;background:linear-gradient(135deg,#1d5c3a,#2d8a5a);color:white;border-radius:14px;margin-bottom:28px">
-      <div style="font-size:56px;font-weight:bold;line-height:1">${rec.score}</div>
-      <div style="font-size:14px;margin-top:4px;opacity:.9">分</div>
-      <div style="font-size:18px;margin-top:10px">${rec.ok} / ${rec.n} 題答對</div>
-    </div>
-    <h2 style="color:#1f2937;border-bottom:2px solid #e5e7eb;padding-bottom:6px;font-size:18px">📊 章節表現</h2>
-    ${chStatHtml}
-    <h2 style="color:#1f2937;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin-top:30px;font-size:18px">📝 全部題目超詳細解析</h2>
-    <div style="font-size:12px;color:#6b7280;margin-bottom:16px">每題包含：本題考點　解題步驟　正確答案　其他選項說明　解題關鍵提示　常見錯誤陷阱　延伸觀念</div>
-    ${qHtml}
-    <div style="text-align:center;color:#9ca3af;font-size:11px;margin-top:30px;border-top:1px solid #e5e7eb;padding-top:14px;line-height:1.7">
-      <div style="margin-bottom:4px">Python與C++ 程式能力自我檢測　|　完整離線詳解</div>
-      <div>⚠️ 本報告由獨立練習工具產出，所有題目均為本工具自行設計與程式生成，僅供自學參考。</div>
-    </div>
-  </body></html>`;
-  const blob = new Blob(['\ufeff'+html], {type:'application/msword'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  const fileLang = rec.lang === 'python' ? 'Python' : 'Cpp';
-  a.download = `程式能力自我檢測_${fileLang}_${G.user}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.doc`;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  toast('Word 報告已下載！');
-}
 
 /* ============ STATS ============ */
 /* 成績以伺服器為準：同一個帳號換裝置、換瀏覽器都看得到同一份紀錄。
