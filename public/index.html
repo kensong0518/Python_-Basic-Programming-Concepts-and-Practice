@@ -3866,7 +3866,7 @@ function pickExamBalanced(pool, cnt){
 
 async function startExam(){
   let ch = document.getElementById('exam-ch').value;
-  const cnt = parseInt(document.getElementById('exam-cnt').value);
+  const cnt = Math.min(50, Math.max(5, parseInt(document.getElementById('exam-cnt').value) || 25));
   // Python 模式選了 Ch6 → 切回全部章節（指標題在 Python 不適用）
   if(G.lang === 'python' && ch === '6'){
     toast('Python 模式不含指標題，已自動切為全部章節');
@@ -3954,6 +3954,20 @@ async function startExam(){
       bar.classList.add('hidden');
     }
   }
+  // 保險：走到這裡若還沒有考卷編號（例如 AI 出題失敗退回內建題庫、
+  // 或 AI 上傳失敗），就把這份考卷補登記到伺服器，否則交卷不會寫進成績。
+  if(!examId && examQs.length){
+    try{
+      const st = await apiFetch('/api/exam/start', { method:'POST',
+        body: JSON.stringify({ mode:'ai', lang:G.lang, qs: examQs }) });
+      examId = st.examId; limitMs = st.limitMs || limitMs; offline = false;
+      examQs = st.qs.map((pub, i) => ({ ...examQs[i], ...pub }));
+    }catch(e){
+      offline = true;
+      toast('連不上伺服器，這次是離線練習，成績不會登記');
+    }
+  }
+
   G.examState = {
     qs: examQs,
     ans: new Array(examQs.length).fill(-1),
@@ -4193,6 +4207,7 @@ async function submitExam(){
 
 function finishExam(ok, score){
   const s = G.examState;
+  if(s.offline) toast('這是離線練習，成績沒有登記到後台');
   const chStat = {};
   s.qs.forEach((q,i)=>{
     chStat[q.ch] = chStat[q.ch] || {ok:0, tot:0};
