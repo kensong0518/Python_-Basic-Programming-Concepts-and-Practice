@@ -74,13 +74,29 @@ export async function attachUser(req, res, next) {
   if (!token) { req.user = null; return next(); }
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const pool = getPool();
-    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [payload.uid]);
-    req.user = rows[0] || null;
-  } catch {
+    req.user = await lookupUserWithRetry(payload.uid);
+  } catch (err) {
+    // 曾經發生過：Render 免費方案剛從休眠醒來、或 TiDB 免費層連線逾時時，
+    // 這裡會悄悄失敗，讓已登入的使用者（甚至管理員）被當成未登入，
+    // 進而在頁面上看到「請先登入」或「僅限管理員」。印出來方便之後從 log 判斷原因。
+    console.error('[attachUser]', err.message);
     req.user = null;
   }
   next();
+}
+
+/** 查使用者，DB 連線第一次失敗（常見於冷啟動剛醒來）時重試一次 */
+async function lookupUserWithRetry(uid) {
+  const pool = getPool();
+  try {
+    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [uid]);
+    return rows[0] || null;
+  } catch (err) {
+    console.error('[attachUser] 第一次查詢失敗，0.3 秒後重試一次：', err.message);
+    await new Promise(r => setTimeout(r, 300));
+    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [uid]);
+    return rows[0] || null;
+  }
 }
 
 /** 要求已登入 */
@@ -91,7 +107,10 @@ export function requireLogin(req, res, next) {
 
 /** 要求管理員 */
 export function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'admin') return res.status(403).json({ error: '僅限管理員' });
+  // 拆成兩種狀況回不同訊息：未登入（含 session 驗證暫時失敗）回 401「請先登入」，
+  // 已登入但角色不是 admin 才回 403「僅限管理員」，避免兩種情況混在一起誤導排查方向。
+  if (!req.user) return res.status(401).json({ error: '請先登入' });
+  if (req.user.role !== 'admin') return res.status(403).json({ error: '僅限管理員' });
   next();
 }
 
