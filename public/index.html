@@ -35,6 +35,18 @@ button{cursor:pointer;font-family:inherit}
 .btn-xs.approve{background:var(--greenll);color:var(--green)}
 .btn-xs.reject{background:var(--redl);color:var(--red)}
 .btn-xs.reset{background:#f0f0f0;color:var(--dim)}
+.admin-tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.admin-tab{padding:10px 18px;border:none;background:none;font-weight:700;font-size:14px;color:var(--dim);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;font-family:inherit}
+.admin-tab.on{color:var(--green);border-bottom-color:var(--green)}
+.admin-tab .cnt{display:inline-block;min-width:20px;padding:1px 7px;margin-left:6px;border-radius:10px;background:var(--line);color:var(--dim);font-size:12px}
+.admin-tab .cnt.hot{background:#fef3c7;color:#92400e}
+.admin-pane{display:none}
+.admin-pane.on{display:block}
+.admin-hint{font-size:13px;color:var(--dim);margin-bottom:14px}
+.school-group{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.school-group-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--bg)}
+.school-group-head .nm{font-weight:700;font-size:14px}
+.school-group-head .nm span{font-weight:400;color:var(--dim);font-size:12px;margin-left:6px}
 #wrap{max-width:1060px;margin:0 auto;padding:22px 20px 90px}
 .page{display:none}.page.on{display:block}
 #cover-screen{position:relative;min-height:100vh;background:linear-gradient(160deg,#0a0f1e,#162435,#1a3a2a);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -417,34 +429,48 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 
     <div class="page" id="page-admin">
       <div class="stitle">🛠️ 管理後台</div>
-      <div class="card" style="margin-bottom:16px">
-        <div class="stitle" style="margin-bottom:12px;font-size:15px">👥 學生審核</div>
-        <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('')">全部</button>
-          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('pending')">待審核</button>
-          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('approved')">已核准</button>
-          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('rejected')">已拒絕</button>
-        </div>
-        <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <select id="admin-school-select" style="width:auto;min-width:200px;flex:1" onchange="document.getElementById('admin-school-input').value=this.value;loadAdminStudents()"><option value="">全部學校</option></select>
-          <input type="text" id="admin-school-input" style="width:auto;flex:1;min-width:160px" placeholder="學校關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
-          <input type="text" id="admin-name-input" style="width:auto;flex:1;min-width:160px" placeholder="姓名或 Email 關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
-          <button class="btn btn-green btn-sm" onclick="loadAdminStudents()">篩選</button>
-          <button class="btn btn-outline btn-sm" onclick="adminClearFilters()">清除</button>
-          <span id="admin-students-count" style="font-size:12px;color:var(--muted)"></span>
-        </div>
-        <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
-          <th>姓名</th><th>學校</th><th>Email</th><th>狀態</th><th>註冊時間</th><th>操作</th>
-        </tr></thead><tbody id="admin-students-body"><tr><td colspan="6">載入中…</td></tr></tbody></table></div>
+      <div class="admin-tabs">
+        <button class="admin-tab on" id="admin-tab-pending" onclick="adminTab('pending')">① 審核申請<span class="cnt" id="admin-pending-count">0</span></button>
+        <button class="admin-tab" id="admin-tab-list" onclick="adminTab('list')">② 學生名單</button>
+        <button class="admin-tab" id="admin-tab-scores" onclick="adminTab('scores')">③ 成績紀錄</button>
       </div>
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-          <div class="stitle" style="font-size:15px">📊 全體學生成績</div>
-          <a class="btn btn-green btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
+
+      <div class="admin-pane on" id="admin-pane-pending">
+        <div class="card">
+          <div class="admin-hint">這裡只列出<strong>尚未審核</strong>的申請，依學校分組。確認姓名、學校、Gmail 無誤後按「通過」；處理完的申請會移到「② 學生名單」。</div>
+          <div id="admin-pending-body">載入中…</div>
         </div>
-        <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
-          <th>姓名</th><th>學校</th><th>Email</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th>
-        </tr></thead><tbody id="admin-scores-body"><tr><td colspan="8">載入中…</td></tr></tbody></table></div>
+      </div>
+
+      <div class="admin-pane" id="admin-pane-list">
+        <div class="card">
+          <div class="admin-hint">已審核過的學生。可依狀態、學校、姓名或 Gmail 查詢；需要時可撤銷核准或重新審核。</div>
+          <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="admin-status-select" style="width:auto;min-width:120px" onchange="loadAdminStudents()">
+              <option value="approved">已核准</option><option value="rejected">已拒絕</option><option value="reviewed">全部已審核</option>
+            </select>
+            <select id="admin-school-select" style="width:auto;min-width:180px;flex:1" onchange="loadAdminStudents()"><option value="">全部學校</option></select>
+            <input type="text" id="admin-name-input" style="width:auto;flex:1;min-width:180px" placeholder="姓名或 Gmail 關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
+            <button class="btn btn-green btn-sm" onclick="loadAdminStudents()">查詢</button>
+            <button class="btn btn-outline btn-sm" onclick="adminClearFilters()">清除</button>
+            <span id="admin-students-count" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+          <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
+            <th>姓名</th><th>學校</th><th>Gmail</th><th>狀態</th><th>審核時間</th><th>操作</th>
+          </tr></thead><tbody id="admin-list-body"><tr><td colspan="6">載入中…</td></tr></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="admin-pane" id="admin-pane-scores">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <div class="admin-hint" style="margin:0">所有學生的模擬考成績，最新的在最上面。</div>
+            <a class="btn btn-green btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
+          </div>
+          <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
+            <th>姓名</th><th>學校</th><th>Gmail</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th>
+          </tr></thead><tbody id="admin-scores-body"><tr><td colspan="8">載入中…</td></tr></tbody></table></div>
+        </div>
       </div>
     </div>
 
@@ -2624,7 +2650,7 @@ function navTo(p){
   if(p==='exam'){ renderExamHome(); renderExamHist(); }
   if(p==='stats') renderStats();
   if(p==='apcs') loadApcsContent();
-  if(p==='admin'){ loadAdminStudents(''); loadAdminScores(); }
+  if(p==='admin'){ adminTab('pending'); }
 }
 
 /* ============ APCS 教材（需登入＋已核准） ============ */
@@ -2646,39 +2672,96 @@ async function loadApcsContent(){
 }
 
 /* ============ 管理後台 ============ */
-let adminStatusFilter = '';
-async function loadAdminStudents(status){
-  if(typeof status === 'string') adminStatusFilter = status; // 不帶參數＝沿用目前的狀態篩選
-  const tbody = document.getElementById('admin-students-body');
+/* 三個分頁各管一件事：① 審核申請（待審）② 學生名單（已審）③ 成績紀錄 */
+function adminTab(name){
+  ['pending','list','scores'].forEach(n => {
+    document.getElementById('admin-tab-'+n).classList.toggle('on', n===name);
+    document.getElementById('admin-pane-'+n).classList.toggle('on', n===name);
+  });
+  if(name==='pending') loadAdminPending();
+  if(name==='list'){ loadAdminSchools(); loadAdminStudents(); }
+  if(name==='scores') loadAdminScores();
+}
+
+function adminSetPendingCount(n){
+  const el = document.getElementById('admin-pending-count');
+  el.textContent = n;
+  el.classList.toggle('hot', n > 0);
+}
+
+/* ① 審核申請：只有待審核，依學校分組 */
+async function loadAdminPending(){
+  const box = document.getElementById('admin-pending-body');
+  box.textContent = '載入中…';
+  try{
+    const list = await apiFetch('/api/admin/students?status=pending');
+    adminSetPendingCount(list.length);
+    if(!list.length){ box.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--dim)">目前沒有待審核的申請 🎉</div>'; return; }
+    const groups = new Map();
+    list.forEach(s => { const k = s.school || ''; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
+    box.innerHTML = [...groups.entries()].map(([school, rows]) => `
+      <div class="school-group">
+        <div class="school-group-head">
+          <div class="nm">${school ? escapeHtml(school) : '尚未填寫學校'}<span>${rows.length} 人待審</span></div>
+          ${school ? `<button class="btn-xs approve" data-ids="${rows.map(r=>r.id).join(',')}" onclick="adminBatch(this.dataset.ids,'approve',${rows.length})">整組通過</button>` : ''}
+        </div>
+        <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
+          <th>姓名</th><th>Gmail</th><th>申請時間</th><th>操作</th>
+        </tr></thead><tbody>${rows.map(s => `<tr>
+          <td>${escapeHtml(s.name)}</td>
+          <td>${escapeHtml(s.email)}</td>
+          <td>${new Date(s.created_at).toLocaleString('zh-TW')}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn-xs approve" onclick="adminSetStatus('${s.id}','approve')">通過</button>
+            <button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">拒絕</button>
+          </td>
+        </tr>`).join('')}</tbody></table></div>
+      </div>`).join('');
+  }catch(e){
+    box.innerHTML = '載入失敗：'+escapeHtml(e.message);
+  }
+}
+
+async function adminBatch(idsCsv, action, n){
+  try{
+    const r = await apiFetch('/api/admin/students/batch', { method:'POST', body: JSON.stringify({ ids: idsCsv.split(','), action }) });
+    toast('已通過 ' + r.updated + ' 位學生');
+    loadAdminPending();
+  }catch(e){
+    toast('操作失敗：'+e.message);
+  }
+}
+
+/* ② 學生名單：已審核過的學生 */
+async function loadAdminStudents(){
+  const tbody = document.getElementById('admin-list-body');
   const countEl = document.getElementById('admin-students-count');
   tbody.innerHTML = '<tr><td colspan="6">載入中…</td></tr>';
   countEl.textContent = '';
   try{
-    const qs = new URLSearchParams();
-    const school = document.getElementById('admin-school-input').value.trim();
+    const status = document.getElementById('admin-status-select').value;
+    const school = document.getElementById('admin-school-select').value;
     const q = document.getElementById('admin-name-input').value.trim();
-    if(adminStatusFilter) qs.set('status', adminStatusFilter);
+    const qs = new URLSearchParams();
+    if(status !== 'reviewed') qs.set('status', status);
     if(school) qs.set('school', school);
     if(q) qs.set('q', q);
-    const query = qs.toString();
-    const list = await apiFetch('/api/admin/students' + (query ? '?'+query : ''));
-    loadAdminSchools();
+    let list = await apiFetch('/api/admin/students?' + qs.toString());
+    list = list.filter(s => s.approval_status !== 'pending'); // 待審的只出現在「① 審核申請」
     countEl.textContent = '共 ' + list.length + ' 人';
-    if(!list.length){ tbody.innerHTML = '<tr><td colspan="6">目前沒有符合條件的學生</td></tr>'; return; }
+    if(!list.length){ tbody.innerHTML = '<tr><td colspan="6">沒有符合條件的學生</td></tr>'; return; }
     tbody.innerHTML = list.map(s => {
-      const badge = s.approval_status === 'approved' ? '<span class="chip status-approved">已核准</span>'
-        : s.approval_status === 'rejected' ? '<span class="chip status-rejected">已拒絕</span>'
-        : '<span class="chip status-pending">審核中</span>';
+      const ok = s.approval_status === 'approved';
       return `<tr>
         <td>${escapeHtml(s.name)}</td>
         <td>${s.school ? escapeHtml(s.school) : '<span style="color:var(--muted)">尚未填寫</span>'}</td>
         <td>${escapeHtml(s.email)}</td>
-        <td>${badge}</td>
-        <td>${new Date(s.created_at).toLocaleString('zh-TW')}</td>
+        <td>${ok ? '<span class="chip status-approved">已核准</span>' : '<span class="chip status-rejected">已拒絕</span>'}</td>
+        <td>${s.approved_at ? new Date(s.approved_at).toLocaleString('zh-TW') : '—'}</td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn-xs approve" onclick="adminSetStatus('${s.id}','approve')">通過</button>
-          <button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">拒絕</button>
-          <button class="btn-xs reset" onclick="adminSetStatus('${s.id}','reset')">重設</button>
+          ${ok ? `<button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">撤銷核准</button>`
+               : `<button class="btn-xs approve" onclick="adminSetStatus('${s.id}','approve')">改為通過</button>`}
+          <button class="btn-xs reset" onclick="adminSetStatus('${s.id}','reset')">退回重審</button>
         </td>
       </tr>`;
     }).join('');
@@ -2691,25 +2774,25 @@ async function loadAdminSchools(){
   try{
     const list = await apiFetch('/api/admin/schools');
     const sel = document.getElementById('admin-school-select');
-    const cur = document.getElementById('admin-school-input').value.trim();
+    const cur = sel.value;
     sel.innerHTML = '<option value="">全部學校</option>' + list.map(x =>
-      `<option value="${escapeHtml(x.school)}">${escapeHtml(x.school)}（${x.total} 人${x.pending ? '，待審 '+x.pending : ''}）</option>`).join('');
+      `<option value="${escapeHtml(x.school)}">${escapeHtml(x.school)}（${x.total} 人）</option>`).join('');
     sel.value = list.some(x => x.school === cur) ? cur : '';
   }catch(e){}
 }
 
 function adminClearFilters(){
-  document.getElementById('admin-school-input').value = '';
   document.getElementById('admin-name-input').value = '';
   document.getElementById('admin-school-select').value = '';
-  loadAdminStudents('');
+  loadAdminStudents();
 }
 
 async function adminSetStatus(userId, action){
   try{
     await apiFetch(`/api/admin/students/${userId}/${action}`, { method:'POST' });
     toast('已更新審核狀態');
-    loadAdminStudents();
+    if(document.getElementById('admin-pane-pending').classList.contains('on')) loadAdminPending();
+    else { loadAdminStudents(); apiFetch('/api/admin/students?status=pending').then(l => adminSetPendingCount(l.length)).catch(()=>{}); }
   }catch(e){
     toast('操作失敗：'+e.message);
   }

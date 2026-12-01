@@ -56,6 +56,21 @@ router.post('/students/:id/reject', async (req, res) => {
   res.json({ ok: true });
 });
 
+// 批次審核：一次通過或拒絕多位學生（例如同一所學校整批處理）
+router.post('/students/batch', async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(v => /^\d+$/.test(v)).slice(0, 500) : [];
+  const action = req.body?.action;
+  if (!ids.length) return res.status(400).json({ error: '沒有選取任何學生' });
+  if (action !== 'approve' && action !== 'reject') return res.status(400).json({ error: '不支援的操作' });
+  const pool = getPool();
+  const [result] = await pool.query(
+    `UPDATE users SET approval_status = ?, approved_at = NOW(), approved_by = ?
+     WHERE role = 'student' AND id IN (${ids.map(() => '?').join(',')})`,
+    [action === 'approve' ? 'approved' : 'rejected', req.user.id, ...ids]
+  );
+  res.json({ ok: true, updated: result.affectedRows });
+});
+
 // 回到待審核狀態（若誤按核准/拒絕想復原）
 router.post('/students/:id/reset', async (req, res) => {
   const pool = getPool();
