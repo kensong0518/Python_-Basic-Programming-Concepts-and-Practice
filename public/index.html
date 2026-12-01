@@ -50,6 +50,7 @@ button{cursor:pointer;font-family:inherit}
 #ai-status{font-size:12px;margin-top:8px;line-height:1.7}
 #exam-genbar{margin-top:12px;padding:12px 14px;border-radius:11px;background:var(--greenll);color:#1d5c3a;font-size:13px;font-weight:700;text-align:center}
 .ai-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:700;margin-left:6px}
+.bank-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--greenll);color:var(--green);font-size:11px;font-weight:700;margin-left:6px}
 .guide{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
 .guide>summary{padding:11px 14px;cursor:pointer;font-weight:700;font-size:13px;color:var(--green);list-style:none}
 .guide>summary::-webkit-details-marker{display:none}
@@ -2958,11 +2959,19 @@ async function aiGenerate(count, ch, lang, diff, onProgress){
   if(!key) throw new Error('尚未設定 Groq 金鑰');
   const model = await groqPickModel(key);
   const BATCH = 5;
+  // 格式不合與驗證不過都會被濾掉，所以多要一些，才不會每次都要用內建題庫補一大半
+  const target = Math.ceil(count * 1.8);
   const batches = [];
-  for(let left = count; left > 0; left -= BATCH) batches.push(Math.min(BATCH, left));
+  for(let left = target; left > 0; left -= BATCH) batches.push(Math.min(BATCH, left));
 
   const out = [];
-  const seen = new Set();
+  // 去重要看程式碼：同一段程式配不同選項仍是同一題。
+  // 沒有程式碼的概念題才退回比對題幹。
+  const seenCode = new Set();
+  const seenStem = new Set();
+  const norm = v => String(v).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  // 程式碼比對把空白全部拿掉：縮排或逗號後多一個空格仍是同一段程式
+  const normCode = v => String(v).replace(/\s+/g,'');
   // 一次最多兩個請求併發，免費方案併發太多會被擋
   for(let i = 0; i < batches.length; i += 2){
     const group = batches.slice(i, i + 2);
@@ -2972,20 +2981,26 @@ async function aiGenerate(count, ch, lang, diff, onProgress){
       for(const raw of (r.value.questions || [])){
         const item = aiToQuestion(raw, lang);
         if(!item) continue;
-        const fp = item.q + '|' + [...item.opts].sort().join(',');
-        if(seen.has(fp)) continue;
-        seen.add(fp);
+        const stem = norm(item.q);
+        if(seenStem.has(stem)) continue;
+        if(item.code){
+          const ck = normCode(item.code);
+          if(seenCode.has(ck)) continue;
+          seenCode.add(ck);
+        }
+        seenStem.add(stem);
         out.push(item);
       }
     }
     if(onProgress) onProgress(Math.min(out.length, count), count);
-    if(out.length >= count) break;
+    if(out.length >= target) break;
   }
-  const made = out.slice(0, count);
+  const made = out.slice(0, target);
   if(!made.length) return { kept: [], made: 0, dropped: 0 };
-  const kept = await aiVerify(key, model, made,
+  const verified = await aiVerify(key, model, made,
     (d, t) => { if(onProgress) onProgress(d, t, 'verify'); });
-  return { kept, made: made.length, dropped: made.length - kept.length };
+  const kept = verified.slice(0, count);
+  return { kept, made: made.length, dropped: made.length - verified.length };
 }
 
 function aiToQuestion(raw, lang){
@@ -3007,7 +3022,13 @@ function aiToQuestion(raw, lang){
   if(!CHS.some(c => c.id === item.ch)) item.ch = 2;
   if(lang === 'python' && code) item.pyCode = code;
   if(!isWellFormed(item)) return null;
-  item.detailedExp = buildDetailedExp(item);
+  // 洗牌選項並重算答案索引。模型很習慣把正解放第一個，不洗牌的話
+  // 正解會集中在 A，學生整份都選 A 就能拿到高分。內建題庫本來就有洗，AI 題之前漏了。
+  const correctText = item.opts[item.a];
+  item.opts = shuf(item.opts);
+  item.a = item.opts.indexOf(correctText);
+  if(item.a < 0) return null;
+  item.detailedExp = buildDetailedExp(item);   // 詳解要用洗牌後的順序產生
   return item;
 }
 
@@ -3749,7 +3770,8 @@ function renderQuestion(q, opts){
   const cardCls = (!showAns && sel >= 0) ? 'qcard q-answered' : 'qcard';
   let html = `<div class="${cardCls}" id="qc-${q.id}">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <div>${num?`<strong>${num}.</strong> `:''}${chT}${q.ai?`<span class="ai-tag">✨ AI 出題${q.verified?'・已驗證':'・未驗證'}</span>`:''}</div>
+      <div>${num?`<strong>${num}.</strong> `:''}${chT}${q.ai?`<span class="ai-tag">✨ AI 出題${q.verified?'・已驗證':'・未驗證'}</span>`
+      :(q.fromBank?'<span class="bank-tag">📚 內建題庫</span>':'')}</div>
     </div>
     <div class="qtxt">${q.q}</div>
     ${renderCode(codeForDisplay(q), q.lang || 'cpp')}
@@ -3878,7 +3900,9 @@ async function startExam(){
       const aiQs = r.kept;
       if(!aiQs.length) throw new Error('AI 出的題目都沒通過驗證');
       aiQs.forEach((q, i) => { q.id = 'A' + (i+1); });
-      examQs = aiQs.concat(examQs.slice(0, Math.max(0, cnt - aiQs.length)));
+      const fill = examQs.slice(0, Math.max(0, cnt - aiQs.length));
+      if(fill.length) fill.forEach(q => { q.fromBank = true; });   // 混合考卷才標，純內建考卷不加標籤
+      examQs = aiQs.concat(fill);
       const parts = [`AI 出 ${r.made} 題`];
       if(r.dropped) parts.push(`驗證未通過剔除 ${r.dropped} 題`);
       if(aiQs.length < cnt) parts.push(`內建題庫補 ${cnt - aiQs.length} 題`);
