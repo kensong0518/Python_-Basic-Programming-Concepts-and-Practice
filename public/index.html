@@ -280,14 +280,16 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
   </div>
   <div class="lbox hidden" id="cover-profile-box">
     <div class="licon">📝</div>
-    <div class="ltitle">填寫基本資料</div>
-    <div class="lsub">第一次登入請填寫姓名與學校，管理員會依此審核帳號</div>
+    <div class="ltitle">審核申請表</div>
+    <div class="lsub">請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號</div>
     <div class="lcard">
+      <label class="llbl" for="profile-email">Gmail（登入帳號，自動帶入）</label>
+      <input class="linp" id="profile-email" type="email" readonly style="opacity:.7;cursor:not-allowed">
       <label class="llbl" for="profile-name">真實姓名</label>
       <input class="linp" id="profile-name" type="text" maxlength="50" placeholder="例如：王小明" autocomplete="name">
       <label class="llbl" for="profile-school">就讀學校</label>
       <input class="linp" id="profile-school" type="text" maxlength="100" placeholder="請填學校全名，例如：新北市立○○高中" autocomplete="organization">
-      <button class="lgo" id="profile-submit" onclick="submitProfile()">送出並進入</button>
+      <button class="lgo" id="profile-submit" onclick="submitProfile()">送出審核申請</button>
       <div class="cover-note"><a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">改用其他帳號登入</a></div>
     </div>
   </div>
@@ -2446,6 +2448,7 @@ function enterAfterAuth(){
     showCover();
     document.getElementById('cover-login-box').classList.add('hidden');
     document.getElementById('cover-profile-box').classList.remove('hidden');
+    document.getElementById('profile-email').value = G.auth.email || '';
     document.getElementById('profile-name').value = G.auth.name || '';
     document.getElementById('profile-school').value = '';
     document.getElementById('profile-school').focus();
@@ -2465,6 +2468,7 @@ async function submitProfile(){
     G.auth = user; G.user = user.name;
     renderUserWrap(); applyAuthVisibility();
     showApp();
+    toast('申請已送出，等待管理員審核');
   }catch(e){
     toast(e.message || '送出失敗，請重試');
   }finally{
