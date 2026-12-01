@@ -370,6 +370,14 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         </div>
       </div>
       <div id="exam-intro">
+        <div id="resume-banner" class="hidden card" style="margin-bottom:16px;border-left:4px solid var(--orange)">
+          <div style="font-weight:700;margin-bottom:4px">⏸️ 你有一份未完成的考試</div>
+          <div id="resume-info" style="font-size:13px;color:var(--dim);margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-green btn-sm" onclick="resumeExam()">繼續作答</button>
+            <button class="btn btn-outline btn-sm" onclick="discardExam()">放棄這份，重新開始</button>
+          </div>
+        </div>
         <div class="card" style="text-align:center;padding:2rem;margin-bottom:16px">
           <div style="font-size:50px;margin-bottom:12px">🎯</div>
           <div style="font-size:22px;font-weight:700;margin-bottom:8px">程式能力自我檢測模擬考</div>
@@ -543,15 +551,23 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         <div class="exam-bar" id="exam-bar">
           <div style="display:flex;align-items:center;gap:10px"><div>⏱️</div><div class="timer" id="timer">00:00</div></div>
           <div id="exam-prog-txt" style="font-size:13px;color:var(--dim);font-weight:600">0/25</div>
-          <button class="btn btn-red btn-sm" onclick="submitExam()">📝 交卷</button>
+          <button class="btn btn-red btn-sm" onclick="askSubmit()">📝 交卷</button>
         </div>
         <div class="pbar" style="margin-bottom:10px"><div class="pbar-fill" id="exam-pbar" style="width:0%;background:var(--green)"></div></div>
         <div class="q-palette" id="q-palette"></div>
         <div id="exam-qwrap"></div>
         <div class="exam-nav" style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:12px">
           <button id="exam-prev" class="btn" style="font-size:14px;padding:12px" onclick="examNav(-1)">← 上一題</button>
-          <button class="btn btn-red" style="font-size:14px;padding:12px 18px" onclick="submitExam()">📝 交卷</button>
+          <button class="btn btn-red" style="font-size:14px;padding:12px 18px" onclick="askSubmit()">📝 交卷</button>
           <button id="exam-next" class="btn btn-green" style="font-size:14px;padding:12px" onclick="examNav(1)">下一題 →</button>
+        </div>
+        <div id="submit-confirm" class="hidden card" style="margin-top:12px;border-left:4px solid var(--red)">
+          <div style="font-weight:700;margin-bottom:4px">確定要交卷嗎？</div>
+          <div id="submit-confirm-info" style="font-size:13px;color:var(--dim);margin-bottom:12px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-red btn-sm" onclick="submitExam()">確定交卷</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('submit-confirm').classList.add('hidden')">繼續作答</button>
+          </div>
         </div>
       </div>
 
@@ -2718,6 +2734,7 @@ async function submitProfile(){
 /* 封面頁 ↔ 主畫面 */
 function showApp(){
   loadServerExams();
+  setTimeout(checkResumable, 0);
   const cover = document.getElementById('cover-screen');
   const app = document.getElementById('app');
   if(cover) cover.classList.add('hidden');
@@ -3922,10 +3939,12 @@ async function startExam(){
     startTs: Date.now(),
     limit: 90*60*1000
   };
+  clearExamProgress();
   document.getElementById('exam-intro').classList.add('hidden');
   document.getElementById('exam-run').classList.remove('hidden');
   document.getElementById('exam-result').classList.add('hidden');
   document.getElementById('exam-prog-txt').textContent = `0/${cnt}`;
+  saveExamProgress();
   startTimer();
   renderExamQ();
   renderQPalette();
@@ -3995,12 +4014,13 @@ function examPick(qIdx, optIdx){
   document.getElementById('exam-prog-txt').textContent = `${done}/${s.qs.length}`;
   document.getElementById('exam-pbar').style.width = (done/s.qs.length*100)+'%';
   renderQPalette();
+  saveExamProgress();
   // 選完後 0.5 秒自動跳下一題（最後一題不跳）
   if(qIdx < s.qs.length - 1){
     setTimeout(()=>{ s.idx = qIdx + 1; renderExamQ(); }, 500);
   }
 }
-function examNav(d){
+function examNav(d){ saveExamProgress();
   const s = G.examState;
   s.idx = Math.max(0, Math.min(s.qs.length-1, s.idx + d));
   renderExamQ();
@@ -4020,7 +4040,90 @@ function startTimer(){
     document.getElementById('timer').textContent = `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
   }, 500);
 }
+/* ===== 考試進度保存與續考 =====
+   90 分鐘的考試，原本只要不小心重新整理或關掉分頁就整份消失。
+   現在每次作答都把進度寫進瀏覽器，回來時可以接著考；計時仍以開始時間為準，
+   不會因為中途離開而多賺時間。 */
+const EXAM_SK = 'hs_prog_exam_v1';
+function saveExamProgress(){
+  const s = G.examState;
+  if(!s || s.result) return;
+  try{ localStorage.setItem(EXAM_SK, JSON.stringify({
+    qs:s.qs, ans:s.ans, idx:s.idx, lang:s.lang, startTs:s.startTs, limit:s.limit
+  })); }catch(e){}
+}
+function clearExamProgress(){ try{ localStorage.removeItem(EXAM_SK); }catch(e){} }
+function loadExamProgress(){
+  try{
+    const d = JSON.parse(localStorage.getItem(EXAM_SK) || 'null');
+    if(!d || !Array.isArray(d.qs) || !d.qs.length) return null;
+    if(d.limit - (Date.now() - d.startTs) <= 0){ clearExamProgress(); return null; }
+    return d;
+  }catch(e){ return null; }
+}
+function checkResumable(){
+  const d = loadExamProgress();
+  const banner = document.getElementById('resume-banner');
+  if(!banner) return;
+  if(!d){ banner.classList.add('hidden'); return; }
+  const left = Math.max(0, d.limit - (Date.now() - d.startTs));
+  const done = d.ans.filter(x=>x>=0).length;
+  document.getElementById('resume-info').textContent =
+    `${d.qs.length} 題，已作答 ${done} 題，剩餘時間 ${Math.floor(left/60000)} 分 ${Math.floor(left%60000/1000)} 秒。`;
+  banner.classList.remove('hidden');
+}
+function resumeExam(){
+  const d = loadExamProgress();
+  if(!d){ toast('這份考試已經逾時'); checkResumable(); return; }
+  G.examState = { qs:d.qs, ans:d.ans, idx:d.idx||0, lang:d.lang, startTs:d.startTs, limit:d.limit };
+  document.getElementById('resume-banner').classList.add('hidden');
+  document.getElementById('exam-intro').classList.add('hidden');
+  document.getElementById('exam-run').classList.remove('hidden');
+  document.getElementById('exam-result').classList.add('hidden');
+  document.getElementById('exam-prog-txt').textContent =
+    `${d.ans.filter(x=>x>=0).length}/${d.qs.length}`;
+  startTimer(); renderExamQ(); renderQPalette();
+}
+function discardExam(){
+  clearExamProgress();
+  document.getElementById('resume-banner').classList.add('hidden');
+  toast('已放棄未完成的考試');
+}
+
+/* 交卷前先確認，並提醒還有幾題沒作答（原本按下去就直接交卷，手滑就結束了） */
+function askSubmit(){
+  const s = G.examState; if(!s) return;
+  const blank = s.ans.filter(x=>x<0).length;
+  document.getElementById('submit-confirm-info').textContent = blank
+    ? `還有 ${blank} 題未作答，未作答一律計為答錯。交卷後不能修改。`
+    : '所有題目都已作答。交卷後不能修改。';
+  const box = document.getElementById('submit-confirm');
+  box.classList.remove('hidden');
+  box.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* 離開前提醒，避免整份考試白考 */
+window.addEventListener('beforeunload', e => {
+  if(G.examState && !G.examState.result){ e.preventDefault(); e.returnValue = ''; }
+});
+
+/* 鍵盤作答：A–D 或 1–4 選答，左右方向鍵換題 */
+window.addEventListener('keydown', e => {
+  const s = G.examState;
+  if(!s || s.result) return;
+  if(document.getElementById('exam-run').classList.contains('hidden')) return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toUpperCase();
+  const i = 'ABCD'.indexOf(k) >= 0 ? 'ABCD'.indexOf(k) : ('1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : -1);
+  if(i >= 0){ e.preventDefault(); examPick(s.idx, i); return; }
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); examNav(-1); }
+  if(e.key === 'ArrowRight'){ e.preventDefault(); examNav(1); }
+});
+
 function submitExam(){
+  document.getElementById('submit-confirm').classList.add('hidden');
+  clearExamProgress();
   clearInterval(_timerInt);
   const s = G.examState;
   let ok=0, chStat={};

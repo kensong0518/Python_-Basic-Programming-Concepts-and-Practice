@@ -14,6 +14,18 @@ const APCS_PATH = fs.existsSync(SECRET_APCS_PATH) ? SECRET_APCS_PATH : LOCAL_APC
 
 const router = express.Router();
 
+// 教材有 3.8 MB，每次開啟都重讀一次檔案太浪費；啟動後讀一次放記憶體，
+// 檔案被換掉（重新部署）時以 mtime 判斷並重讀。
+let _apcsCache = null;
+function readApcs() {
+  const stat = fs.statSync(APCS_PATH);
+  if (_apcsCache && _apcsCache.mtimeMs === stat.mtimeMs) return _apcsCache.html;
+  const html = fs.readFileSync(APCS_PATH, 'utf8');
+  _apcsCache = { mtimeMs: stat.mtimeMs, html };
+  console.log(`[apcs] 已載入教材到記憶體：${(html.length / 1048576).toFixed(2)} MB`);
+  return html;
+}
+
 // 說明：這層保護能擋掉「一般使用者隨手下載」，但無法做到滴水不漏——
 // 任何能在瀏覽器顯示的內容，使用者原則上都能用瀏覽器自帶的開發者工具另存，
 // 這是網頁技術的物理限制，不是本系統的漏洞。這裡做的是：
@@ -22,7 +34,7 @@ const router = express.Router();
 //   3. 每次開啟都寫入 apcs_access_log（誰、何時、來源 IP），外流時可從紀錄追查
 router.get('/content', requireApproved, async (req, res) => {
   try {
-    let html = fs.readFileSync(APCS_PATH, 'utf8');
+    let html = readApcs();
 
     const protection = buildProtectionSnippet();
 
