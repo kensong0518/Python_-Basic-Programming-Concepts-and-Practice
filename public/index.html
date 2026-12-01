@@ -2603,9 +2603,9 @@ async function loadAdminStudents(status){
         <td>${badge}</td>
         <td>${new Date(s.created_at).toLocaleString('zh-TW')}</td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn-xs approve" onclick="adminSetStatus(${s.id},'approve')">通過</button>
-          <button class="btn-xs reject" onclick="adminSetStatus(${s.id},'reject')">拒絕</button>
-          <button class="btn-xs reset" onclick="adminSetStatus(${s.id},'reset')">重設</button>
+          <button class="btn-xs approve" onclick="adminSetStatus('${s.id}','approve')">通過</button>
+          <button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">拒絕</button>
+          <button class="btn-xs reset" onclick="adminSetStatus('${s.id}','reset')">重設</button>
         </td>
       </tr>`;
     }).join('');

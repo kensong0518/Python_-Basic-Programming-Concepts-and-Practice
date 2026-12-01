@@ -46,7 +46,8 @@ export async function findOrCreateUser({ sub, email, name, picture }) {
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [sub, email, name, picture, isAdmin ? 'admin' : 'student', isAdmin ? 'approved' : 'pending', isAdmin ? new Date() : null]
   );
-  const [newRows] = await pool.query('SELECT * FROM users WHERE id = ?', [result.insertId]);
+  // 不用 result.insertId 回查：AUTO_RANDOM 的 id 超過 JS 安全整數範圍，insertId 可能已失真
+  const [newRows] = await pool.query('SELECT * FROM users WHERE google_sub = ?', [sub]);
   return newRows[0];
 }
 
@@ -60,7 +61,7 @@ export async function updateUserProfile(userId, { name, school }) {
 
 export function issueSessionCookie(res, user) {
   const token = jwt.sign(
-    { uid: user.id, email: user.email, role: user.role },
+    { uid: String(user.id), email: user.email, role: user.role },
     process.env.JWT_SECRET,
     { expiresIn: SESSION_TTL_SEC }
   );
@@ -91,6 +92,13 @@ export async function attachUser(req, res, next) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.user = await lookupUserWithRetry(payload.uid);
+    // 舊版簽出的 cookie 裡 uid 是失真的數字（BIGINT 被轉成 JS Number），用 id 查不到人；
+    // 這時改用同一張已驗證過簽章的 token 裡的 email 找回使用者，舊 cookie 不必重新登入。
+    if (!req.user && payload.email) {
+      const [rows] = await getPool().query('SELECT * FROM users WHERE email = ? LIMIT 1', [payload.email]);
+      req.user = rows[0] || null;
+      if (!req.user) console.warn('[attachUser] token 有效但查不到使用者:', payload.email);
+    }
   } catch (err) {
     // 曾經發生過：Render 免費方案剛從休眠醒來、或 TiDB 免費層連線逾時時，
     // 這裡會悄悄失敗，讓已登入的使用者（甚至管理員）被當成未登入，

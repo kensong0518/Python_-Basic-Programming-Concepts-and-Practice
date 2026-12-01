@@ -26,6 +26,10 @@ export function getPool() {
     maxIdle: 5,
     idleTimeout: 60000,
     enableKeepAlive: true,
+    // users.id 等是 BIGINT AUTO_RANDOM，數值遠超過 JS Number 的安全整數範圍；
+    // 不轉成字串的話 id 會被四捨五入，之後用它查 WHERE id = ? 永遠查不到人。
+    supportBigNumbers: true,
+    bigNumberStrings: true,
   });
 
   return pool;
