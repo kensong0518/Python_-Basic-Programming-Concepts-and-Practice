@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { attachUser } from './auth.js';
+import { runMigrations } from './db.js';
 import authRoutes from './routes/auth.js';
 import examRoutes from './routes/exam.js';
 import adminRoutes from './routes/admin.js';
@@ -42,6 +43,10 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`後端已啟動：http://localhost:${PORT}`);
-});
+runMigrations()
+  .catch(err => console.error('[migrate] 執行遷移時發生未預期錯誤：', err.message))
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`後端已啟動：http://localhost:${PORT}`);
+    });
+  });

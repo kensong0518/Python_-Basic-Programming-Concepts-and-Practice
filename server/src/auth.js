@@ -50,6 +50,14 @@ export async function findOrCreateUser({ sub, email, name, picture }) {
   return newRows[0];
 }
 
+/** 使用者首次登入（或資料不完整）時，填寫／更新姓名與學校 */
+export async function updateUserProfile(userId, { name, school }) {
+  const pool = getPool();
+  await pool.query('UPDATE users SET name = ?, school = ? WHERE id = ?', [name, school, userId]);
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  return rows[0];
+}
+
 export function issueSessionCookie(res, user) {
   const token = jwt.sign(
     { uid: user.id, email: user.email, role: user.role },
@@ -71,7 +79,15 @@ export function clearSessionCookie(res) {
 /** Express middleware：解析 session cookie，附上 req.user（未登入則 req.user = null） */
 export async function attachUser(req, res, next) {
   const token = req.cookies && req.cookies[SESSION_COOKIE];
-  if (!token) { req.user = null; return next(); }
+  if (!token) {
+    req.user = null;
+    // 只記錄 API 請求（排除靜態檔），方便之後若又出現「明明登入了卻被當未登入」時，
+    // 能判斷究竟是 cookie 根本沒送到，還是驗證/查詢失敗（兩者現在都會留下 log）。
+    if (req.path.startsWith('/api/')) {
+      console.warn('[attachUser] 沒有 session cookie:', req.method, req.path, 'cookie header=', req.headers.cookie ? '有(但無 session 欄位)' : '完全沒有 Cookie header');
+    }
+    return next();
+  }
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     req.user = await lookupUserWithRetry(payload.uid);

@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
   google_sub      VARCHAR(64)  NOT NULL,      -- Google ID Token 的 sub（唯一使用者 ID）
   email           VARCHAR(255) NOT NULL,
   name            VARCHAR(255) NOT NULL,
+  school          VARCHAR(255) NULL,          -- 就讀學校，登入後由使用者自行填寫，供管理員審核時篩選
   picture         VARCHAR(512) NULL,
   role            VARCHAR(16)  NOT NULL DEFAULT 'student',
   approval_status VARCHAR(16)  NOT NULL DEFAULT 'pending',

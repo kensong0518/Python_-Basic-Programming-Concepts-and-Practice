@@ -2347,11 +2347,29 @@ const SK = 'hs_prog_test_v1';
 const GOOGLE_CLIENT_ID = '586994056708-6ueqkep6onvpahulvjgee4jkh60cf5f5.apps.googleusercontent.com';
 const API_BASE = ''; // 同一來源（後端同時提供靜態網站與 API），留空即可
 
-async function apiFetch(path, opts={}){
+async function apiFetch(path, opts={}, _retried=false){
   const res = await fetch(API_BASE + path, { credentials:'include', headers:{'Content-Type':'application/json'}, ...opts });
   let body = null;
   try{ body = await res.json(); }catch(e){}
-  if(!res.ok){ const err = new Error((body && body.error) || ('HTTP '+res.status)); err.status = res.status; err.body = body; throw err; }
+  if(!res.ok){
+    const err = new Error((body && body.error) || ('HTTP '+res.status)); err.status = res.status; err.body = body;
+    // 前端明明顯示已登入（G.auth 有值），卻收到 401「請先登入」：常見於 Render 免費方案
+    // 冷啟動剛醒來/連線剛恢復的瞬間。先重新確認一次 session，若仍有效就自動重試一次，
+    // 避免使用者看到誤導性的錯誤訊息還得手動重新整理頁面。
+    if(res.status === 401 && !_retried && G.auth && !path.startsWith('/api/auth/')){
+      await new Promise(r=>setTimeout(r, 700));
+      try{
+        const me = await apiFetch('/api/auth/me', {}, true);
+        G.auth = me; G.user = me.name;
+      }catch(e2){
+        G.auth = null; G.user = '考生';
+        renderUserWrap(); applyAuthVisibility(); showCover();
+        throw err;
+      }
+      return apiFetch(path, opts, true);
+    }
+    throw err;
+  }
   return body;
 }
 

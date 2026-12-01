@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyGoogleIdToken, findOrCreateUser, issueSessionCookie, clearSessionCookie } from '../auth.js';
+import { verifyGoogleIdToken, findOrCreateUser, issueSessionCookie, clearSessionCookie, updateUserProfile, requireLogin } from '../auth.js';
 
 const router = express.Router();
 
@@ -17,6 +17,7 @@ router.post('/google', async (req, res) => {
       id: user.id,
       email: user.email,
       name: user.name,
+      school: user.school || null,
       picture: user.picture,
       role: user.role,
       approval_status: user.approval_status,
@@ -29,8 +30,32 @@ router.post('/google', async (req, res) => {
 
 router.get('/me', (req, res) => {
   if (!req.user) return res.status(401).json({ error: '尚未登入' });
-  const { id, email, name, picture, role, approval_status } = req.user;
-  res.json({ id, email, name, picture, role, approval_status });
+  const { id, email, name, school, picture, role, approval_status } = req.user;
+  res.json({ id, email, name, school: school || null, picture, role, approval_status });
+});
+
+// 首次登入（或姓名/學校尚未填寫）時，由使用者送出姓名與學校
+router.post('/profile', requireLogin, async (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim().slice(0, 100);
+    const school = String(req.body?.school || '').trim().slice(0, 100);
+    if (!name) return res.status(400).json({ error: '請填寫姓名' });
+    if (!school) return res.status(400).json({ error: '請填寫學校' });
+
+    const user = await updateUserProfile(req.user.id, { name, school });
+    res.json({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      school: user.school || null,
+      picture: user.picture,
+      role: user.role,
+      approval_status: user.approval_status,
+    });
+  } catch (err) {
+    console.error('[auth/profile]', err.message);
+    res.status(500).json({ error: '更新資料失敗，請稍後再試' });
+  }
 });
 
 router.post('/logout', (req, res) => {
