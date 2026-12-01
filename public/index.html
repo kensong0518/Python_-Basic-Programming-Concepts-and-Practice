@@ -319,12 +319,8 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
     <div class="lcard">
       <span class="llbl">你送出的資料</span>
       <div id="pending-info" style="color:#e8f4f0;font-size:14px;line-height:2;margin-bottom:18px"></div>
-      <button class="lgo" onclick="refreshApproval()">🔄 我已被核准，重新整理</button>
-      <div class="cover-note">
-        <a href="javascript:void(0)" onclick="openProfileForm('edit')" style="color:#90c8b4">修改資料</a>
-        ・
-        <a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">登出</a>
-      </div>
+      <button class="lgo" id="pending-primary"></button>
+      <div class="cover-note" id="pending-links"></div>
     </div>
   </div>
   <div class="lbox hidden" id="cover-profile-box">
@@ -2632,10 +2628,25 @@ function showPending(){
   document.getElementById('pending-icon').textContent = rejected ? '❌' : '📋';
   document.getElementById('pending-title').textContent = rejected ? '申請未通過' : '帳號審核中';
   document.getElementById('pending-sub').textContent = rejected
-    ? '請確認姓名與學校是否填寫正確，修改後會自動重新送審。'
+    ? '可以再申請一次。確認姓名與學校後按下方按鈕重新送出，會重新排進審核名單。'
     : '管理員核准後才能使用模擬考、成績追蹤與 APCS 教材。';
   document.getElementById('pending-info').innerHTML =
     `姓名：${escapeHtml(G.auth.name || '')}<br>學校：${escapeHtml(G.auth.school || '未填寫')}<br>Gmail：${escapeHtml(G.auth.email || '')}`;
+
+  // 被拒絕的人，主要按鈕就是「再申請一次」；還在等的人，主要按鈕是重新整理狀態
+  const primary = document.getElementById('pending-primary');
+  const links = document.getElementById('pending-links');
+  if(rejected){
+    primary.textContent = '✏️ 重新送出申請';
+    primary.onclick = () => openProfileForm('edit');
+    links.innerHTML = `<a href="javascript:void(0)" onclick="refreshApproval()" style="color:#90c8b4">重新整理狀態</a>
+      ・<a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">登出</a>`;
+  } else {
+    primary.textContent = '🔄 重新整理狀態';
+    primary.onclick = refreshApproval;
+    links.innerHTML = `<a href="javascript:void(0)" onclick="openProfileForm('edit')" style="color:#90c8b4">修改資料</a>
+      ・<a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">登出</a>`;
+  }
 }
 
 async function refreshApproval(){
@@ -2653,7 +2664,8 @@ function openProfileForm(mode){
   document.getElementById('profile-sub').textContent = rejected
     ? '上次的申請未通過。請確認姓名與學校正確後重新送出，會再排進審核名單。'
     : '請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號';
-  document.getElementById('profile-submit').textContent = mode === 'edit' ? '送出' : '送出審核申請';
+  document.getElementById('profile-submit').textContent =
+    rejected ? '重新送出申請' : (mode === 'edit' ? '送出' : '送出審核申請');
   document.getElementById('profile-email').value = G.auth.email || '';
   document.getElementById('profile-name').value = G.auth.name || '';
   document.getElementById('profile-school').value = G.auth.school || '';
