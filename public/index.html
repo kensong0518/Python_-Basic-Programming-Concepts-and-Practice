@@ -214,9 +214,6 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 .rg{background:rgba(255,255,255,.1);border-radius:11px;padding:14px;text-align:center}
 .rg .v{font-size:24px;font-weight:800}
 .rg .l{font-size:11px;opacity:.7;margin-top:3px}
-.ai-explain-wrap{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.5rem;margin-bottom:14px}
-.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.ai-badge{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.05em}
 .loading-dots{display:flex;gap:4px}
 .loading-dots span{width:8px;height:8px;border-radius:50%;background:#4a7fd4;animation:bounce .7s infinite alternate}
 .loading-dots span:nth-child(2){animation-delay:.15s}
@@ -292,7 +289,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
   <div class="lbox" id="cover-login-box">
     <div class="licon">⌨️</div>
     <div class="ltitle">Python與C++ 程式能力自我檢測</div>
-    <div class="lsub">AI 即時生成模擬考・完整詳解・個人學習紀錄追蹤</div>
+    <div class="lsub">程式能力自我檢測・完整詳解・個人學習紀錄追蹤</div>
     <div class="lcard">
       <span class="llbl">本工具提供</span>
       <div class="cover-feat-row">
@@ -3771,7 +3768,7 @@ async function submitExam(){
       return;
     }
   }
-  // 本機算分只在「題目本身帶著答案」時才成立（離線練習、AI 題）。
+  // 本機算分只在「題目本身帶著答案」時才成立（也就是連不上伺服器的離線練習）。
   // 伺服器出的考卷在前端沒有答案，硬算會每題都判錯、得到 0 分，
   // 這種情況要明講交卷失敗，不能產生一筆假的 0 分紀錄。
   const hasLocalAnswers = s.qs.every(q => Number.isInteger(q.a));
