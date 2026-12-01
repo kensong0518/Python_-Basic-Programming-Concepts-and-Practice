@@ -44,7 +44,7 @@ router.post('/submit', requireApproved, async (req, res) => {
 router.get('/mine', requireApproved, async (req, res) => {
   const pool = getPool();
   const [rows] = await pool.query(
-    `SELECT id, lang, chapter, total_questions, correct_count, score, duration_sec, submitted_at
+    `SELECT id, lang, chapter, total_questions, correct_count, score, duration_sec, detail_json, submitted_at
      FROM exam_results WHERE user_id = ? ORDER BY submitted_at DESC LIMIT 100`,
     [req.user.id]
   );

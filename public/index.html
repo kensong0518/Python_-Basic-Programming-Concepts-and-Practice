@@ -2450,71 +2450,78 @@ function localizeQuestion(q, lang){
 }
 
 /* ============ 生成衍生題庫 ============ */
+/* 難度一律逐題判斷：同一個產生器會依隨機出來的數值產生不同難度的題目，
+   只用「取樣一次」判斷會讓難度篩選幾乎失效（挑戰級尤其明顯）。 */
 function generateDerived(count, chFilter, lang, diff){
   lang = lang || 'cpp';
 
-  // 將 generator 依章節分桶（取樣一次取得 ch 資訊；同一個 generator 的 ch 是固定的）
+  // 產生器依章節分桶（章節與語言適用性是固定的，取樣一次即可判斷）
   const byCh = {};
-  for(const g of GEN){
+  GEN.forEach((g, gi) => {
     let sample;
-    try { sample = g(); } catch(e){ continue; }
-    if(!sample || typeof sample.ch !== 'number') continue;
-    if(chFilter && sample.ch !== chFilter) continue;
-    if(lang === 'python' && sample.cppOnly) continue;
-    if(diff && difficultyOf(sample) !== diff) continue;
-    if(!byCh[sample.ch]) byCh[sample.ch] = [];
-    byCh[sample.ch].push(g);
-  }
+    try { sample = g(); } catch(e){ return; }
+    if(!sample || typeof sample.ch !== 'number') return;
+    if(chFilter && sample.ch !== chFilter) return;
+    if(lang === 'python' && sample.cppOnly) return;
+    (byCh[sample.ch] = byCh[sample.ch] || []).push({ g, gi });
+  });
   const chapters = Object.keys(byCh).map(Number).sort((a,b)=>a-b);
   if(chapters.length === 0) return [];
 
-  // 每章節平均配額（餘數分給前幾章）
-  const baseShare = Math.floor(count / chapters.length);
-  const remainder = count % chapters.length;
+  const out = [], seen = new Set();
 
-  const out=[], seen=new Set();
-  for(let ci=0; ci<chapters.length; ci++){
-    const ch = chapters[ci];
-    const target = baseShare + (ci < remainder ? 1 : 0);
-    const gens = byCh[ch];
+  // 產生一題；不合格回傳 null。難度在轉換語言與組詳解之前就先判斷，省掉大量無用功。
+  const tryOne = (ch, g, gi) => {
+    let q;
+    try { q = applyPostFix(g()); } catch(e){ return null; }
+    if(q.ch !== ch) return null;
+    if(q.a < 0 || q.a > 3) return null;
+    if(lang === 'python' && q.cppOnly) return null;
+    if(diff && difficultyOf(q) !== diff) return null;
+    const item = localizeQuestion(q, lang);
+    if(lang === 'python' && item.pyCode && hasCResidue(item.pyCode)) return null;
+    if(!isWellFormed(item)) return null;
+    // 打亂選項順序，讓同一題型能產生多種排列
+    const correctText = item.opts[item.a];
+    item.opts = shuf(item.opts);
+    item.a = item.opts.indexOf(correctText);
+    const fp = item.ch+'|'+item.q+'|'+(item.code||'')+'|'+[...item.opts].sort().join(',');
+    if(seen.has(fp)) return null;
+    seen.add(fp);
+    item.id = 'D'+(out.length+1);
+    item.gen = gi;            // 記住題型，抽考卷時用來避免同題型重複
+    item.derived = true;
+    item.detailedExp = buildDetailedExp(item);
+    return item;
+  };
+
+  // 第一輪：各章節平均配額，章節內輪流換產生器，讓題型分散
+  const share = Math.ceil(count / chapters.length);
+  for(const ch of chapters){
+    const gens = shuf(byCh[ch]);
     let added = 0, attempts = 0;
-    const maxAttempts = Math.max(target * 80, 500);
-    while(added < target && attempts < maxAttempts){
+    const maxAttempts = Math.max(share * 25, 150);
+    while(added < share && attempts < maxAttempts && out.length < count){
+      const { g, gi } = gens[attempts % gens.length];
       attempts++;
-      const gen = gens[rnd(0, gens.length-1)];
-      let q;
-      try { q = applyPostFix(gen()); } catch(e){ continue; }
-      if(q.ch !== ch) continue;
-      if(q.a<0 || q.a>3) continue;
-      if(lang === 'python' && q.cppOnly) continue;
-      // 依語言產生呈現版本（Python：套用 pyv 覆寫、轉換程式碼、調整用語）
-      const item = localizeQuestion(q, lang);
-      // Python 模式：轉換後仍殘留 C 語法的題目不出（最後一道防線；題型本身已逐一實跑驗證）
-      if(lang === 'python' && item.pyCode && hasCResidue(item.pyCode)) continue;
-      // 防錯：結構不完整的題目一律不出
-      if(!isWellFormed(item)) continue;
-      // 隨機打亂選項順序（讓同一題型能產生多種選項排列、提升題庫多樣性）
-      const correctText = item.opts[item.a];
-      item.opts = shuf(item.opts);
-      item.a = item.opts.indexOf(correctText);
-      const fp = item.ch+'|'+item.q+'|'+(item.code||'')+'|'+[...item.opts].sort().join(',');
-      if(seen.has(fp)) continue;
-      seen.add(fp);
-      item.id = 'D'+(out.length+1);
-      item.derived = true;
-      item.detailedExp = buildDetailedExp(item);
-      out.push(item);
-      added++;
+      const item = tryOne(ch, g, gi);
+      if(item){ out.push(item); added++; }
     }
   }
-  // 將各章節題目重新打散，避免依章節順序排列
-  return shuf(out);
-}
 
-/* 預生成題庫（首次載入時） */
-let MASTER_DERIVED = [];
-function buildMasterBank(){
-  MASTER_DERIVED = generateDerived(1000, null, G.lang);
+  // 第二輪：某些章節在這個難度幾乎出不了題時，總數會不足，
+  // 由還出得了題的章節補滿，避免整份考卷題數不夠
+  let guard = 0;
+  while(out.length < count && guard < count * 25){
+    const ch = chapters[guard % chapters.length];
+    const gens = byCh[ch];
+    guard++;
+    const { g, gi } = gens[rnd(0, gens.length-1)];
+    const item = tryOne(ch, g, gi);
+    if(item) out.push(item);
+  }
+
+  return shuf(out);
 }
 
 /* ============ STATE ============ */
@@ -2680,6 +2687,7 @@ async function submitProfile(){
 
 /* 封面頁 ↔ 主畫面 */
 function showApp(){
+  loadServerExams();
   const cover = document.getElementById('cover-screen');
   const app = document.getElementById('app');
   if(cover) cover.classList.add('hidden');
@@ -2970,7 +2978,6 @@ function autoInit(){
   document.getElementById('lang-cpp').classList.toggle('on', G.lang==='cpp');
   document.getElementById('lang-py').classList.toggle('on', G.lang==='python');
   [1,2,3].forEach(i => document.getElementById('diff-'+i).classList.toggle('on', i === G.diff));
-  buildMasterBank();
   buildSelects();
   renderExamHome();
   renderExamHist();
@@ -3174,10 +3181,11 @@ function buildSelects(){
 
 /* ============ EXAM 首頁頂部統計 ============ */
 function renderExamHome(){
-  document.getElementById('hs-exam').textContent = G.exams.length;
-  if(G.exams.length){
-    const best = Math.max(...G.exams.map(e=>e.score));
-    const avg = Math.round(G.exams.reduce((s,e)=>s+e.score,0) / G.exams.length);
+  const src = statsSource();
+  document.getElementById('hs-exam').textContent = src.length;
+  if(src.length){
+    const best = Math.max(...src.map(e=>e.score));
+    const avg = Math.round(src.reduce((s,e)=>s+e.score,0) / src.length);
     document.getElementById('hs-best').textContent = best;
     document.getElementById('hs-avg').textContent = avg;
   } else {
@@ -3651,58 +3659,46 @@ function renderQuestion(q, opts){
 /* ============ EXAM ============ */
 /* 從題池中依「難度 × 章節」均衡抽取考題
    三個難度等級各佔 1/3；每個難度內再按章節平均分配 */
+/* 從已經篩好難度的題庫抽一份考卷：章節輪流抽，同題型盡量不重複。
+   先前的版本會在這裡再依難度三等分，等於把使用者選的難度洗掉，
+   而且章節是在各難度層內才平均，造成某些章節整份考卷只出現一題。 */
 function pickExamBalanced(pool, cnt){
-  // 為每題建立指紋
   pool.forEach((q, i) => { q.fp = q.id || ('p'+i); });
 
-  // 依難度分桶
-  const byDiff = {1:[], 2:[], 3:[]};
-  pool.forEach(q => {
-    const d = difficultyOf(q);
-    if(byDiff[d]) byDiff[d].push(q);
-  });
+  const byCh = {};
+  pool.forEach(q => (byCh[q.ch] = byCh[q.ch] || []).push(q));
+  const chapters = Object.keys(byCh).map(Number).sort((a,b)=>a-b);
+  if(!chapters.length) return [];
 
-  // 每個難度級別的目標題數（三等分，餘數給難度 1 和 2）
-  const base = Math.floor(cnt / 3);
-  const rem  = cnt % 3;
-  const targets = { 1: base + (rem > 0 ? 1 : 0),
-                    2: base + (rem > 1 ? 1 : 0),
-                    3: base };
+  const queue = {};
+  chapters.forEach(ch => queue[ch] = shuf(byCh[ch]));
+  const selected = [], taken = new Set(), genUsed = new Map();
 
-  const selected = [];
-  const selectedSet = new Set();
+  const takeFrom = (ch, maxPerGen) => {
+    const q = queue[ch].find(x => !taken.has(x.fp) && (genUsed.get(x.gen) || 0) < maxPerGen);
+    if(!q) return false;
+    taken.add(q.fp);
+    genUsed.set(q.gen, (genUsed.get(q.gen) || 0) + 1);
+    selected.push(q);
+    return true;
+  };
 
-  // 對每個難度等級，在其內部按章節再均分
-  [1, 2, 3].forEach(d => {
-    const dPool = byDiff[d];
-    const need  = targets[d];
-    if(!dPool.length || need === 0) return;
-
-    // 按章節分桶
-    const byCh = {};
-    dPool.forEach(q => {
-      if(!byCh[q.ch]) byCh[q.ch] = [];
-      byCh[q.ch].push(q);
-    });
-    const chKeys = Object.keys(byCh).sort();
-    const perCh  = Math.floor(need / chKeys.length);
-    const chRem  = need % chKeys.length;
-
-    chKeys.forEach((ch, i) => {
-      const t = perCh + (i < chRem ? 1 : 0);
-      shuf(byCh[ch]).slice(0, t).forEach(q => {
-        if(!selectedSet.has(q.fp)) { selected.push(q); selectedSet.add(q.fp); }
-      });
-    });
-  });
-
-  // 若有難度層題源不足，從剩餘題補滿
-  if(selected.length < cnt){
-    shuf(pool.filter(q => !selectedSet.has(q.fp)))
-      .slice(0, cnt - selected.length)
-      .forEach(q => { selected.push(q); selectedSet.add(q.fp); });
+  // 先要求題型完全不重複；湊不滿再逐步放寬到每種題型最多 2、3 題
+  for(let maxPerGen = 1; maxPerGen <= 3 && selected.length < cnt; maxPerGen++){
+    let progress = true;
+    while(selected.length < cnt && progress){
+      progress = false;
+      for(const ch of chapters){
+        if(selected.length >= cnt) break;
+        if(takeFrom(ch, maxPerGen)) progress = true;
+      }
+    }
   }
-
+  if(selected.length < cnt){
+    shuf(pool.filter(q => !taken.has(q.fp)))
+      .slice(0, cnt - selected.length)
+      .forEach(q => { taken.add(q.fp); selected.push(q); });
+  }
   return shuf(selected).slice(0, cnt);
 }
 
@@ -3716,10 +3712,31 @@ async function startExam(){
     document.getElementById('exam-ch').value = 'all';
   }
   const chNum = ch === 'all' ? null : parseInt(ch);
-  const pool = generateDerived(1000, chNum, G.lang, G.diff);
-  if(pool.length<cnt){ toast('此難度題庫不足，請換難度或章節'); return; }
+  const btn0 = document.getElementById('exam-start-btn');
+  const bar0 = document.getElementById('exam-genbar');
+  btn0.disabled = true;
+  bar0.classList.remove('hidden');
+  bar0.textContent = '📝 出題中…';
+  await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));  // 讓提示先畫出來
+
+  // 只產生需要的量（舊版固定產生 1000 題才挑 25 題，Python 模式會卡住畫面 3 秒以上）
+  const poolSize = Math.max(150, cnt * 6);
+  let pool = generateDerived(poolSize, chNum, G.lang, G.diff);
+  let relaxed = false;
+  if(pool.length < cnt){
+    // 這個難度題目不足（挑戰級尤其明顯）→ 混入其他難度補滿，而不是直接擋住不給考
+    const extra = generateDerived(poolSize, chNum, G.lang, null);
+    const have = new Set(pool.map(q => q.q));
+    pool = pool.concat(extra.filter(q => !have.has(q.q)));
+    relaxed = pool.length >= cnt;
+  }
+  btn0.disabled = false;
+  bar0.classList.add('hidden');
+  if(pool.length < cnt){ toast('題庫不足，請改章節或減少題數'); return; }
+  if(relaxed) toast('此難度題目不足，已混入其他難度補滿');
+
   // 全部章節模式：平均分配各章節；單章節模式則純隨機抽
-  let examQs = (ch === 'all') ? pickExamBalanced(pool, cnt) : shuf(pool).slice(0, cnt);
+  let examQs = pickExamBalanced(pool, cnt);
 
   // AI 出題：不足的部分用內建題庫補滿，確保考試一定開得成
   if(G.src === 'ai'){
@@ -3884,8 +3901,18 @@ async function syncExamResultToServer(rec, examState){
         totalQuestions: rec.n,
         correctCount: rec.ok,
         durationSec: examState && examState.startTs ? Math.round((Date.now()-examState.startTs)/1000) : null,
+        // 逐題紀錄：日後要看「哪一章最常錯、哪一題型最多人答錯」就靠這個欄位
+        detail: rec.qs.map((q, i) => ({
+          ch: q.ch,
+          gen: q.gen != null ? q.gen : null,
+          ai: !!q.ai,
+          picked: rec.ans[i],
+          correct: q.a,
+          ok: rec.ans[i] === q.a,
+        })),
       }),
     });
+    loadServerExams();   // 同步成功後把伺服器成績抓回來，讓數字立刻更新
   }catch(e){
     console.warn('成績同步失敗（不影響本機成績紀錄）：', e.message);
   }
@@ -4036,8 +4063,49 @@ function downloadWordReport(){
 }
 
 /* ============ STATS ============ */
+/* 成績以伺服器為準：同一個帳號換裝置、換瀏覽器都看得到同一份紀錄。
+   抓不到（離線、冷啟動）就退回本機紀錄，不讓畫面空白。 */
+let SERVER_EXAMS = null;
+async function loadServerExams(){
+  if(!isApproved()) return;
+  try{
+    const rows = await apiFetch('/api/exam/mine');
+    SERVER_EXAMS = rows.map(r => {
+      // detail_json 是 JSON 欄位，驅動程式可能回傳物件也可能回傳字串
+      let detail = r.detail_json;
+      if(typeof detail === 'string'){ try{ detail = JSON.parse(detail); }catch(e){ detail = null; } }
+      const chStat = {};
+      if(Array.isArray(detail)){
+        detail.forEach(d => {
+          const ch = d.ch;
+          if(ch == null) return;
+          chStat[ch] = chStat[ch] || {ok:0, tot:0};
+          chStat[ch].tot++;
+          if(d.ok) chStat[ch].ok++;
+        });
+      }
+      return {
+        ts: new Date(r.submitted_at).getTime(),
+        n: r.total_questions,
+        ok: r.correct_count,
+        score: Math.round(Number(r.score)),
+        lang: r.lang,
+        chapter: r.chapter,
+        chStat,
+        server: true,
+      };
+    });
+    renderStats();
+    renderExamHome();
+  }catch(e){
+    console.warn('成績讀取失敗，改用本機紀錄：', e.message);
+  }
+}
+function statsSource(){ return (SERVER_EXAMS && SERVER_EXAMS.length) ? SERVER_EXAMS : G.exams; }
+
 function renderStats(){
-  const n = G.exams.length;
+  const src = statsSource();
+  const n = src.length;
   if(!n){
     document.getElementById('stat-grid').innerHTML = `
       <div class="stat-c"><div class="v" style="color:var(--blue)">0</div><div class="l">已完成模擬考</div></div>
@@ -4048,10 +4116,10 @@ function renderStats(){
     document.getElementById('exam-hist-stats').innerHTML = '<div class="empty" style="padding:20px">尚無考試紀錄</div>';
     return;
   }
-  const scores = G.exams.map(e=>e.score);
+  const scores = src.map(e=>e.score);
   const best = Math.max(...scores);
   const avg = Math.round(scores.reduce((s,x)=>s+x,0) / n);
-  const latest = G.exams[0].score; // 最新一筆（G.exams 用 unshift 加入）
+  const latest = src[0].score; // 最新一筆（伺服器與本機都以最新在前）
   document.getElementById('stat-grid').innerHTML = `
     <div class="stat-c"><div class="v" style="color:var(--blue)">${n}</div><div class="l">已完成模擬考</div></div>
     <div class="stat-c"><div class="v" style="color:var(--green)">${best}</div><div class="l">最佳成績</div></div>
@@ -4060,7 +4128,9 @@ function renderStats(){
 
   // 章節累積：跨歷次考試合計各章節答對 / 總數
   const chAgg = {};
-  G.exams.forEach(e=>{
+  // 伺服器紀錄有逐題資料時用它（跨裝置都算得到）；舊紀錄沒有逐題資料就退回本機
+  const chSrc = src.some(e => e.chStat && Object.keys(e.chStat).length) ? src : G.exams;
+  chSrc.forEach(e=>{
     Object.keys(e.chStat||{}).forEach(ch=>{
       chAgg[ch] = chAgg[ch] || {ok:0, tot:0};
       chAgg[ch].ok += e.chStat[ch].ok;
@@ -4075,7 +4145,7 @@ function renderStats(){
   });
   document.getElementById('ch-bars').innerHTML = chHtml;
 
-  document.getElementById('exam-hist-stats').innerHTML = `<div class="card">` + G.exams.map((e,i)=>{
+  document.getElementById('exam-hist-stats').innerHTML = `<div class="card">` + src.map((e,i)=>{
     const d = new Date(e.ts);
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--bg);margin-bottom:6px"><div><div style="font-weight:700;font-size:14px">${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</div><div style="font-size:11px;color:var(--dim);margin-top:2px">${e.n} 題　答對 ${e.ok} 題</div></div><div style="font-size:24px;font-weight:800;color:${e.score>=80?'var(--green)':e.score>=60?'var(--orange)':'var(--red)'}">${e.score}<span style="font-size:11px;font-weight:600;color:var(--dim);margin-left:2px">分</span></div></div>`;
   }).join('') + '</div>';
