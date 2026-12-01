@@ -37,7 +37,7 @@ button{cursor:pointer;font-family:inherit}
 .btn-xs.reset{background:#f0f0f0;color:var(--dim)}
 #wrap{max-width:1060px;margin:0 auto;padding:22px 20px 90px}
 .page{display:none}.page.on{display:block}
-#login-screen{position:relative;min-height:100vh;background:linear-gradient(160deg,#0a0f1e,#162435,#1a3a2a);display:flex;align-items:center;justify-content:center;padding:20px}
+#cover-screen{position:relative;min-height:100vh;background:linear-gradient(160deg,#0a0f1e,#162435,#1a3a2a);display:flex;align-items:center;justify-content:center;padding:20px}
 .cover-views{position:absolute;top:18px;right:20px;display:flex;align-items:center;gap:8px;padding:7px 13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;font-size:11px;font-weight:600;color:rgba(255,255,255,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:10}
 .cover-views img{display:block;height:18px}
 @media(max-width:600px){.cover-views{top:12px;right:12px;padding:5px 10px;font-size:10px}.cover-views img{height:16px}}
@@ -59,6 +59,16 @@ button{cursor:pointer;font-family:inherit}
 .lstat{text-align:center;color:rgba(255,255,255,.5)}
 .lstat .v{font-size:20px;font-weight:700;color:#e8f4f0;display:block}
 .lstat .l{font-size:12px;margin-top:2px}
+.cover-feat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.cover-feat{padding:14px 8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.18);color:#90bdb0;font-weight:700;font-size:13px;text-align:center}
+.cover-feat .ri{font-size:24px;margin-bottom:4px;display:block}
+@media(max-width:480px){.cover-feat-row{grid-template-columns:1fr}}
+#g_id_signin_cover{display:flex;justify-content:center;margin:10px 0 6px;min-height:44px}
+.cover-note{font-size:11px;color:rgba(255,255,255,.4);text-align:center;margin-top:16px;line-height:1.7}
+.cover-screen-enter{animation:coverFadeIn .4s ease both}
+@keyframes coverFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.app-enter{animation:appFadeIn .35s ease both}
+@keyframes appFadeIn{from{opacity:0}to{opacity:1}}
 .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.5rem}
 .stitle{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .divider{height:1px;background:var(--line);margin:20px 0}
@@ -244,7 +254,33 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 </head>
 <body>
 
-<div id="app">
+<div id="cover-screen" class="cover-screen-enter">
+  <div class="cover-views">
+    <img src="https://visitor-badge.laobi.icu/badge?page_id=hs-prog-test-tw.visitors&left_color=555&right_color=10b981&left_text=%E7%B4%AF%E7%A9%8D%E8%A8%AA%E5%AE%A2" alt="累積訪客" onerror="this.style.display='none'" />
+  </div>
+  <div class="lbox">
+    <div class="licon">⌨️</div>
+    <div class="ltitle">Python與C++ 程式能力自我檢測</div>
+    <div class="lsub">AI 即時生成模擬考・完整詳解・個人學習紀錄追蹤</div>
+    <div class="lcard">
+      <span class="llbl">本工具提供</span>
+      <div class="cover-feat-row">
+        <div class="cover-feat"><span class="ri">🎯</span>模擬考</div>
+        <div class="cover-feat"><span class="ri">📊</span>成績追蹤</div>
+        <div class="cover-feat"><span class="ri">📚</span>APCS 教材</div>
+      </div>
+      <span class="llbl">使用 Google 帳號登入開始</span>
+      <div id="g_id_signin_cover"></div>
+      <div class="cover-note">
+        登入即表示你了解：本站為獨立開發的練習工具，與任何官方程式設計檢測主辦單位均無隸屬、合作或授權關係；<br>
+        所有題目均由本工具自行設計並即時生成，僅供教學與自學參考，正式檢測內容請以官方公告為準。<br>
+        本工具全部功能完全免費提供高中生與自學者使用，嚴禁任何形式之商業營利用途。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
   <div id="topbar"><div id="topbar-inner">
     <div class="logo">⌨️ Python與C++ 程式能力自我檢測</div>
     <div id="nav">
@@ -2333,6 +2369,7 @@ async function onGoogleCredential(response){
     toast('登入成功：' + user.name);
     renderUserWrap();
     applyAuthVisibility();
+    showApp();
   }catch(e){
     toast('登入失敗，請重試');
   }
@@ -2345,10 +2382,12 @@ async function checkSession(){
     G.user = user.name;
   }catch(e){
     G.auth = null;
-    G.user = '考生'; // 未登入時，前台題庫仍可直接練習（僅成績不會同步到後台）
+    G.user = '考生';
   }
   renderUserWrap();
   applyAuthVisibility();
+  // 封面頁 + 登入才進入主畫面：已有有效 session 就直接跳過封面，否則留在封面頁
+  if(G.auth) showApp(); else showCover();
 }
 
 async function doLogout(){
@@ -2357,15 +2396,34 @@ async function doLogout(){
   G.user = '考生';
   renderUserWrap();
   applyAuthVisibility();
-  if(document.getElementById('page-admin').classList.contains('on') || document.getElementById('page-apcs').classList.contains('on')){
-    navTo('exam');
+  navTo('exam'); // 重置到預設分頁，避免下次登入直接停在管理後台/教材等受限頁面
+  showCover();
+}
+
+/* 封面頁 ↔ 主畫面 */
+function showApp(){
+  const cover = document.getElementById('cover-screen');
+  const app = document.getElementById('app');
+  if(cover) cover.classList.add('hidden');
+  if(app){
+    app.classList.remove('hidden');
+    app.classList.remove('app-enter'); void app.offsetWidth; app.classList.add('app-enter');
+  }
+}
+function showCover(){
+  const cover = document.getElementById('cover-screen');
+  const app = document.getElementById('app');
+  if(app) app.classList.add('hidden');
+  if(cover){
+    cover.classList.remove('hidden');
+    cover.classList.remove('cover-screen-enter'); void cover.offsetWidth; cover.classList.add('cover-screen-enter');
   }
 }
 
 function renderUserWrap(){
-  const wrap = document.getElementById('user-wrap');
-  if(!wrap) return;
   if(G.auth){
+    const wrap = document.getElementById('user-wrap');
+    if(!wrap) return;
     const roleBadge = G.auth.role === 'admin'
       ? '<span class="chip role-admin">管理員</span>'
       : (G.auth.approval_status === 'approved' ? '<span class="chip status-approved">已核准</span>'
@@ -2377,9 +2435,11 @@ function renderUserWrap(){
       ${roleBadge}
       <button class="btn btn-outline btn-sm" onclick="doLogout()">登出</button>`;
   } else {
-    wrap.innerHTML = '<div id="g_id_signin_container"></div>';
-    if(typeof google !== 'undefined' && google.accounts){
-      google.accounts.id.renderButton(document.getElementById('g_id_signin_container'), { theme:'outline', size:'medium', text:'signin_with' });
+    // 未登入：登入按鈕畫在封面頁上，不再需要頂欄的登入按鈕
+    const cont = document.getElementById('g_id_signin_cover');
+    if(cont && typeof google !== 'undefined' && google.accounts){
+      cont.innerHTML = '';
+      google.accounts.id.renderButton(cont, { theme:'filled_black', size:'large', text:'signin_with', shape:'pill' });
     }
   }
 }
