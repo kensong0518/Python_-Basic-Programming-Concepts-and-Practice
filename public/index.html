@@ -451,6 +451,13 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
                 <a class="btn btn-outline btn-sm" href="https://console.groq.com/keys" target="_blank" rel="noopener">免費申請金鑰</a>
               </div>
               <div id="ai-status">金鑰只存在你自己的瀏覽器，不會上傳到本站伺服器；出題時由你的瀏覽器直接呼叫 Groq。</div>
+              <div style="margin-top:10px;padding:10px 12px;border-radius:9px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:12px;line-height:1.75">
+                <strong>⚠️ AI 出題適合當練習，不適合正式評分</strong><br>
+                每一題都會再送回模型獨立重算一次，答案對不上的會直接丟掉；但模型在
+                <strong>程式追蹤</strong>與<strong>遞迴／演算法</strong>這兩類仍可能算錯，
+                <strong>概念題</strong>相對可靠。要正式考試或打成績，請改用<strong>內建題庫</strong>
+                （內建題庫的每一題都經過編譯執行驗證）。
+              </div>
 
               <details class="guide">
                 <summary>📖 第一次使用？Groq 免費金鑰申請教學（超詳細）</summary>
@@ -2848,13 +2855,13 @@ async function groqPickModel(key){
   return GROQ_MODEL;
 }
 
-async function groqJson(key, model, prompt){
+async function groqJson(key, model, prompt, temperature){
   const res = await fetch(GROQ_API + '/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
     body: JSON.stringify({
       model,
-      temperature: 0.8,
+      temperature: temperature == null ? 0.8 : temperature,
       max_tokens: 4096,
       response_format: { type: 'json_object' },
       messages: [
@@ -2905,6 +2912,46 @@ ${chRule}
 {"questions":[{"ch":3,"q":"題幹","code":"程式碼或null","opts":["選項1","選項2","選項3","選項4"],"a":0,"exp":"詳解"}]}`;
 }
 
+/* 第二輪驗證：只給題幹與選項（不給答案），請模型自己重解一次。
+   模型重解的結果跟出題時的答案不一致，就代表這題有疑慮，直接丟掉。
+   這是在沒有編譯器的瀏覽器環境裡，對「輸出算錯／正解不在選項內」最有效的防線。 */
+async function aiVerifyBatch(key, model, items){
+  const list = items.map((q, i) =>
+    `題目 ${i+1}：\n${String(q.q).replace(/<[^>]+>/g,'')}\n` +
+    (q.code ? `程式碼：\n${q.code}\n` : '') +
+    q.opts.map((o,j)=>`  ${j}) ${o}`).join('\n')
+  ).join('\n\n');
+  const prompt = `以下是 ${items.length} 道單選題。請你自己逐題仔細計算，選出正確答案的編號（0 到 3）。
+有程式碼的題目請逐行模擬執行，不要用猜的。
+如果你算出來的答案不在選項裡，或你無法確定，該題請回 -1。
+
+${list}
+
+只輸出 JSON：{"answers":[{"i":1,"a":0},{"i":2,"a":3}]}　i 是題號（從 1 開始），a 是你選的選項編號。`;
+  const data = await groqJson(key, model, prompt, 0);
+  const map = new Map();
+  for(const r of (data.answers || [])) map.set(Number(r.i), Number(r.a));
+  return items.map((q, i) => map.get(i+1));
+}
+
+async function aiVerify(key, model, items, onProgress){
+  const kept = [];
+  const B = 5;
+  for(let i=0; i<items.length; i+=B){
+    const slice = items.slice(i, i+B);
+    let got;
+    try{ got = await aiVerifyBatch(key, model, slice); }
+    catch(e){ got = slice.map(()=>undefined); }   // 驗證本身失敗時不誤殺，保留原題
+    slice.forEach((q, j) => {
+      const a = got[j];
+      if(a === undefined) { q.verified = false; kept.push(q); return; }  // 沒驗到
+      if(a === q.a) { q.verified = true; kept.push(q); }                 // 對得上才留
+    });
+    if(onProgress) onProgress(Math.min(i+B, items.length), items.length);
+  }
+  return kept;
+}
+
 /* 產生 AI 題目；逐批呼叫，回報進度，壞掉的題目直接丟掉 */
 async function aiGenerate(count, ch, lang, diff, onProgress){
   const key = groqKey();
@@ -2934,7 +2981,11 @@ async function aiGenerate(count, ch, lang, diff, onProgress){
     if(onProgress) onProgress(Math.min(out.length, count), count);
     if(out.length >= count) break;
   }
-  return out.slice(0, count);
+  const made = out.slice(0, count);
+  if(!made.length) return { kept: [], made: 0, dropped: 0 };
+  const kept = await aiVerify(key, model, made,
+    (d, t) => { if(onProgress) onProgress(d, t, 'verify'); });
+  return { kept, made: made.length, dropped: made.length - kept.length };
 }
 
 function aiToQuestion(raw, lang){
@@ -3698,7 +3749,7 @@ function renderQuestion(q, opts){
   const cardCls = (!showAns && sel >= 0) ? 'qcard q-answered' : 'qcard';
   let html = `<div class="${cardCls}" id="qc-${q.id}">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <div>${num?`<strong>${num}.</strong> `:''}${chT}${q.ai?'<span class="ai-tag">✨ AI 出題</span>':''}</div>
+      <div>${num?`<strong>${num}.</strong> `:''}${chT}${q.ai?`<span class="ai-tag">✨ AI 出題${q.verified?'・已驗證':'・未驗證'}</span>`:''}</div>
     </div>
     <div class="qtxt">${q.q}</div>
     ${renderCode(codeForDisplay(q), q.lang || 'cpp')}
@@ -3818,12 +3869,20 @@ async function startExam(){
     bar.classList.remove('hidden');
     bar.textContent = '✨ AI 出題中…（第一題約需 10 秒）';
     try{
-      const aiQs = await aiGenerate(cnt, chNum, G.lang, G.diff,
-        (done, total) => { bar.textContent = `✨ AI 出題中… ${done}/${total} 題`; });
-      if(!aiQs.length) throw new Error('AI 這次沒有產生可用的題目');
+      const r = await aiGenerate(cnt, chNum, G.lang, G.diff,
+        (done, total, phase) => {
+          bar.textContent = phase === 'verify'
+            ? `🔍 驗證 AI 題目中… ${done}/${total} 題`
+            : `✨ AI 出題中… ${done}/${total} 題`;
+        });
+      const aiQs = r.kept;
+      if(!aiQs.length) throw new Error('AI 出的題目都沒通過驗證');
       aiQs.forEach((q, i) => { q.id = 'A' + (i+1); });
       examQs = aiQs.concat(examQs.slice(0, Math.max(0, cnt - aiQs.length)));
-      toast(aiQs.length === cnt ? `AI 出了 ${cnt} 題` : `AI 出了 ${aiQs.length} 題，其餘 ${cnt-aiQs.length} 題用內建題庫補上`);
+      const parts = [`AI 出 ${r.made} 題`];
+      if(r.dropped) parts.push(`驗證未通過剔除 ${r.dropped} 題`);
+      if(aiQs.length < cnt) parts.push(`內建題庫補 ${cnt - aiQs.length} 題`);
+      toast(parts.join('，'));
     }catch(e){
       toast('AI 出題失敗：' + e.message + '，這次改用內建題庫');
     }finally{
