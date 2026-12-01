@@ -1,4 +1,5 @@
 import express from 'express';
+import ExcelJS from 'exceljs';
 import { getPool } from '../db.js';
 import { requireAdmin } from '../auth.js';
 
@@ -99,6 +100,29 @@ router.get('/scores', async (req, res) => {
   res.json(rows);
 });
 
+// 刪除單筆成績
+router.delete('/scores/:id', async (req, res) => {
+  const pool = getPool();
+  const [r] = await pool.query('DELETE FROM exam_results WHERE id = ?', [req.params.id]);
+  res.json({ ok: true, deleted: r.affectedRows });
+});
+
+// 清除成績：預設只清某位學生的，帶 all=1 才清全部。兩者都要帶 confirm=yes，避免誤觸。
+router.delete('/scores', async (req, res) => {
+  if (req.query.confirm !== 'yes') return res.status(400).json({ error: '缺少確認參數' });
+  const pool = getPool();
+  if (req.query.all === '1') {
+    const [r] = await pool.query('DELETE FROM exam_results');
+    console.log(`[admin] ${req.user.email} 清除全部成績，共 ${r.affectedRows} 筆`);
+    return res.json({ ok: true, deleted: r.affectedRows });
+  }
+  const userId = String(req.query.userId || '');
+  if (!/^\d+$/.test(userId)) return res.status(400).json({ error: '缺少學生' });
+  const [r] = await pool.query('DELETE FROM exam_results WHERE user_id = ?', [userId]);
+  console.log(`[admin] ${req.user.email} 清除學生 ${userId} 的成績，共 ${r.affectedRows} 筆`);
+  res.json({ ok: true, deleted: r.affectedRows });
+});
+
 // CSV 匯出
 router.get('/scores.csv', async (req, res) => {
   const pool = getPool();
@@ -124,6 +148,142 @@ router.get('/scores.csv', async (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="scores.csv"');
   res.send(csv);
+});
+
+/**
+ * Excel 匯出：三張工作表
+ *   成績明細 — 每次考試一列
+ *   學生統整 — 每位學生一列（次數、最高、平均、最低、最近一次）
+ *   班級統整 — 每個班級一列（人數、次數、平均、最高）
+ */
+router.get('/scores.xlsx', async (req, res) => {
+  try {
+    const pool = getPool();
+    const [rows] = await pool.query(
+      `SELECT u.id AS user_id, u.name, u.school, u.class_name, u.email,
+              e.lang, e.chapter, e.total_questions, e.correct_count, e.score,
+              e.duration_sec, e.submitted_at
+       FROM exam_results e JOIN users u ON u.id = e.user_id
+       ORDER BY u.school, u.class_name, u.name, e.submitted_at DESC
+       LIMIT 20000`
+    );
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = '程式能力自我檢測';
+    wb.created = new Date();
+
+    const head = (sheet, cols) => {
+      sheet.columns = cols;
+      const r = sheet.getRow(1);
+      r.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D5C3A' } };
+      r.alignment = { vertical: 'middle' };
+      r.height = 22;
+      sheet.views = [{ state: 'frozen', ySplit: 1 }];
+      sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
+    };
+    const tw = v => (v == null ? '' : v);
+
+    // 1. 成績明細
+    const s1 = wb.addWorksheet('成績明細');
+    head(s1, [
+      { header: '姓名', key: 'name', width: 12 },
+      { header: '學校', key: 'school', width: 20 },
+      { header: '班級', key: 'klass', width: 12 },
+      { header: 'Gmail', key: 'email', width: 28 },
+      { header: '語言', key: 'lang', width: 9 },
+      { header: '章節', key: 'chapter', width: 9 },
+      { header: '題數', key: 'total', width: 8 },
+      { header: '答對', key: 'ok', width: 8 },
+      { header: '分數', key: 'score', width: 9 },
+      { header: '用時(分)', key: 'mins', width: 10 },
+      { header: '繳交時間', key: 'at', width: 20 },
+    ]);
+    for (const r of rows) {
+      s1.addRow({
+        name: tw(r.name), school: tw(r.school), klass: tw(r.class_name), email: tw(r.email),
+        lang: r.lang === 'python' ? 'Python' : 'C++',
+        chapter: r.chapter ? ('第' + r.chapter + '章') : '混合',
+        total: r.total_questions, ok: r.correct_count, score: Number(r.score),
+        mins: r.duration_sec == null ? '' : Math.round(r.duration_sec / 60),
+        at: new Date(r.submitted_at),
+      });
+    }
+    s1.getColumn('at').numFmt = 'yyyy/mm/dd hh:mm';
+    s1.getColumn('score').numFmt = '0.00';
+
+    // 2. 學生統整
+    const byUser = new Map();
+    for (const r of rows) {
+      const k = String(r.user_id);
+      if (!byUser.has(k)) byUser.set(k, { name: r.name, school: r.school, klass: r.class_name, email: r.email, scores: [], last: null });
+      const u = byUser.get(k);
+      u.scores.push(Number(r.score));
+      const t = new Date(r.submitted_at);
+      if (!u.last || t > u.last) u.last = t;
+    }
+    const s2 = wb.addWorksheet('學生統整');
+    head(s2, [
+      { header: '姓名', key: 'name', width: 12 },
+      { header: '學校', key: 'school', width: 20 },
+      { header: '班級', key: 'klass', width: 12 },
+      { header: 'Gmail', key: 'email', width: 28 },
+      { header: '考試次數', key: 'n', width: 10 },
+      { header: '最高分', key: 'max', width: 9 },
+      { header: '平均分', key: 'avg', width: 9 },
+      { header: '最低分', key: 'min', width: 9 },
+      { header: '最近一次', key: 'last', width: 20 },
+    ]);
+    for (const u of byUser.values()) {
+      s2.addRow({
+        name: tw(u.name), school: tw(u.school), klass: tw(u.klass), email: tw(u.email),
+        n: u.scores.length,
+        max: Math.max(...u.scores),
+        avg: Math.round((u.scores.reduce((a, b) => a + b, 0) / u.scores.length) * 100) / 100,
+        min: Math.min(...u.scores),
+        last: u.last,
+      });
+    }
+    s2.getColumn('last').numFmt = 'yyyy/mm/dd hh:mm';
+    ['max', 'avg', 'min'].forEach(c => { s2.getColumn(c).numFmt = '0.00'; });
+
+    // 3. 班級統整
+    const byClass = new Map();
+    for (const u of byUser.values()) {
+      const k = (u.school || '未填') + '\u0000' + (u.klass || '未填');
+      if (!byClass.has(k)) byClass.set(k, { school: u.school || '未填', klass: u.klass || '未填', students: 0, exams: 0, scores: [] });
+      const c = byClass.get(k);
+      c.students++;
+      c.exams += u.scores.length;
+      c.scores.push(...u.scores);
+    }
+    const s3 = wb.addWorksheet('班級統整');
+    head(s3, [
+      { header: '學校', key: 'school', width: 22 },
+      { header: '班級', key: 'klass', width: 14 },
+      { header: '人數', key: 'students', width: 9 },
+      { header: '考試次數', key: 'exams', width: 10 },
+      { header: '平均分', key: 'avg', width: 10 },
+      { header: '最高分', key: 'max', width: 10 },
+    ]);
+    for (const c of byClass.values()) {
+      s3.addRow({
+        school: c.school, klass: c.klass, students: c.students, exams: c.exams,
+        avg: c.scores.length ? Math.round((c.scores.reduce((a, b) => a + b, 0) / c.scores.length) * 100) / 100 : '',
+        max: c.scores.length ? Math.max(...c.scores) : '',
+      });
+    }
+    ['avg', 'max'].forEach(c => { s3.getColumn(c).numFmt = '0.00'; });
+
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="scores-${stamp}.xlsx"`);
+    await wb.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('[admin/scores.xlsx]', err.message);
+    res.status(500).json({ error: 'Excel 匯出失敗' });
+  }
 });
 
 export default router;

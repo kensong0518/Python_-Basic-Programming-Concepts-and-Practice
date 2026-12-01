@@ -602,11 +602,15 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
             <div class="admin-hint" style="margin:0">所有學生的模擬考成績，最新的在最上面。</div>
-            <a class="btn btn-green btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <a class="btn btn-green btn-sm" href="/api/admin/scores.xlsx">📊 匯出 Excel</a>
+              <a class="btn btn-outline btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
+              <button class="btn btn-outline btn-sm" id="scores-clear-btn" onclick="clearAllScores()">🗑️ 清除全部成績</button>
+            </div>
           </div>
           <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
-            <th>姓名</th><th>學校</th><th>班級</th><th>Gmail</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th>
-          </tr></thead><tbody id="admin-scores-body"><tr><td colspan="9">載入中…</td></tr></tbody></table></div>
+            <th>姓名</th><th>學校</th><th>班級</th><th>Gmail</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th><th>操作</th>
+          </tr></thead><tbody id="admin-scores-body"><tr><td colspan="10">載入中…</td></tr></tbody></table></div>
         </div>
       </div>
     </div>
@@ -3185,10 +3189,10 @@ async function adminSetStatus(userId, action){
 
 async function loadAdminScores(){
   const tbody = document.getElementById('admin-scores-body');
-  tbody.innerHTML = '<tr><td colspan="9">載入中…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="10">載入中…</td></tr>';
   try{
     const list = await apiFetch('/api/admin/scores');
-    if(!list.length){ tbody.innerHTML = '<tr><td colspan="9">目前沒有任何成績紀錄</td></tr>'; return; }
+    if(!list.length){ tbody.innerHTML = '<tr><td colspan="10">目前沒有任何成績紀錄</td></tr>'; return; }
     tbody.innerHTML = list.map(r => `<tr>
       <td>${escapeHtml(r.name)}</td>
       <td>${r.school ? escapeHtml(r.school) : '—'}</td>
@@ -3199,10 +3203,45 @@ async function loadAdminScores(){
       <td><strong>${r.score}</strong></td>
       <td>${r.correct_count}/${r.total_questions}</td>
       <td>${new Date(r.submitted_at).toLocaleString('zh-TW')}</td>
+      <td><button class="btn-xs reject" onclick="deleteScore('${r.id}')">刪除</button></td>
     </tr>`).join('');
   }catch(e){
-    tbody.innerHTML = '<tr><td colspan="9">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
   }
+}
+
+async function deleteScore(id){
+  try{
+    await apiFetch(`/api/admin/scores/${id}`, { method:'DELETE' });
+    toast('已刪除這筆成績');
+    loadAdminScores();
+  }catch(e){ toast('刪除失敗：'+e.message); }
+}
+
+/* 清除全部成績：按兩次才真的執行，避免誤觸。這個動作無法復原。 */
+let _clearArmed = false;
+async function clearAllScores(){
+  const btn = document.getElementById('scores-clear-btn');
+  if(!_clearArmed){
+    _clearArmed = true;
+    btn.textContent = '⚠️ 再按一次＝永久刪除全部成績';
+    btn.classList.add('btn-red');
+    setTimeout(() => {
+      if(!_clearArmed) return;
+      _clearArmed = false;
+      btn.textContent = '🗑️ 清除全部成績';
+      btn.classList.remove('btn-red');
+    }, 6000);
+    return;
+  }
+  _clearArmed = false;
+  btn.textContent = '🗑️ 清除全部成績';
+  btn.classList.remove('btn-red');
+  try{
+    const r = await apiFetch('/api/admin/scores?all=1&confirm=yes', { method:'DELETE' });
+    toast(`已清除 ${r.deleted} 筆成績`);
+    loadAdminScores();
+  }catch(e){ toast('清除失敗：'+e.message); }
 }
 
 /* ============ BUILD SELECTS ============ */
