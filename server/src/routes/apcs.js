@@ -6,7 +6,11 @@ import { getPool } from '../db.js';
 import { requireApproved } from '../auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const APCS_PATH = path.join(__dirname, '..', '..', 'private_content', 'apcs.html');
+const LOCAL_APCS_PATH = path.join(__dirname, '..', '..', 'private_content', 'apcs.html');
+// Render 的 Secret Files 不支援子目錄檔名，一律掛載在 /etc/secrets/<filename>；
+// 本機／其他平台則沿用 server/private_content/apcs.html。哪個存在就用哪個。
+const SECRET_APCS_PATH = '/etc/secrets/apcs.html';
+const APCS_PATH = fs.existsSync(SECRET_APCS_PATH) ? SECRET_APCS_PATH : LOCAL_APCS_PATH;
 
 const router = express.Router();
 
