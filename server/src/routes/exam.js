@@ -9,29 +9,7 @@ const LIMIT_MS = 90 * 60 * 1000;      // 考試時間
 const GRACE_MS = 3 * 60 * 1000;       // 交卷寬限（網路慢、電腦卡頓）
 
 /** AI 題由學生瀏覽器送上來，必須逐欄檢查，不能原封不動存進資料庫 */
-function sanitizeClientQs(raw) {
-  if (!Array.isArray(raw)) return [];
-  const str = (v, n) => String(v ?? '').slice(0, n);
-  return raw.slice(0, 50).map((q, i) => {
-    const opts = Array.isArray(q?.opts) ? q.opts.slice(0, 4).map(o => str(o, 300)) : [];
-    const a = Number(q?.a);
-    if (opts.length !== 4 || !Number.isInteger(a) || a < 0 || a > 3) return null;
-    if (new Set(opts.map(o => o.trim())).size !== 4) return null;
-    return {
-      id: 'A' + (i + 1),
-      ch: Number(q?.ch) || 2,
-      q: str(q?.q, 4000),
-      code: q?.code ? str(q.code, 4000) : null,
-      pyCode: q?.pyCode ? str(q.pyCode, 4000) : null,
-      opts, a,
-      exp: str(q?.exp, 4000),
-      detailedExp: str(q?.detailedExp, 8000),
-      lang: q?.lang === 'python' ? 'python' : 'cpp',
-      ai: true,
-      verified: !!q?.verified,
-    };
-  }).filter(Boolean);
-}
+
 
 /**
  * 開始考試：由伺服器出卷並保管答案，回給前端的題目不含答案與詳解。
@@ -46,22 +24,14 @@ router.post('/start', requireApproved, async (req, res) => {
     let chapter = req.body?.chapter == null ? null : Number(req.body.chapter);
     if (chapter != null && !getBank().CHS.some(c => c.id === chapter)) chapter = null;
 
-    let qs, relaxed = false, src = 'bank';
-    if (req.body?.mode === 'ai') {
-      // AI 題在學生自己的瀏覽器用他自己的金鑰產生，伺服器只負責保管答案與計分
-      qs = sanitizeClientQs(req.body?.qs);
-      if (!qs.length) return res.status(400).json({ error: '沒有可用的 AI 題目' });
-      src = 'ai';
-    } else {
-      const built = buildExam({ lang, chapter, count, diff });
-      if (!built) return res.status(400).json({ error: '題庫不足，請改章節或減少題數' });
-      qs = built.qs;
-      relaxed = built.relaxed;
-    }
+    // 題目只由伺服器的內建題庫產生，不接受前端上傳任何題目或答案
+    const built = buildExam({ lang, chapter, count, diff });
+    if (!built) return res.status(400).json({ error: '題庫不足，請改章節或減少題數' });
+    const { qs, relaxed } = built;
 
     const id = randomUUID();
     await pool.query('INSERT INTO exam_sessions (id, user_id, payload) VALUES (?, ?, ?)',
-      [id, req.user.id, JSON.stringify({ qs, lang, chapter, src })]);
+      [id, req.user.id, JSON.stringify({ qs, lang, chapter, src: 'bank' })]);
     // 順手清掉過期的考卷，不用另外排程
     pool.query('DELETE FROM exam_sessions WHERE created_at < NOW() - INTERVAL 6 HOUR').catch(() => {});
 

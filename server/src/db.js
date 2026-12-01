@@ -42,7 +42,7 @@ export function getPool() {
 export async function runMigrations() {
   await addColumn('school', 'VARCHAR(255) NULL', 'name');
   await addColumn('class_name', 'VARCHAR(64) NULL', 'school');
-  await addColumn('groq_key_enc', 'VARCHAR(512) NULL', 'class_name');
+  await dropColumn('groq_key_enc');   // 已移除 AI 出題功能，連同存過的金鑰一併刪除
   await createExamSessions();
 }
 
@@ -94,5 +94,21 @@ async function addColumn(name, type, after) {
     }
   } catch (err2) {
     console.error(`[migrate] 新增 users.${name} 欄位失敗，APP 仍會繼續啟動：`, err2.message);
+  }
+}
+
+/** 刪掉不再使用的欄位；不存在就當作已完成。欄位裡的資料會一起消失，這是刻意的。 */
+async function dropColumn(name) {
+  const db = getPool();
+  try {
+    const [cols] = await db.query(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?`, [name]
+    );
+    if (cols.length === 0) return;
+    await db.query(`ALTER TABLE users DROP COLUMN ${name}`);
+    console.log(`[migrate] 已刪除 users.${name} 欄位`);
+  } catch (err) {
+    console.error(`[migrate] 刪除 users.${name} 欄位失敗，APP 仍會繼續啟動：`, err.message);
   }
 }
