@@ -4074,7 +4074,8 @@ function saveExamProgress(){
   const s = G.examState;
   if(!s || s.result) return;
   try{ localStorage.setItem(EXAM_SK, JSON.stringify({
-    qs:s.qs, ans:s.ans, idx:s.idx, lang:s.lang, startTs:s.startTs, limit:s.limit
+    qs:s.qs, ans:s.ans, idx:s.idx, lang:s.lang, startTs:s.startTs, limit:s.limit,
+    examId:s.examId || null, offline:!!s.offline
   })); }catch(e){}
 }
 function clearExamProgress(){ try{ localStorage.removeItem(EXAM_SK); }catch(e){} }
@@ -4100,7 +4101,8 @@ function checkResumable(){
 function resumeExam(){
   const d = loadExamProgress();
   if(!d){ toast('這份考試已經逾時'); checkResumable(); return; }
-  G.examState = { qs:d.qs, ans:d.ans, idx:d.idx||0, lang:d.lang, startTs:d.startTs, limit:d.limit };
+  G.examState = { qs:d.qs, ans:d.ans, idx:d.idx||0, lang:d.lang, startTs:d.startTs, limit:d.limit,
+                  examId:d.examId || null, offline:!!d.offline };
   document.getElementById('resume-banner').classList.add('hidden');
   document.getElementById('exam-intro').classList.add('hidden');
   document.getElementById('exam-run').classList.remove('hidden');
@@ -4171,7 +4173,19 @@ async function submitExam(){
       return;
     }
   }
-  // 離線練習：本機算分，不寫入成績，畫面上會標示
+  // 本機算分只在「題目本身帶著答案」時才成立（離線練習、AI 題）。
+  // 伺服器出的考卷在前端沒有答案，硬算會每題都判錯、得到 0 分，
+  // 這種情況要明講交卷失敗，不能產生一筆假的 0 分紀錄。
+  const hasLocalAnswers = s.qs.every(q => Number.isInteger(q.a));
+  if(!hasLocalAnswers){
+    toast('這份考卷在伺服器上找不到了（可能是考試期間系統重新啟動），成績無法登記。請重新考一次。');
+    clearExamProgress();
+    G.examState = null;
+    document.getElementById('exam-run').classList.add('hidden');
+    document.getElementById('exam-intro').classList.remove('hidden');
+    checkResumable();
+    return;
+  }
   let ok = 0;
   s.qs.forEach((q,i)=>{ if(s.ans[i]===q.a) ok++; });
   finishExam(ok, Math.round(ok/s.qs.length*100));
