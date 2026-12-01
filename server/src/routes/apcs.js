@@ -19,15 +19,12 @@ const router = express.Router();
 // 這是網頁技術的物理限制，不是本系統的漏洞。這裡做的是：
 //   1. 原始檔完全不在 public 靜態目錄下，必須通過本路由＋登入＋審核才能拿到內容
 //   2. 停用頁面內建的列印按鈕（#m4-printBtn / #m5-printBtn）與 Ctrl+P / 右鍵選單
-//   3. 每個學生看到的版本都疊加專屬浮水印（姓名+學校），
-//      若內容外流可追查來源，形成嚇阻力
+//   3. 每次開啟都寫入 apcs_access_log（誰、何時、來源 IP），外流時可從紀錄追查
 router.get('/content', requireApproved, async (req, res) => {
   try {
     let html = fs.readFileSync(APCS_PATH, 'utf8');
 
-    // 浮水印只放姓名與學校，不放時間戳記／信箱等帶數字的內容（瀏覽時間另記在 apcs_access_log）
-    const stamp = req.user.school ? `${req.user.name}・${req.user.school}` : req.user.name;
-    const protection = buildProtectionSnippet(stamp);
+    const protection = buildProtectionSnippet();
 
     // 注入在 </head> 之前，若找不到就退而求其次插在檔案最前面
     if (html.includes('</head>')) {
@@ -41,7 +38,7 @@ router.get('/content', requireApproved, async (req, res) => {
       [req.user.id, req.ip]).catch(() => {}); // 稽核紀錄失敗不影響瀏覽
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    // 避免瀏覽器／代理伺服器快取到含有他人浮水印的版本
+    // 教材不得被瀏覽器或代理伺服器留下副本
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.send(html);
   } catch (err) {
@@ -50,20 +47,9 @@ router.get('/content', requireApproved, async (req, res) => {
   }
 });
 
-function buildProtectionSnippet(stamp) {
-  const stampEscaped = stamp.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function buildProtectionSnippet() {
   return `
 <style>
-  #__apcs_watermark {
-    position: fixed; inset: 0; pointer-events: none; z-index: 999999;
-    display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around;
-    opacity: 0.12; overflow: hidden;
-  }
-  #__apcs_watermark span {
-    display: inline-block; transform: rotate(-28deg); font-size: 15px;
-    color: #000; white-space: nowrap; margin: 28px;
-    font-family: -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
-  }
   @media print {
     body::before {
       content: "本教材僅供授權學生線上閱讀，不提供列印／下載。";
@@ -93,20 +79,8 @@ function buildProtectionSnippet(stamp) {
   }, true);
   window.addEventListener('contextmenu', function(e){ e.preventDefault(); }, true);
 
-  // 浮水印
-  document.addEventListener('DOMContentLoaded', function(){
-    var wm = document.createElement('div');
-    wm.id = '__apcs_watermark';
-    for (var i = 0; i < 40; i++) {
-      var s = document.createElement('span');
-      s.textContent = ${JSON.stringify(stamp)};
-      wm.appendChild(s);
-    }
-    document.body.appendChild(wm);
-  });
 })();
 </script>
-<!-- 浮水印內容： ${stampEscaped} -->
 `;
 }
 
