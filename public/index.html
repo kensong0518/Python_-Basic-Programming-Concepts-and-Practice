@@ -43,6 +43,28 @@ button{cursor:pointer;font-family:inherit}
 .admin-pane{display:none}
 .admin-pane.on{display:block}
 .admin-hint{font-size:13px;color:var(--dim);margin-bottom:14px}
+.src-pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src-pill{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)}
+.src-pill.on{border-color:var(--green);background:var(--greenll);color:var(--green)}
+#ai-panel{margin-top:10px;padding:14px;border:1.5px dashed var(--line);border-radius:11px;background:#fafaf8;text-align:left}
+#ai-status{font-size:12px;margin-top:8px;line-height:1.7}
+#exam-genbar{margin-top:12px;padding:12px 14px;border-radius:11px;background:var(--greenll);color:#1d5c3a;font-size:13px;font-weight:700;text-align:center}
+.ai-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:700;margin-left:6px}
+.guide{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.guide>summary{padding:11px 14px;cursor:pointer;font-weight:700;font-size:13px;color:var(--green);list-style:none}
+.guide>summary::-webkit-details-marker{display:none}
+.guide>summary::before{content:'▸ ';font-weight:700}
+.guide[open]>summary::before{content:'▾ '}
+.guide-body{padding:0 16px 16px;font-size:13px;line-height:1.85;color:var(--ink)}
+.guide-body h4{margin:16px 0 6px;font-size:13px;color:var(--green)}
+.guide-body ol{margin:0;padding-left:20px}
+.guide-body ol>li{margin-bottom:10px}
+.guide-body .note{margin-top:6px;padding:8px 11px;border-radius:8px;background:var(--bg);font-size:12px;color:var(--dim);line-height:1.75}
+.guide-body .warn{margin-top:6px;padding:8px 11px;border-radius:8px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:12px;line-height:1.75}
+.guide-body table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.guide-body th,.guide-body td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.guide-body th{background:var(--bg);font-weight:700;color:var(--dim)}
+.guide-body code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
 .school-group{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
 .school-group-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--bg)}
 .school-group-head .nm{font-weight:700;font-size:14px}
@@ -390,7 +412,105 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
               </button>
             </div>
           </div>
-          <button class="btn btn-green full" style="font-size:15px;padding:14px" onclick="startExam()">🚀 開始模擬考試</button>
+          <div style="margin-bottom:14px;text-align:left">
+            <div style="font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">🧠 出題來源</div>
+            <div class="src-pills">
+              <button type="button" class="src-pill on" id="src-bank" onclick="pickSrc('bank')">
+                <span style="font-size:18px">📚</span>
+                <span style="font-weight:700">內建題庫</span>
+                <span style="font-size:11px;opacity:.7">即時產生・免設定</span>
+              </button>
+              <button type="button" class="src-pill" id="src-ai" onclick="pickSrc('ai')">
+                <span style="font-size:18px">✨</span>
+                <span style="font-weight:700">AI 出題</span>
+                <span style="font-size:11px;opacity:.7">用你自己的 Groq 金鑰</span>
+              </button>
+            </div>
+            <div id="ai-panel" class="hidden">
+              <div style="font-size:12px;font-weight:700;color:var(--dim);margin-bottom:6px">GROQ API 金鑰</div>
+              <input type="password" id="groq-key" placeholder="gsk_..." autocomplete="off" spellcheck="false" style="font-family:ui-monospace,monospace">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                <button class="btn btn-green btn-sm" onclick="testGroqKey()">儲存並測試</button>
+                <button class="btn btn-outline btn-sm" onclick="clearGroqKey()">清除金鑰</button>
+                <a class="btn btn-outline btn-sm" href="https://console.groq.com/keys" target="_blank" rel="noopener">免費申請金鑰</a>
+              </div>
+              <div id="ai-status">金鑰只存在你自己的瀏覽器，不會上傳到本站伺服器；出題時由你的瀏覽器直接呼叫 Groq。</div>
+
+              <details class="guide">
+                <summary>📖 第一次使用？Groq 免費金鑰申請教學（超詳細）</summary>
+                <div class="guide-body">
+                  <div class="note">Groq 是一家 AI 推論服務公司，提供<strong>免費方案</strong>，<strong>不需要信用卡</strong>，註冊到拿到金鑰大約 3 分鐘。申請一次就可以一直用。</div>
+
+                  <h4>第一步　開啟 Groq 主控台</h4>
+                  <ol>
+                    <li>在瀏覽器網址列輸入 <code>console.groq.com</code> 並按 Enter。<br>
+                      或直接點這裡：<a href="https://console.groq.com" target="_blank" rel="noopener">開啟 Groq 主控台</a>（會開新分頁，這一頁不會不見）</li>
+                    <li>看到 Groq 的登入畫面，右上角或畫面中央會有 <strong>Sign in</strong>（登入）與 <strong>Sign up</strong>（註冊）。</li>
+                  </ol>
+
+                  <h4>第二步　註冊帳號</h4>
+                  <ol start="3">
+                    <li>三種註冊方式，挑一種就好：
+                      <ul style="margin:6px 0 0;padding-left:18px">
+                        <li><strong>Continue with Google</strong>（最快，建議用這個，直接用你登入本站的那個 Gmail）</li>
+                        <li><strong>Continue with GitHub</strong></li>
+                        <li><strong>用 Email 註冊</strong>：填信箱與密碼，Groq 會寄一封驗證信，去信箱點裡面的連結完成驗證</li>
+                      </ul>
+                    </li>
+                    <li>第一次登入可能會問你用途或公司名稱之類的問題，隨便選個人／學習用途即可，也可能直接跳過。</li>
+                    <li>看到左側有選單、畫面上有 Playground / API Keys 等字樣，就代表註冊成功了。</li>
+                  </ol>
+                  <div class="note">整個過程<strong>不會要你輸入信用卡</strong>。要輸入付款資料的只有升級到付費方案（Developer tier），我們用不到。</div>
+
+                  <h4>第三步　建立 API 金鑰</h4>
+                  <ol start="6">
+                    <li>點左側選單的 <strong>API Keys</strong>。<br>
+                      找不到的話直接開 <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></li>
+                    <li>按右上角的 <strong>Create API Key</strong>（建立 API 金鑰）按鈕。</li>
+                    <li>跳出小視窗要你幫金鑰取名字，打什麼都可以，例如 <code>程式檢測練習</code>。這個名字只是給你自己分辨用的。</li>
+                    <li>按 <strong>Submit</strong>（送出）。</li>
+                  </ol>
+
+                  <h4>第四步　複製金鑰（最重要的一步）</h4>
+                  <ol start="10">
+                    <li>畫面會顯示一串以 <code>gsk_</code> 開頭的長字串，這就是你的金鑰。</li>
+                    <li>按旁邊的<strong>複製圖示</strong>把它整串複製起來。</li>
+                  </ol>
+                  <div class="warn">⚠️ 這串金鑰<strong>只會完整顯示這一次</strong>。關掉視窗後就再也看不到了。如果沒複製到，不用緊張，把那把金鑰刪掉、重新建一把就好。</div>
+
+                  <h4>第五步　貼回本站</h4>
+                  <ol start="12">
+                    <li>切回這一頁，把金鑰貼到上面的 <strong>GROQ API 金鑰</strong> 欄位。</li>
+                    <li>按 <strong>儲存並測試</strong>。</li>
+                    <li>看到綠色的 ✅ 與模型名稱，就設定完成了。</li>
+                    <li>按下方的<strong>開始模擬考試</strong>，題目就會由 AI 即時產生。</li>
+                  </ol>
+
+                  <h4>常見問題</h4>
+                  <table>
+                    <tr><th>狀況</th><th>原因與處理</th></tr>
+                    <tr><td>顯示「金鑰無效」</td><td>多半是複製時少了開頭或結尾、或是前後多了空白。重新複製一次；若還是不行，到 console 刪掉重建一把。</td></tr>
+                    <tr><td>顯示「額度達上限」</td><td>免費方案有每分鐘與每天的用量上限。等幾分鐘再試，或把題數改少一點（例如 10 題）。</td></tr>
+                    <tr><td>忘記複製金鑰</td><td>金鑰無法再次查看。到 <code>console.groq.com/keys</code> 把舊的刪掉，重新建一把。</td></tr>
+                    <tr><td>出題要等很久</td><td>正常。25 題大約要 30 到 60 秒，請不要重複按。</td></tr>
+                    <tr><td>AI 只出了幾題</td><td>部分題目格式不合格會被系統自動丟掉，不足的題數會用內建題庫補滿，考試照常進行。</td></tr>
+                    <tr><td>換了一台電腦</td><td>金鑰存在瀏覽器裡，換裝置要重新貼一次。同一把金鑰可以在多台裝置使用。</td></tr>
+                  </table>
+
+                  <h4>安全提醒</h4>
+                  <div class="warn">
+                    • 金鑰等於你帳號的通行證，<strong>不要截圖給別人、不要貼到群組或作業裡</strong>。<br>
+                    • 本站把金鑰存在<strong>你這台裝置的瀏覽器</strong>（localStorage），不會傳到本站伺服器，老師與管理員都看不到。<br>
+                    • 用學校或公用電腦時，離開前請按<strong>清除金鑰</strong>。<br>
+                    • 萬一不小心外流，立刻到 <code>console.groq.com/keys</code> 刪掉那把金鑰，舊的會立即失效，再建一把新的就好。<br>
+                    • 免費方案的用量以<strong>帳號</strong>計算，同一個帳號底下的多把金鑰共用同一份額度。
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+          <button class="btn btn-green full" style="font-size:15px;padding:14px" id="exam-start-btn" onclick="startExam()">🚀 開始模擬考試</button>
+          <div id="exam-genbar" class="hidden"></div>
         </div>
         <div id="exam-hist"></div>
       </div>
@@ -2386,7 +2506,8 @@ let G = {
   lang:'cpp',          // 'cpp' or 'python'
   diff:2,              // 1=輕鬆, 2=簡單, 3=超難
   examState:null,
-  exams:[]
+  exams:[],
+  src:'bank'          // 'bank'＝內建題庫，'ai'＝用學生自己的 Groq 金鑰出題
 };
 const SK = 'hs_prog_test_v1';
 
@@ -2557,8 +2678,8 @@ function applyAuthVisibility(){
   adminTab.classList.toggle('hidden', !(G.auth && G.auth.role === 'admin'));
 }
 
-function save(){ try{ localStorage.setItem(SK, JSON.stringify({exams:G.exams, lang:G.lang, diff:G.diff})); }catch(e){} }
-function load(){ try{ const d=JSON.parse(localStorage.getItem(SK)||'{}'); G.exams=d.exams||[]; if(d.lang) G.lang=d.lang; if(d.diff) G.diff=d.diff; }catch(e){ G.exams=[]; } }
+function save(){ try{ localStorage.setItem(SK, JSON.stringify({exams:G.exams, lang:G.lang, diff:G.diff, src:G.src})); }catch(e){} }
+function load(){ try{ const d=JSON.parse(localStorage.getItem(SK)||'{}'); G.exams=d.exams||[]; if(d.lang) G.lang=d.lang; if(d.diff) G.diff=d.diff; if(d.src) G.src=d.src; }catch(e){ G.exams=[]; } }
 
 /* ============ DIFFICULTY ============ */
 /* 自動判斷題目難度（1=輕鬆, 2=簡單, 3=超難） */
@@ -2584,6 +2705,175 @@ function difficultyOf(q){
   // ⭐⭐ 進階：其餘（4-8 行程式碼追蹤、中等複雜度）
   return 2;
 }
+/* ============ AI 出題（學生自備 Groq 金鑰） ============ */
+const GROQ_SK = 'hs_prog_groq_key';
+const GROQ_API = 'https://api.groq.com/openai/v1';
+// 模型會汰換，所以不寫死：先問 Groq 目前有哪些，再依這份偏好順序挑
+const GROQ_MODEL_PREF = ['llama-3.3-70b-versatile','openai/gpt-oss-120b','moonshotai/kimi-k2-instruct','qwen/qwen3-32b','deepseek-r1-distill-llama-70b','llama-3.1-8b-instant'];
+let GROQ_MODEL = null;
+
+function groqKey(){ try{ return localStorage.getItem(GROQ_SK) || ''; }catch(e){ return ''; } }
+
+function pickSrc(src){
+  if(src === 'ai' && !groqKey()) { /* 沒金鑰也能切過去，面板會提示要填 */ }
+  G.src = src;
+  document.getElementById('src-bank').classList.toggle('on', src==='bank');
+  document.getElementById('src-ai').classList.toggle('on', src==='ai');
+  document.getElementById('ai-panel').classList.toggle('hidden', src!=='ai');
+  save();
+}
+
+function aiStatus(msg, color){
+  const el = document.getElementById('ai-status');
+  el.innerHTML = msg;
+  el.style.color = color || 'var(--muted)';
+}
+
+async function testGroqKey(){
+  const key = document.getElementById('groq-key').value.trim();
+  if(!key){ aiStatus('請先貼上金鑰。', 'var(--red)'); return; }
+  aiStatus('測試中…');
+  try{
+    const model = await groqPickModel(key);
+    try{ localStorage.setItem(GROQ_SK, key); }catch(e){}
+    aiStatus('✅ 金鑰可用，將使用模型 <code>'+escapeHtml(model)+'</code>。金鑰只存在這台裝置的瀏覽器。', 'var(--green)');
+  }catch(e){
+    aiStatus('❌ ' + escapeHtml(e.message), 'var(--red)');
+  }
+}
+
+function clearGroqKey(){
+  try{ localStorage.removeItem(GROQ_SK); }catch(e){}
+  document.getElementById('groq-key').value = '';
+  GROQ_MODEL = null;
+  aiStatus('已清除金鑰。');
+}
+
+async function groqPickModel(key){
+  if(GROQ_MODEL) return GROQ_MODEL;
+  const res = await fetch(GROQ_API + '/models', { headers: { Authorization: 'Bearer ' + key } });
+  if(res.status === 401) throw new Error('金鑰無效，請到 console.groq.com/keys 重新複製');
+  if(!res.ok) throw new Error('無法連線 Groq（HTTP ' + res.status + '）');
+  const data = await res.json();
+  const ids = (data.data || []).map(m => m.id)
+    .filter(id => !/whisper|tts|guard|vision|embedding/i.test(id));
+  if(!ids.length) throw new Error('這組金鑰沒有可用的文字模型');
+  GROQ_MODEL = GROQ_MODEL_PREF.find(m => ids.includes(m)) || ids[0];
+  return GROQ_MODEL;
+}
+
+async function groqJson(key, model, prompt){
+  const res = await fetch(GROQ_API + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({
+      model,
+      temperature: 0.8,
+      max_tokens: 4096,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: '你是台灣高中程式能力檢測的命題老師，只輸出 JSON，不輸出任何其他文字。' },
+        { role: 'user', content: prompt }
+      ]
+    })
+  });
+  if(res.status === 401) throw new Error('金鑰無效');
+  if(res.status === 429) throw new Error('Groq 免費額度達上限，請稍候再試');
+  if(!res.ok) throw new Error('Groq 回應錯誤（HTTP ' + res.status + '）');
+  const data = await res.json();
+  const txt = data.choices?.[0]?.message?.content || '';
+  return JSON.parse(txt);
+}
+
+/* AI 回傳的題幹只允許這幾個標籤，其餘一律跳脫，避免把模型輸出當成 HTML 執行 */
+function sanitizeQHtml(raw){
+  const ALLOWED = ['code','br','strong','em','sub','sup','b','i'];
+  return escapeHtml(String(raw)).replace(/&lt;(\/?)([a-zA-Z]+)\s*&gt;/g, (m, slash, tag) =>
+    ALLOWED.includes(tag.toLowerCase()) ? '<' + slash + tag.toLowerCase() + '>' : m);
+}
+
+function aiPrompt(n, ch, lang, diff){
+  const langName = lang === 'python' ? 'Python 3' : 'C++';
+  const chList = CHS.map(c => `${c.id}=${c.name}（${c.desc}）`).join('、');
+  const chRule = ch ? `全部 ${n} 題都必須是第 ${ch} 章的範圍，ch 欄位一律填 ${ch}。`
+                    : `題目請平均分散在這些章節：${lang === 'python' ? '2、3、4、5、7（Python 不出指標題）' : '2、3、4、5、6、7'}。`;
+  const diffRule = { 1:'基礎：以觀念判斷或 1 到 3 行的短程式為主。',
+                     2:'進階：以 4 到 8 行的程式碼追蹤為主，需要逐步推算。',
+                     3:'挑戰：遞迴、巢狀迴圈、排序、樹與圖、時間複雜度等較難題型。' }[diff] || '進階';
+  return `請出 ${n} 題${langName}的單選題，給台灣高中生練習程式能力檢測。
+
+章節代號：${chList}
+${chRule}
+難度：${diffRule}
+
+嚴格規則：
+1. 每題剛好 4 個選項，只有 1 個正確，a 是正確選項在 opts 陣列中的索引（0 到 3）。
+2. 四個選項文字必須完全不同，不可出現「以上皆是」「以上皆非」。
+3. code 欄位放完整可執行的${langName}程式碼純文字，沒有程式碼就填 null；不要加上 markdown 的三個反引號。
+4. 程式追蹤題的答案必須是你實際逐步推算過的結果，務必再驗算一次。
+5. exp 寫完整詳解：先講用到的觀念，再逐步推導到答案，用繁體中文。
+6. q 題幹用繁體中文，可以使用 <code> 標籤標示變數或運算式，不要放程式碼區塊。
+7. 不要重複課本常見的同一題，盡量變化數值與情境。
+
+只輸出這個格式的 JSON，不要任何說明文字：
+{"questions":[{"ch":3,"q":"題幹","code":"程式碼或null","opts":["選項1","選項2","選項3","選項4"],"a":0,"exp":"詳解"}]}`;
+}
+
+/* 產生 AI 題目；逐批呼叫，回報進度，壞掉的題目直接丟掉 */
+async function aiGenerate(count, ch, lang, diff, onProgress){
+  const key = groqKey();
+  if(!key) throw new Error('尚未設定 Groq 金鑰');
+  const model = await groqPickModel(key);
+  const BATCH = 5;
+  const batches = [];
+  for(let left = count; left > 0; left -= BATCH) batches.push(Math.min(BATCH, left));
+
+  const out = [];
+  const seen = new Set();
+  // 一次最多兩個請求併發，免費方案併發太多會被擋
+  for(let i = 0; i < batches.length; i += 2){
+    const group = batches.slice(i, i + 2);
+    const results = await Promise.allSettled(group.map(n => groqJson(key, model, aiPrompt(n, ch, lang, diff))));
+    for(const r of results){
+      if(r.status !== 'fulfilled') continue;
+      for(const raw of (r.value.questions || [])){
+        const item = aiToQuestion(raw, lang);
+        if(!item) continue;
+        const fp = item.q + '|' + [...item.opts].sort().join(',');
+        if(seen.has(fp)) continue;
+        seen.add(fp);
+        out.push(item);
+      }
+    }
+    if(onProgress) onProgress(Math.min(out.length, count), count);
+    if(out.length >= count) break;
+  }
+  return out.slice(0, count);
+}
+
+function aiToQuestion(raw, lang){
+  if(!raw || typeof raw !== 'object') return null;
+  let code = raw.code;
+  if(typeof code !== 'string' || !code.trim() || code.trim() === 'null') code = null;
+  else code = code.replace(/^```[a-zA-Z+]*\n?/,'').replace(/```$/,'').trim();
+  const opts = Array.isArray(raw.opts) ? raw.opts.map(o => String(o).trim()) : [];
+  const item = {
+    ch: Number(raw.ch) || 2,
+    q: sanitizeQHtml(raw.q || ''),
+    code,
+    opts,
+    a: Number(raw.a),
+    exp: String(raw.exp || '').trim(),
+    lang,
+    ai: true
+  };
+  if(!CHS.some(c => c.id === item.ch)) item.ch = 2;
+  if(lang === 'python' && code) item.pyCode = code;
+  if(!isWellFormed(item)) return null;
+  item.detailedExp = buildDetailedExp(item);
+  return item;
+}
+
 function pickDiff(d){
   G.diff = d;
   [1,2,3].forEach(i => {
@@ -3272,7 +3562,7 @@ function renderQuestion(q, opts){
   const cardCls = (!showAns && sel >= 0) ? 'qcard q-answered' : 'qcard';
   let html = `<div class="${cardCls}" id="qc-${q.id}">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-      <div>${num?`<strong>${num}.</strong> `:''}${chT}</div>
+      <div>${num?`<strong>${num}.</strong> `:''}${chT}${q.ai?'<span class="ai-tag">✨ AI 出題</span>':''}</div>
     </div>
     <div class="qtxt">${q.q}</div>
     ${renderCode(codeForDisplay(q), q.lang || 'cpp')}
@@ -3360,7 +3650,7 @@ function pickExamBalanced(pool, cnt){
   return shuf(selected).slice(0, cnt);
 }
 
-function startExam(){
+async function startExam(){
   let ch = document.getElementById('exam-ch').value;
   const cnt = parseInt(document.getElementById('exam-cnt').value);
   // Python 模式選了 Ch6 → 切回全部章節（指標題在 Python 不適用）
@@ -3369,10 +3659,33 @@ function startExam(){
     ch = 'all';
     document.getElementById('exam-ch').value = 'all';
   }
-  const pool = generateDerived(1000, ch==='all'?null:parseInt(ch), G.lang, G.diff);
+  const chNum = ch === 'all' ? null : parseInt(ch);
+  const pool = generateDerived(1000, chNum, G.lang, G.diff);
   if(pool.length<cnt){ toast('此難度題庫不足，請換難度或章節'); return; }
   // 全部章節模式：平均分配各章節；單章節模式則純隨機抽
-  const examQs = (ch === 'all') ? pickExamBalanced(pool, cnt) : shuf(pool).slice(0, cnt);
+  let examQs = (ch === 'all') ? pickExamBalanced(pool, cnt) : shuf(pool).slice(0, cnt);
+
+  // AI 出題：不足的部分用內建題庫補滿，確保考試一定開得成
+  if(G.src === 'ai'){
+    const btn = document.getElementById('exam-start-btn');
+    const bar = document.getElementById('exam-genbar');
+    btn.disabled = true;
+    bar.classList.remove('hidden');
+    bar.textContent = '✨ AI 出題中…（第一題約需 10 秒）';
+    try{
+      const aiQs = await aiGenerate(cnt, chNum, G.lang, G.diff,
+        (done, total) => { bar.textContent = `✨ AI 出題中… ${done}/${total} 題`; });
+      if(!aiQs.length) throw new Error('AI 這次沒有產生可用的題目');
+      aiQs.forEach((q, i) => { q.id = 'A' + (i+1); });
+      examQs = aiQs.concat(examQs.slice(0, Math.max(0, cnt - aiQs.length)));
+      toast(aiQs.length === cnt ? `AI 出了 ${cnt} 題` : `AI 出了 ${aiQs.length} 題，其餘 ${cnt-aiQs.length} 題用內建題庫補上`);
+    }catch(e){
+      toast('AI 出題失敗：' + e.message + '，這次改用內建題庫');
+    }finally{
+      btn.disabled = false;
+      bar.classList.add('hidden');
+    }
+  }
   G.examState = {
     qs: examQs,
     ans: new Array(cnt).fill(-1),
