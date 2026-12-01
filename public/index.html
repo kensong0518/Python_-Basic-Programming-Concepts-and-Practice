@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Python與C++ 程式能力自我檢測</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1a1a2e;--dim:#4a4a6a;--muted:#8a8aaa;--line:#e0e0f0;--bg:#f5f4f0;--green:#1d5c3a;--greenl:#2d8a5a;--greenll:#e8f5ee;--blue:#1a3f7a;--bluell:#e5edf8;--red:#b52a2a;--redl:#fce8e8;--orange:#c47800;--violet:#7c3aed;--code-bg:#0d1117;--code-text:#c9d1d9;--shadow:0 2px 16px rgba(0,0,0,.08);--radius:14px}
@@ -22,6 +23,18 @@ button{cursor:pointer;font-family:inherit}
 .user-wrap{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .chip{font-size:12px;padding:4px 10px;border-radius:16px;background:#f0f0f0;color:var(--dim)}
 .chip.t{background:var(--bluell);color:var(--blue)}
+.chip.role-admin{background:#fef3c7;color:#92400e}
+.chip.status-pending{background:#fef3c7;color:#92400e}
+.chip.status-approved{background:var(--greenll);color:var(--green)}
+.chip.status-rejected{background:var(--redl);color:var(--red)}
+.user-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.admin-table{width:100%;border-collapse:collapse;font-size:13px}
+.admin-table th,.admin-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.admin-table th{color:var(--dim);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.btn-xs{padding:4px 10px;font-size:12px;border-radius:7px;border:none;font-weight:700;cursor:pointer}
+.btn-xs.approve{background:var(--greenll);color:var(--green)}
+.btn-xs.reject{background:var(--redl);color:var(--red)}
+.btn-xs.reset{background:#f0f0f0;color:var(--dim)}
 #wrap{max-width:1060px;margin:0 auto;padding:22px 20px 90px}
 .page{display:none}.page.on{display:block}
 #login-screen{position:relative;min-height:100vh;background:linear-gradient(160deg,#0a0f1e,#162435,#1a3a2a);display:flex;align-items:center;justify-content:center;padding:20px}
@@ -237,8 +250,10 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
     <div id="nav">
       <button class="ntab on" id="nav-exam" onclick="navTo('exam')">🎯 模擬考</button>
       <button class="ntab" id="nav-stats" onclick="navTo('stats')">📊 成績</button>
+      <button class="ntab hidden" id="nav-apcs" onclick="navTo('apcs')">📚 教材</button>
+      <button class="ntab hidden" id="nav-admin" onclick="navTo('admin')">🛠️ 管理後台</button>
     </div>
-    <div class="user-wrap"></div>
+    <div class="user-wrap" id="user-wrap"></div>
   </div></div>
 
   <div id="wrap">
@@ -344,6 +359,36 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       <div id="exam-hist-stats"></div>
     </div>
 
+    <div class="page" id="page-apcs">
+      <div class="stitle">📚 APCS 程式解題教材</div>
+      <div id="apcs-body" class="card" style="padding:2rem;text-align:center">載入中…</div>
+    </div>
+
+    <div class="page" id="page-admin">
+      <div class="stitle">🛠️ 管理後台</div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="stitle" style="margin-bottom:12px;font-size:15px">👥 學生審核</div>
+        <div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('')">全部</button>
+          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('pending')">待審核</button>
+          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('approved')">已核准</button>
+          <button class="btn btn-outline btn-sm" onclick="loadAdminStudents('rejected')">已拒絕</button>
+        </div>
+        <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
+          <th>姓名</th><th>Email</th><th>狀態</th><th>註冊時間</th><th>操作</th>
+        </tr></thead><tbody id="admin-students-body"><tr><td colspan="5">載入中…</td></tr></tbody></table></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <div class="stitle" style="font-size:15px">📊 全體學生成績</div>
+          <a class="btn btn-green btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
+        </div>
+        <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
+          <th>姓名</th><th>Email</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th>
+        </tr></thead><tbody id="admin-scores-body"><tr><td colspan="7">載入中…</td></tr></tbody></table></div>
+      </div>
+    </div>
+
     <footer style="margin-top:40px;padding:20px 16px;border-top:1px solid var(--line);text-align:center;font-size:11px;color:var(--muted);line-height:1.8">
       <div style="margin-bottom:6px"><strong>⚠️ 非官方學習工具</strong></div>
       <div>本站為獨立開發的程式能力自我檢測練習工具，與任何官方程式設計檢測之主辦單位均無隸屬、合作或授權關係。</div>
@@ -382,16 +427,29 @@ const rnd = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const pick = arr => arr[rnd(0,arr.length-1)];
 const shuf = arr => { const r=[...arr]; for(let i=r.length-1;i>0;i--){const j=rnd(0,i);[r[i],r[j]]=[r[j],r[i]];} return r; };
 const mk = (correct, wrongs) => {
-  const set = new Set([String(correct)]);
+  const c = String(correct);
+  const isInt = /^-?\d+$/.test(c);
+  const nonNeg = isInt && Number(c) >= 0;
+  const set = new Set([c]);
   const finalWrongs = [];
-  for(const w of wrongs){
+  const add = w => {
     const s = String(w);
-    if(!set.has(s)){ set.add(s); finalWrongs.push(s); }
-    if(finalWrongs.length>=3) break;
+    if(finalWrongs.length >= 3 || set.has(s)) return;
+    if(/NaN|undefined|Infinity/.test(s)) return;
+    if(isInt && /^-?\d*\.\d+$/.test(s)) return;      // 整數題不放小數誘答
+    if(nonNeg && /^-\d+$/.test(s)) return;           // 答案非負時不放負數誘答
+    set.add(s); finalWrongs.push(s);
+  };
+  for(const w of wrongs) add(w);
+  if(finalWrongs.length < 3){
+    // 誘答不足時，以「答案附近的值」補足（一定與正解不同，不會造成第二個正確選項）
+    if(!isInt) throw new Error('mk: 非整數答案的誘答選項不足');
+    const n = Number(c);
+    for(const d of [1,-1,2,-2,3,-3,4,5,10,n,2*n+1]) add(n + d);
   }
-  while(finalWrongs.length<3){ const x=String(rnd(1,999)); if(!set.has(x)){set.add(x); finalWrongs.push(x);} }
-  const all = shuf([String(correct), ...finalWrongs]);
-  return { opts: all, a: all.indexOf(String(correct)) };
+  if(finalWrongs.length < 3) throw new Error('mk: 誘答選項不足');
+  const all = shuf([c, ...finalWrongs]);
+  return { opts: all, a: all.indexOf(c) };
 };
 
 const GEN = [
@@ -410,15 +468,17 @@ const GEN = [
   },
   ()=>{ // 邏輯運算（三變數）
     const a=rnd(0,1), b=rnd(0,1), c=rnd(0,1);
+    const tf = v => v ? '真' : '假';
     const exprs = [
-      {e:`(a && b) || c`, v:(a&&b)||c, t:`a&&b 為 ${a&&b?1:0}，再與 c=${c} 做 OR`},
-      {e:`a || (b && c)`, v:a||(b&&c), t:`b&&c 為 ${b&&c?1:0}，再與 a=${a} 做 OR`},
-      {e:`(a || b) && !c`, v:(a||b)&&!c, t:`a||b 為 ${a||b?1:0}，!c 為 ${c?0:1}，再做 AND`}
+      {e:`(a && b) || c`, v:(a&&b)||c, t:`a&&b 為 ${a&&b?1:0}，再與 c=${c} 做 OR`, tp:`a and b 為${tf(a&&b)}，再與 c=${c} 做 or`},
+      {e:`a || (b && c)`, v:a||(b&&c), t:`b&&c 為 ${b&&c?1:0}，再與 a=${a} 做 OR`, tp:`b and c 為${tf(b&&c)}，再與 a=${a} 做 or`},
+      {e:`(a || b) && !c`, v:(a||b)&&!c, t:`a||b 為 ${a||b?1:0}，!c 為 ${c?0:1}，再做 AND`, tp:`a or b 為${tf(a||b)}，not c 為${tf(!c)}，再做 and`}
     ];
     const E = pick(exprs);
     const code = `int a = ${a}, b = ${b}, c = ${c};\nif(${E.e}) printf("T");\nelse printf("F");`;
     return {ch:2, q:'下列 C 程式輸出為何？', code, opts:['T','F','TF','錯誤'], a:E.v?0:1,
-      exp:`${E.t}，最終結果為 ${E.v?'真':'假'}，輸出 ${E.v?'T':'F'}`};
+      exp:`${E.t}，最終結果為 ${E.v?'真':'假'}，輸出 ${E.v?'T':'F'}`,
+      pyv:{ exp:`在條件判斷中，0 視為假、非 0 的數視為真。\n${E.tp}，最終結果為${tf(E.v)}，輸出 ${E.v?'T':'F'}` }};
   },
   ()=>{ // 運算子優先順序
     const a=rnd(2,9), b=rnd(2,9), c=rnd(2,9);
@@ -456,11 +516,12 @@ const GEN = [
   ()=>{ // 強制轉型
     const d = (rnd(20,99)/10).toFixed(1);
     const ans = Math.trunc(parseFloat(d));
-    const o = mk(ans, [Math.round(parseFloat(d)), ans+1, Math.ceil(parseFloat(d))]);
+    const o = mk(ans, [Math.round(parseFloat(d)), Math.ceil(parseFloat(d)), ans+1, ans-1, Math.round(parseFloat(d)*10)]);
     return {ch:2, q:'下列 C 程式輸出為何？',
       code:`double d = ${d};\nint i = (int)d;\nprintf("%d", i);`,
       opts:o.opts, a:o.a,
-      exp:`(int) 強制轉型會「截斷」小數部分（非四捨五入），${d} 截斷後為 ${ans}`};
+      exp:`(int) 強制轉型會「截斷」小數部分（非四捨五入），${d} 截斷後為 ${ans}`,
+      pyv:{ exp:`int() 會「截斷」小數部分（不是四捨五入），int(${d}) = ${ans}。要四捨五入請用 round()。` }};
   },
   ()=>{ // 複合指定運算子
     const x0=rnd(3,15), a1=rnd(2,8), a2=rnd(2,5);
@@ -475,19 +536,22 @@ const GEN = [
     const a=rnd(30,99), b=rnd(3,9);
     const q=Math.floor(a/b), r=a%b;
     const correct=`${q} ${r}`;
-    const w1=`${r} ${q}`, w2=`${q+1} ${r}`, w3=`${q} ${r+1}`;
-    const all = shuf([correct, w1, w2, w3]);
+    // 商與餘數相同時「對調」會等於正解，所以用去重後的候選清單取 3 個誘答
+    const cands = [`${r} ${q}`, `${q+1} ${r}`, `${q} ${r+1}`, `${q-1} ${r}`, `${q+1} ${r+1}`];
+    const wrongs = [...new Set(cands)].filter(w => w !== correct).slice(0, 3);
+    const all = shuf([correct, ...wrongs]);
     return {ch:2, q:'下列 C 程式輸出為何？',
       code:`int a = ${a}, b = ${b};\nprintf("%d %d", a/b, a%b);`,
       opts: all, a: all.indexOf(correct),
-      exp:`整數除法 ${a}/${b} = ${q}（取商），${a}%${b} = ${r}（取餘）`};
+      exp:`整數除法 ${a}/${b} = ${q}（取商），${a}%${b} = ${r}（取餘）`,
+      pyv:{ exp:`// 是整數除法（取商）：${a} // ${b} = ${q}；% 是取餘數：${a} % ${b} = ${r}。\n注意 Python 的單一斜線 / 是浮點除法，${a} / ${b} 會得到小數。` }};
   },
 
   /* === Ch3 流程控制 === */
   ()=>{ // 等差和
     const n = rnd(5,20);
     const ans = n*(n+1)/2;
-    const o = mk(ans, [n*(n-1)/2, n*n/2, n*n]);
+    const o = mk(ans, [n*(n-1)/2, n*n, n*(n+1)]);
     return {ch:3, q:'下列 C 程式輸出為何？',
       code:`int s = 0;\nfor(int i = 1; i <= ${n}; i++) s += i;\nprintf("%d", s);`,
       opts:o.opts, a:o.a,
@@ -515,7 +579,7 @@ const GEN = [
     const n = rnd(4,8);
     const ans = n*(n+1)/2;
     const o = mk(ans, [n*n, n*(n-1)/2, n+n]);
-    return {ch:3, q:'下列 C 程式最內層 x++ 執行幾次？',
+    return {ch:3, pyv:{ q:'下列 Python 程式最內層的 <code>x += 1</code> 共執行幾次？' }, q:'下列 C 程式最內層 x++ 執行幾次？',
       code:`int x = 0;\nfor(int i = 1; i <= ${n}; i++)\n  for(int j = 1; j <= i; j++)\n    x++;`,
       opts:o.opts, a:o.a,
       exp:`內層 j 從 1 到 i，當 i=1..${n} 時內層分別執行 1,2,...,${n} 次，總和 = 1+2+...+${n} = ${ans}`};
@@ -581,7 +645,9 @@ const GEN = [
     return {ch:3, q:'下列 do-while 迴圈共執行幾次？',
       code:`int i = ${init};\ndo{\n  i++;\n} while(i < ${lim});`,
       opts:o.opts, a:o.a,
-      exp:`do-while 至少執行一次（先做後判斷），${init+1} < ${lim} 為假，迴圈結束，共執行 1 次`};
+      exp:`do-while 至少執行一次（先做後判斷），${init+1} < ${lim} 為假，迴圈結束，共執行 1 次`,
+      pyv:{ q:'下列 <code>while True</code> 迴圈的本體共執行幾次？',
+            exp:`這種寫法是「先執行本體、最後才檢查條件」，所以本體至少執行一次。\n第 1 次：i 變成 ${init+1}，${init+1} < ${lim} 為假 → not (…) 為真 → break。\n共執行 1 次。` }};
   },
 
   /* === Ch4 陣列字串 === */
@@ -629,7 +695,8 @@ const GEN = [
     return {ch:4, q:'下列 C 程式輸出為何？',
       code:`char s[] = "${s}";\nprintf("%d", strlen(s));`,
       opts:o.opts, a:o.a,
-      exp:`strlen 計算字串長度（不含結尾 '\\0'），"${s}" 共 ${s.length} 個字元`};
+      exp:`strlen 計算字串長度（不含結尾 '\\0'），"${s}" 共 ${s.length} 個字元`,
+      pyv:{ exp:`len() 回傳字串的字元個數，"${s}" 共 ${s.length} 個字元。` }};
   },
   ()=>{ // sizeof 字串
     const ss = ['Hi','ABC','Code','Hello'];
@@ -666,7 +733,8 @@ const GEN = [
     return {ch:5, q:'下列 C 程式輸出為何？',
       code:`void f(int x){\n  x = x * 2;\n}\nint main(){\n  int a = ${a};\n  f(a);\n  printf("%d", a);\n}`,
       opts:o.opts, a:o.a,
-      exp:`「傳值呼叫」會複製一份 x 給函式使用，函式內修改 x 不會影響 main 中的 a，故 a 仍為 ${a}`};
+      exp:`「傳值呼叫」會複製一份 x 給函式使用，函式內修改 x 不會影響 main 中的 a，故 a 仍為 ${a}`,
+      pyv:{ exp:`函式內的 x = x * 2 只是讓區域名稱 x 改指向新的數值；整數是不可變物件，呼叫端的 a 不會被改到，故 a 仍為 ${a}。` }};
   },
   ()=>{ // 傳址
     const a = rnd(3,10);
@@ -696,7 +764,7 @@ const GEN = [
       exp:`此函式遞迴計算 n+(n-1)+...+1 = n(n+1)/2 = ${n}×${n+1}/2 = ${ans}`};
   },
   ()=>{ // 範疇 (scope)
-    return {ch:5, q:'下列關於 C 變數範疇 (scope) 的敘述，何者正確？',
+    return {ch:5, cppOnly:true, q:'下列關於 C 變數範疇 (scope) 的敘述，何者正確？',
       code:null,
       opts:['區域變數預設初值為 0','函式內變數可被其他函式直接存取','全域變數未初始化時預設為 0','所有變數都是全域'],
       a:2,exp:'C 規定：全域變數與 static 區域變數未初始化時自動為 0；自動 (auto) 區域變數則為「未定值」(垃圾值)。函式內的區域變數僅在該函式可見'};
@@ -704,7 +772,8 @@ const GEN = [
 
   /* === Ch6 指標 === */
   ()=>{ // 解參考修改
-    const a = rnd(5,30), b = rnd(5,30);
+    const a = rnd(5,30); let b = rnd(5,30);
+    while(b === a) b = rnd(5,30);
     return {ch:6, cppOnly:true, q:'下列 C 程式輸出為何？',
       code:`int a = ${a};\nint *p = &a;\n*p = ${b};\nprintf("%d", a);`,
       opts:shuf([String(a),String(b),'&a','錯誤']), a:-1,
@@ -749,16 +818,16 @@ const GEN = [
   /* === Ch7 遞迴搜尋 === */
   ()=>{ // 二元搜尋次數
     const k = rnd(8,14);
-    const n = Math.pow(2,k);
+    const n = Math.pow(2,k) - 1;
     const o = mk(k, [k-1, k+1, k*2]);
-    return {ch:7, q:`對已排序的 N = ${n} 個元素進行二元搜尋，最壞情況需要比較幾次？`,
+    return {ch:7, q:`對已排序的 N = ${n} 個元素進行二元搜尋（每次取中間元素與目標比較一次），最壞情況需要比較幾次？`,
       code:null, opts:o.opts, a:o.a,
-      exp:`二元搜尋每次將範圍折半，最多比較 log₂N 次。log₂(${n}) = log₂(2^${k}) = ${k}`};
+      exp:`二元搜尋每比較一次，剩餘的搜尋範圍就減半，最壞情況的比較次數為 ⌊log₂N⌋ + 1。\n${n} = 2^${k} − 1，⌊log₂${n}⌋ = ${k-1}，故最壞需比較 ${k-1} + 1 = ${k} 次。\n（範圍大小變化：${n} → ${(n-1)/2} → ${((n-1)/2-1)/2} → … → 1，共 ${k} 層，每層比較 1 次）`};
   },
   ()=>{ // GCD
     const pairs=[[24,36,12],[18,24,6],[48,36,12],[60,48,12],[35,42,7],[100,75,25]];
     const p = pick(pairs);
-    const o = mk(p[2], [p[2]/2, p[2]*2, p[0]+p[1]]);
+    const o = mk(p[2], [Math.min(p[0],p[1]), p[2]*2, Math.abs(p[0]-p[1]), p[0]+p[1], 1]);
     return {ch:7, q:`下列輾轉相除法 gcd(${p[0]}, ${p[1]}) 的結果為何？`,
       code:`int gcd(int a, int b){\n  if(b == 0) return a;\n  return gcd(b, a % b);\n}`,
       opts:o.opts, a:o.a,
@@ -835,7 +904,8 @@ const GEN = [
     ];
     const p = pick(fixed);
     const o = mk(p[1], [p[0], p[0]>>1, p[0]&(p[0]>>1)]);
-    return {ch:2, q:`設 <code>unsigned char x = 0x${p[0].toString(16).toUpperCase()}</code>，下列運算式 <code>x | (x &gt;&gt; 1)</code> 的值為何（以十進位回答）？`,
+    return {ch:2, pyv:{ q:`設 <code>x = 0x${p[0].toString(16).toUpperCase()}</code>，下列運算式 <code>x | (x &gt;&gt; 1)</code> 的值為何（以十進位回答）？` },
+      q:`設 <code>unsigned char x = 0x${p[0].toString(16).toUpperCase()}</code>，下列運算式 <code>x | (x &gt;&gt; 1)</code> 的值為何（以十進位回答）？`,
       code:null, opts:o.opts, a:o.a,
       exp:`x = ${p[0].toString(2).padStart(8,'0')}₂；x>>1 = ${(p[0]>>1).toString(2).padStart(8,'0')}₂；OR 後 = ${p[1].toString(2).padStart(8,'0')}₂ = ${p[1]}`};
   },
@@ -846,7 +916,9 @@ const GEN = [
     return {ch:2, q:'下列 C 程式片段執行後 r 的值為何？',
       code:`int a = ${a}, b = ${b}, c = ${c};\nint r = a > b ? (b > c ? a : c) : (a > c ? b : c);`,
       opts:o.opts, a:o.a,
-      exp:`先看 a>b：${a}>${b} 為真 → 進入「(b>c ? a : c)」→ ${b}>${c} 為假 → 取 c = ${c}`};
+      exp:`先看 a>b：${a}>${b} 為真 → 進入「(b>c ? a : c)」→ ${b}>${c} 為假 → 取 c = ${c}`,
+      pyv:{ code:`a = ${a}\nb = ${b}\nc = ${c}\nr = (a if b > c else c) if a > b else (b if a > c else c)`,
+            exp:`Python 的條件運算式「X if 條件 else Y」：條件成立取 X，否則取 Y。\n最外層的條件是 a > b：${a} > ${b} 為真 → 取左邊的「(a if b > c else c)」。\n其中 b > c：${b} > ${c} 為假 → 取 c = ${c}。` }};
   },
 
   /* ============ Ch3 流程控制 — 額外加強（中偏難）============ */
@@ -859,7 +931,7 @@ const GEN = [
     ];
     const p = pick(cases);
     const o = mk(p.s, [p.s-1, p.s+1, 0]);
-    return {ch:3, q:'下列 C 程式片段執行後 s 的值為何？',
+    return {ch:3, cppOnly:true, q:'下列 C 程式片段執行後 s 的值為何？',
       code:`int x = ${p.x}, s = 0;\nswitch(x){\n  case 1: s += 1;\n  case 2: s += 2;\n  case 3: s += 3; break;\n  case 4: s += 4;\n  default: s += 5;\n}`,
       opts:o.opts, a:o.a,
       exp:`switch 沒有 break 會 fall-through，繼續執行下一個 case。x=${p.x} 的執行軌跡：${p.t}，最終 s=${p.s}`};
@@ -878,7 +950,7 @@ const GEN = [
     const data = [[6,8],[5,5],[8,3],[10,6],[12,9],[4,2],[16,4]];
     const p = pick(data);
     const o = mk(p[1], [p[1]-1, p[1]+1, p[1]*2]);
-    return {ch:3, q:`下列 do-while 迴圈共執行幾次（Collatz：偶數除 2、奇數 ×3+1，直到 n=1 為止）？`,
+    return {ch:3, pyv:{ q:'下列迴圈的本體共執行幾次（Collatz：偶數除 2、奇數 ×3+1，直到 n=1 為止）？' }, q:`下列 do-while 迴圈共執行幾次（Collatz：偶數除 2、奇數 ×3+1，直到 n=1 為止）？`,
       code:`int n = ${p[0]}, c = 0;\ndo{\n  if(n % 2 == 0) n /= 2;\n  else n = 3 * n + 1;\n  c++;\n} while(n != 1);`,
       opts:o.opts, a:o.a,
       exp:`從 n=${p[0]} 開始按 Collatz 規則迭代到 1，共需 ${p[1]} 次迴圈`};
@@ -899,7 +971,9 @@ const GEN = [
     return {ch:4, q:'下列 C 程式輸出為何？',
       code:`char s[] = "${s}";\nint n = strlen(s);\nfor(int i = 0; i < n / 2; i++){\n  char t = s[i]; s[i] = s[n - 1 - i]; s[n - 1 - i] = t;\n}\nprintf("%s", s);`,
       opts, a:opts.indexOf(rev),
-      exp:`使用雙指標就地反轉：i 由頭、n-1-i 由尾，互換到中間相遇。"${s}" 反轉為 "${rev}"`};
+      exp:`使用雙指標就地反轉：i 由頭、n-1-i 由尾，互換到中間相遇。"${s}" 反轉為 "${rev}"`,
+      pyv:{ code:`s = list("${s}")\nn = len(s)\nfor i in range(n // 2):\n    t = s[i]\n    s[i] = s[n - 1 - i]\n    s[n - 1 - i] = t\nprint("".join(s))`,
+            exp:`Python 的字串不可修改，所以先用 list() 轉成字元串列再交換。\n使用雙指標就地反轉：i 由頭、n-1-i 由尾，互換到中間相遇（共交換 n // 2 次）。\n最後用 "".join(s) 接回字串："${s}" 反轉為 "${rev}"` }};
   },
   ()=>{ // 母音計數
     const strs = ['HelloWorld','Programming','Algorithm','Computer','Database'];
@@ -910,7 +984,9 @@ const GEN = [
     return {ch:4, q:`下列 C 程式片段執行後 v 的值為何（字串："${s}"）？`,
       code:`char s[] = "${s}";\nint v = 0;\nfor(int i = 0; s[i]; i++){\n  char c = s[i];\n  if(c=='a'||c=='e'||c=='i'||c=='o'||c=='u' ||\n     c=='A'||c=='E'||c=='I'||c=='O'||c=='U')\n    v++;\n}`,
       opts:o.opts, a:o.a,
-      exp:`逐字檢查是否為母音 (a/e/i/o/u，含大小寫)，"${s}" 共含 ${v} 個母音`};
+      exp:`逐字檢查是否為母音 (a/e/i/o/u，含大小寫)，"${s}" 共含 ${v} 個母音`,
+      pyv:{ q:`下列 Python 程式片段執行後 v 的值為何（字串："${s}"）？`,
+            code:`s = "${s}"\nv = 0\nfor c in s:\n    if c in "aeiouAEIOU":\n        v += 1` }};
   },
   ()=>{ // strcmp 概念
     const pairs = [
@@ -921,7 +997,7 @@ const GEN = [
     ];
     const p = pick(pairs);
     const opts = shuf([p[2], p[2]==='負數'?'正數':'負數', '0', '兩字串長度差']);
-    return {ch:4, q:`下列 strcmp 比較 <code>strcmp("${p[0]}", "${p[1]}")</code> 的回傳值通常為何？`,
+    return {ch:4, cppOnly:true, q:`下列 strcmp 比較 <code>strcmp("${p[0]}", "${p[1]}")</code> 的回傳值通常為何？`,
       code:null, opts, a:opts.indexOf(p[2]),
       exp:`strcmp 由左至右比對 ASCII 值，第一個不同字元決定回傳值（若一字串為另一字串前綴，較短者為「小」）。本題結果為「${p[2]}」`};
   },
@@ -943,7 +1019,7 @@ const GEN = [
     ];
     const p = pick(fixed);
     const o = mk(p.sum, [3*(p.init+p.step), p.init+3*p.step, p.sum-p.step]);
-    return {ch:5, q:'下列 C 程式輸出為何？',
+    return {ch:5, cppOnly:true, q:'下列 C 程式輸出為何？',
       code:`int next(){\n  static int c = ${p.init};\n  c += ${p.step};\n  return c;\n}\nint main(){\n  printf("%d", next() + next() + next());\n}`,
       opts:o.opts, a:o.a,
       exp:`static 變數 c 跨呼叫保留值。三次呼叫分別回傳 ${p.init+p.step}、${p.init+2*p.step}、${p.init+3*p.step}，總和 = ${p.sum}`};
@@ -1189,13 +1265,13 @@ const GEN = [
       a:0,exp:'樹的定義性質：n 節點且連通無環，邊數恰為 n - 1。少一條邊則不連通、多一條邊則形成環。'};
   },
   ()=>{
-    return {ch:7, q:'下圖以鄰接表表示（內部依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 BFS，走訪順序為？',
+    return {ch:7, q:'某無向圖以鄰接表表示（鄰居依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 BFS（同一層依鄰接表順序加入佇列），走訪順序為？',
       code:null,
       opts:['0 1 2 3 4','0 1 3 4 2','0 2 1 4 3','0 1 2 4 3'],
       a:0,exp:'BFS 使用佇列：訪問 0 → 加入 1,2 → 拿 1 加入 3,4 → 拿 2（鄰居皆已訪）→ 拿 3 → 拿 4。順序：0 1 2 3 4'};
   },
   ()=>{
-    return {ch:7, q:'同上圖（0:1,2 / 1:0,3,4 / 2:0,4 / 3:1 / 4:1,2），由節點 0 開始 DFS（總是先選編號較小的鄰居），走訪順序為？',
+    return {ch:7, q:'某無向圖以鄰接表表示（鄰居依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 DFS（總是先選編號較小且尚未走訪的鄰居），走訪順序為？',
       code:null,
       opts:['0 1 3 4 2','0 1 2 3 4','0 2 4 1 3','0 1 4 2 3'],
       a:0,exp:'DFS 遞迴：訪 0 → 進入 1 → 進入 3（鄰居 1 已訪、回退）→ 回 1 進入 4 → 進入 2（鄰居皆已訪、回退）→ 全部走完。順序：0 1 3 4 2'};
@@ -1241,13 +1317,15 @@ const GEN = [
 
   /* --- 時間複雜度分析 --- */
   ()=>{
-    return {ch:7, q:'下列程式片段的時間複雜度為何？<br><code>for(i = 1; i &lt;= n; i++)<br>&nbsp;&nbsp;for(j = 1; j &lt;= i * i; j++) ...</code>',
+    return {ch:7, pyv:{ q:'下列程式片段的時間複雜度為何？<br><code>for i in range(1, n + 1):<br>&nbsp;&nbsp;&nbsp;&nbsp;for j in range(1, i * i + 1):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;...</code>' },
+      q:'下列程式片段的時間複雜度為何？<br><code>for(i = 1; i &lt;= n; i++)<br>&nbsp;&nbsp;for(j = 1; j &lt;= i * i; j++) ...</code>',
       code:null,
       opts:['O(n)','O(n²)','O(n³)','O(n² log n)'],
       a:2,exp:'內層執行 i² 次，加總 1²+2²+...+n² = n(n+1)(2n+1)/6 ≈ n³/3 = O(n³)'};
   },
   ()=>{
-    return {ch:7, q:'下列程式片段的時間複雜度為何？<br><code>for(i = 1; i &lt;= n; i++)<br>&nbsp;&nbsp;for(j = 1; j &lt;= n; j *= 2) ...</code>',
+    return {ch:7, pyv:{ q:'下列程式片段的時間複雜度為何？<br><code>for i in range(1, n + 1):<br>&nbsp;&nbsp;&nbsp;&nbsp;j = 1<br>&nbsp;&nbsp;&nbsp;&nbsp;while j &lt;= n:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;...<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;j *= 2</code>' },
+      q:'下列程式片段的時間複雜度為何？<br><code>for(i = 1; i &lt;= n; i++)<br>&nbsp;&nbsp;for(j = 1; j &lt;= n; j *= 2) ...</code>',
       code:null,
       opts:['O(n)','O(n log n)','O(n²)','O(log² n)'],
       a:1,exp:'外層 n 次，內層 j 每輪倍增，共 log₂ n 次，故總和 n × log n = O(n log n)'};
@@ -1349,7 +1427,8 @@ const GEN = [
       a:2,exp:'Hash Table 查找平均 O(1)，但無法依鍵值順序走訪；BST 雖有序但查找平均 O(log n)；Heap 不支援任意鍵查找。'};
   },
   ()=>{
-    return {ch:7, q:'下列程式片段的時間複雜度為何？<br><code>for(i = n; i &gt; 0; i /= 2)<br>&nbsp;&nbsp;for(j = 0; j &lt; i; j++) ...</code>',
+    return {ch:7, pyv:{ q:'下列程式片段的時間複雜度為何？<br><code>i = n<br>while i &gt; 0:<br>&nbsp;&nbsp;&nbsp;&nbsp;for j in range(i):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;...<br>&nbsp;&nbsp;&nbsp;&nbsp;i //= 2</code>' },
+      q:'下列程式片段的時間複雜度為何？<br><code>for(i = n; i &gt; 0; i /= 2)<br>&nbsp;&nbsp;for(j = 0; j &lt; i; j++) ...</code>',
       code:null,
       opts:['O(log n)','O(n)','O(n log n)','O(n²)'],
       a:1,exp:'外層 i 從 n 依次除 2 直到 0，內層做 i 次。總和 ≈ n + n/2 + n/4 + ... ≈ 2n = O(n)（幾何級數收斂）。常見陷阱：誤認為 O(n log n)。'};
@@ -1365,19 +1444,19 @@ const GEN = [
 
   /* --- Ch2 程式檢測風格 --- */
   ()=>{ // 型別運算（經典題型）
-    return {ch:2, q:'下列 C 程式片段中，<code>w, x, y, z</code> 何者的值與其他三者「不同」？',
+    return {ch:2, cppOnly:true, q:'下列 C 程式片段中，<code>w, x, y, z</code> 何者的值與其他三者「不同」？',
       code:`int a = 7, b = 3;\nfloat w = a / 2 / b * 1.0;\nfloat x = a / b / 2.0;\nfloat y = a / 2 / b;\nfloat z = 1.0 * a / 2 / b;`,
       opts:['w','x','y','z'], a:3,
       exp:'整數除法會截斷小數。\n  w = (7/2)/3 × 1.0 = 1×1.0 = 1.0\n  x = (7/3)/2.0 = 2/2.0 = 1.0\n  y = 7/2/3 = 1（仍為 int，存入 float 得 1.0）\n  z = 1.0×7/2/3 = 7.0/2/3 ≈ 1.167（前面已轉 float）\n  z 異於其他三者。技巧：判斷「何時轉成浮點數」是這類題的關鍵。'};
   },
   ()=>{ // 變數視域（經典 scope 陷阱）
-    return {ch:2, q:'下列 C 程式輸出為何？',
+    return {ch:2, cppOnly:true, q:'下列 C 程式輸出為何？',
       code:`int a = 5, b = 3;\nvoid f(int a, int b) {\n  int c = a + b;\n}\nint g(int a, int b) {\n  a = a + b;\n  b = a - b;\n  int c = a + b;\n  return c;\n}\nint main() {\n  int b = 7;\n  int c = g(a, b);\n  f(a, b);\n  int a = 3;\n  printf("%d %d %d", a, b, c);\n}`,
       opts:['3 7 17','5 7 17','3 3 17','3 7 8'], a:0,
       exp:'視域優先序：local > global，且程式由上到下執行。\n  第 12 行 main 中 b 是 local = 7。\n  第 13 行 c = g(a, b) = g(5, 7)：g 內 a 變為 12、b 變為 5、c = 17，回傳 17。\n  第 14 行 f(5, 7) 沒回傳值，不影響 main。\n  第 15 行 main 新增 local a = 3。\n  print 時 a=3 (local)、b=7 (local)、c=17。輸出 "3 7 17"'};
   },
   ()=>{ // 巨集 #define 陷阱（經典題型）
-    return {ch:2, q:'下列 C 程式輸出為何？',
+    return {ch:2, cppOnly:true, q:'下列 C 程式輸出為何？',
       code:`#define add(a, b) a + b\nint main() {\n  printf("%d", add(3, 5) * add(3, 5));\n  return 0;\n}`,
       opts:['23','64','34','30'], a:0,
       exp:'#define 是「文字替換」，沒有括號保護。\n  add(3, 5) * add(3, 5) 展開為 3 + 5 * 3 + 5\n  依運算優先序：先做 5 * 3 = 15，再 3 + 15 + 5 = 23。\n  常見陷阱：以為結果是 8 × 8 = 64。\n  正確寫法應為 #define add(a, b) ((a) + (b))'};
@@ -1386,6 +1465,9 @@ const GEN = [
     return {ch:2, q:'已知 <code>x1 = true, x2 = false, x3 = true</code>。下列何者與 <code>x1 &amp;&amp; (!(x1 &amp;&amp; x2) || x3)</code> 結果相同？',
       code:null,
       opts:['x2','(!(x1 && x3) && (x1 || x2))','!x1 || !(x2 || x3)','((!(x1 && x3) || x2) && x3) || x1'], a:3,
+      pyv:{ q:'已知 <code>x1 = True, x2 = False, x3 = True</code>。下列何者與 <code>x1 and (not (x1 and x2) or x3)</code> 結果相同？',
+            opts:['x2','(not (x1 and x3) and (x1 or x2))','not x1 or not (x2 or x3)','((not (x1 and x3) or x2) and x3) or x1'],
+            exp:'原式 = T and (not (T and F) or T) = T and (T or T) = T and T = T（真）。\n  A) x2 = F\n  B) not (T and T) and (T or F) = F and T = F\n  C) not T or not (F or T) = F or F = F\n  D) ((not (T and T) or F) and T) or T：最後一步是「… or x1」，x1 為 T，結果為 T ✓\n  技巧：先算出題目的結果是 T 還是 F，再對各選項做快速判斷；優先順序為 not > and > or。' },
       exp:'原式 = T && (!(T && F) || T) = T && (T || T) = T && T = T（真）。\n  A) x2 = F\n  B) !(T&&T) && (T||F) = F && T = F\n  C) !T || !(F||T) = F || F = F\n  D) ((!T || F) && T) || T = (F || F || T) → 後段 OR 上 x1=T，結果為 T ✓\n  技巧：先看題目給的結果是 T 還是 F，再對選項做 OR/AND 快速判斷。'};
   },
 
@@ -1393,6 +1475,8 @@ const GEN = [
   ()=>{ // for 迴圈次數遞推（經典題型）
     return {ch:3, q:'下列 C 程式片段中，<code>for</code> 迴圈共執行幾次？',
       code:`int j = 0;\nfor (int i = 0; i < 128; i = i + j + 1)\n  j = i + 1;`,
+      pyv:{ q:'下列 Python 程式片段中，<code>while</code> 迴圈的本體共執行幾次？',
+            code:`j = 0\ni = 0\nwhile i < 128:\n    j = i + 1\n    i = i + j + 1` },
       opts:['3','5','7','9'], a:2,
       exp:'追蹤 i 的變化：\n  第1次：i=0、j=1，更新 i = 0+1+1 = 2\n  第2次：i=2、j=3，更新 i = 2+3+1 = 6\n  第3次：i=6、j=7，更新 i = 6+7+1 = 14\n  第4次：i=14、j=15，更新 i = 14+15+1 = 30\n  第5次：i=30、j=31，更新 i = 30+31+1 = 62\n  第6次：i=62、j=63，更新 i = 62+63+1 = 126\n  第7次：i=126、j=127，更新 i = 126+127+1 = 254（≥128，跳出）\n  共 7 次。技巧：發現 i_new = 2·i_old + 2，序列為 0,2,6,14,30,62,126…'};
   },
@@ -1409,7 +1493,7 @@ const GEN = [
       exp:'反推：while 結束時 n 必落在 [n<23] 範圍內，且若進入則 n 來自 ≥23 持續減 6。\n  while 結束時 n ∈ {17, 18, 19, 20, 21, 22}（可能值）\n  接著第二個 if (n>17) 觸發 n+=2：\n    17 → 17（不變）\n    18 → 20\n    19 → 21\n    20 → 22\n    21 → 23\n    22 → 24\n  所有可能回傳值：{17, 20, 21, 22, 23, 24}。19 不在其中。'};
   },
   ()=>{ // dangling else 縮排陷阱（經典題型）
-    return {ch:3, q:'下列 C 程式片段執行後 <code>a</code> 的值為何？',
+    return {ch:3, cppOnly:true, q:'下列 C 程式片段執行後 <code>a</code> 的值為何？',
       code:`int x = 4, a = 0;\nif (x >= 2)\n  if (x < 6)\n    a = 1;\n  else\n    a = 2;\nelse\n  a = 3;`,
       opts:['0','1','2','3'], a:1,
       exp:'C 語法中 else 永遠配對「最近未配對的 if」，與縮排無關。\n  x=4：外層 if (4>=2) 為真 → 進入內層\n  內層 if (4<6) 為真 → a = 1\n  最終 a = 1。\n  常見陷阱：誤以為 else 配外層 if、答案是 3。'};
@@ -1417,11 +1501,11 @@ const GEN = [
   ()=>{ // do-while 程式應用（經典題型）
     return {ch:3, q:'下列 C 程式片段中，當填入哪個起始值時，輸出為對應結果？',
       code:`int f(int x) {\n  int ans = 0;\n  do {\n    ans += x;\n  } while (ans >= 0 && ans <= 10);\n  return ans;\n}\nint main() {\n  int x = ____;\n  while (x <= 40)\n    x = x + f(x);\n  cout << x << endl;\n}`,
-      opts:['填 2、輸出 58','填 1、輸出 50','填 5、輸出 80','填 4、輸出 62'], a:2,
-      exp:'分析 f(x)：do-while 至少跑一次，迭代累加 x 直到 ans 超出 [0, 10]。\n  若 x>10：第一次 ans=x 即超出，回傳 x。即 f(x) 把 x 翻倍貢獻給 main 中的 x。\n  若 x≤10：累加 x 直到首次大於 10，回傳該值。\n  從 x=5：5 → 5+15(=三倍 5)=20 → 20+40=60 → 60+? 等等仔細算：\n    f(5): ans 跑 5,10,15 → 回傳 15。x = 5+15 = 20\n    f(20): ans=20 → 回傳 20。x = 20+20 = 40\n    f(40): ans=40 → 回傳 40。x = 40+40 = 80（>40，跳出）\n  輸出 80。'};
+      cppOnly:true, opts:['填 2、輸出 58','填 1、輸出 50','填 5、輸出 80','填 4、輸出 62'], a:2,
+      exp:'分析 f(x)：do-while 至少跑一次，迭代累加 x 直到 ans 超出 [0, 10]。\n  若 x>10：第一次 ans=x 即超出，回傳 x。即 f(x) 把 x 翻倍貢獻給 main 中的 x。\n  若 x≤10：累加 x 直到首次大於 10，回傳該值。\n  逐一代入四個選項：\n    填 2：f(2)=12 → x=14 → f(14)=14 → x=28 → f(28)=28 → x=56，輸出 56（不是 58）\n    填 1：f(1)=11 → x=12 → 24 → 48，輸出 48（不是 50）\n    填 5：f(5): ans 跑 5,10,15 → 回傳 15，x = 20 → f(20)=20，x = 40 → f(40)=40，x = 80（>40，跳出），輸出 80 ✓\n    填 4：f(4)=12 → x=16 → 32 → 64，輸出 64（不是 62）\n  只有「填 5、輸出 80」成立。'};
   },
   ()=>{ // switch fall-through 進階（經典題型）
-    return {ch:3, q:'下列 C 程式輸出為何？',
+    return {ch:3, cppOnly:true, q:'下列 C 程式輸出為何？',
       code:`int main() {\n  int a = 2;\n  switch(a) {\n    case 1 + 1:\n      printf("A");\n    case 1 + 2:\n      printf("B");\n      break;\n    default:\n      printf("??");\n  }\n  return 0;\n}`,
       opts:['A','B','AB','??'], a:2,
       exp:'case 標籤可以是常數運算式：case 1+1 = case 2、case 1+2 = case 3。\n  a=2 進入 case 2 → 印 "A"。\n  case 2 沒有 break → fall-through 到 case 3 → 印 "B"。\n  case 3 有 break → 跳出。\n  輸出 "AB"'};
@@ -1429,13 +1513,13 @@ const GEN = [
 
   /* --- Ch4 程式檢測風格 --- */
   ()=>{ // 陣列 index 對應（經典題型）
-    return {ch:4, q:'下列 C 程式片段中，輸入依序為 10, 9, 8, 7, …, 1，執行結束後 <code>num</code> 陣列由 index 0 到 9 的內容為何？',
+    return {ch:4, cppOnly:true, q:'下列 C 程式片段中，輸入依序為 10, 9, 8, 7, …, 1，執行結束後 <code>num</code> 陣列由 index 0 到 9 的內容為何？',
       code:`int num[10];\nfor (int i = 0; i < 10; i++)\n  scanf("%d", &num[(i + 6) % 10]);`,
       opts:['6, 5, 4, 3, 2, 1, 10, 9, 8, 7','5, 6, 7, 8, 9, 10, 1, 2, 3, 4','10, 9, 8, 7, 6, 5, 4, 3, 2, 1','4, 5, 6, 7, 8, 9, 10, 1, 2, 3'], a:0,
       exp:'每次將輸入值放到 index (i+6)%10：\n  i=0 把 10 放 index 6；i=1 把 9 放 index 7；i=2 把 8 放 index 8；i=3 把 7 放 index 9；\n  i=4 把 6 放 index 0；i=5 把 5 放 index 1；…依此類推。\n  最終 num = [6, 5, 4, 3, 2, 1, 10, 9, 8, 7]'};
   },
   ()=>{ // 字串 ASCII 算術（經典題型）
-    return {ch:4, q:'下列 C 程式片段執行後，下列敘述何者「正確」？',
+    return {ch:4, cppOnly:true, q:'下列 C 程式片段執行後，下列敘述何者「正確」？',
       code:`char a[] = {'a','b','c','d','e','f','g','h','i'};\nfor (int i = 0; i < 9; i++)\n  a[i] = a[i] + i * 2;`,
       opts:["a[0] == 'c'","a[3] == 'm'","a[5] == 'p'","a[1] == 'g'"], a:2,
       exp:'每個字元被加上 i×2：\n  a[0] = \'a\'+0 = \'a\'\n  a[1] = \'b\'+2 = \'d\'\n  a[2] = \'c\'+4 = \'g\'\n  a[3] = \'d\'+6 = \'j\'\n  a[4] = \'e\'+8 = \'m\'\n  a[5] = \'f\'+10 = \'p\' ✓\n  a[6] = \'g\'+12 = \'s\'\n  a[7] = \'h\'+14 = \'v\'\n  a[8] = \'i\'+16 = \'y\''};
@@ -1447,21 +1531,22 @@ const GEN = [
       exp:'注意 s2 用 [j][i] 而非 [i][j]！\n  i=0, j=0：s1[0][0]×s2[0][0] = 0×4 = 0\n  i=0, j=1：s1[0][1]×s2[1][0] = 1×2 = 2\n  i=1, j=0：s1[1][0]×s2[0][1] = 2×3 = 6\n  i=1, j=1：s1[1][1]×s2[1][1] = 3×1 = 3\n  輸出 "0 2 6 3"'};
   },
   ()=>{ // 凱薩加密反查（經典字串題）
-    return {ch:4, q:'下列 C 程式片段中，已知執行 <code>func(s)</code> 後輸出為 "FIHVIU"，則 <code>s</code> 內容為何？',
+    return {ch:4, cppOnly:true, q:'下列 C 程式片段中，已知執行 <code>func(s)</code> 後輸出為 "FIHVIU"，則 <code>s</code> 內容為何？',
       code:`void func(char *s) {\n  char mp[] = "IEFGHDJKLMNOPCRSTUVWXYZABQ";\n  int len = strlen(s);\n  for (int i = 0; i < len; i++) {\n    int c = s[i] - 'A';\n    printf("%c", mp[c]);\n  }\n}`,
       opts:['DBFTBS','CBESBR','FIHVIU','CAESAR'], a:3,
       exp:'此函式用 mp 表把 s[i] 替換為 mp[s[i]-\'A\']。\n  反查表（mp 中的字元對應到原字元）：\n    F 在 mp 中位置 2 → 原字元 \'A\'+2 = \'C\'\n    I 在 mp 中位置 0 → \'A\'\n    H 在 mp 中位置 4 → \'E\'\n    V 在 mp 中位置 18 → \'S\'\n    I → \'A\'\n    U 在 mp 中位置 17 → \'R\'\n  輸入字串為 "CAESAR"'};
   },
   ()=>{ // 迴文判斷 debug（經典題型）
-    return {ch:4, q:'下列函式想要判斷字串是否為迴文，但目前有 bug。應修改哪一行使函式正確？',
+    return {ch:4, cppOnly:true, q:'下列函式想要判斷字串是否為迴文，但目前有 bug。應修改哪一行使函式正確？',
       code:`bool isPal(const char *s) {\n  int p = 1;\n  int len = strlen(s);\n  for (int i = 0; i < len/2 - 1; i++) {\n    if (s[i] != s[len - i - 1])\n      p = 0;\n  }\n  return p;\n}`,
-      opts:['第 4 行改 for (i=0; i<len/2; i++)','第 4 行改 for (i=0; i<len/2+1; i++)','程式沒有錯誤','第 6 行改成 p = 1;'], a:0,
+      opts:['第 4 行改成 for (int i = 0; i < len/2; i++) {','第 5 行改成 if (s[i] == s[len - i - 1])','程式沒有錯誤','第 6 行改成 p = 1;'], a:0,
       exp:'迴文需檢查 s[i] 與 s[len-1-i] 是否相等，i 應跑到 len/2-1（含）。\n  目前迴圈條件 i < len/2-1 少跑一輪，會漏掉中間檢查。\n  例如 "112111" (len=6)：應檢查 i=0,1,2 三組；現在只跑 i=0,1，漏掉 s[2]=\'2\' vs s[3]=\'1\'。\n  修正：i < len/2'};
   },
 
   /* --- Ch5 程式檢測風格 --- */
   ()=>{ // 多函式呼叫簡化（經典題型）
-    return {ch:5, q:'已知函式定義：<br><code>int op3(int i, int j) { return i * j; }</code><br><code>int op2(int g, int h) { return g * op3(g, h); }</code><br><code>int op1(int e, int f) { return op2(e, f); }</code><br>且 <code>a = 1, b = 2, c = 1, d = 2</code>，則下列四個運算式共有幾個「不同」的值？<br>① <code>op1(op2(op3(b, d), c), a)</code><br>② <code>op2(op3(op1(d, c), a), b)</code><br>③ <code>op3(op1(op2(c, a), d), b)</code><br>④ <code>op3(1, op1(op2(b, c), d))</code>',
+    return {ch:5, pyv:{ q:'已知函式定義：<br><code>def op3(i, j): return i * j</code><br><code>def op2(g, h): return g * op3(g, h)</code><br><code>def op1(e, f): return op2(e, f)</code><br>且 <code>a = 1, b = 2, c = 1, d = 2</code>，則下列四個運算式共有幾個「不同」的值？<br>① <code>op1(op2(op3(b, d), c), a)</code><br>② <code>op2(op3(op1(d, c), a), b)</code><br>③ <code>op3(op1(op2(c, a), d), b)</code><br>④ <code>op3(1, op1(op2(b, c), d))</code>' },
+      q:'已知函式定義：<br><code>int op3(int i, int j) { return i * j; }</code><br><code>int op2(int g, int h) { return g * op3(g, h); }</code><br><code>int op1(int e, int f) { return op2(e, f); }</code><br>且 <code>a = 1, b = 2, c = 1, d = 2</code>，則下列四個運算式共有幾個「不同」的值？<br>① <code>op1(op2(op3(b, d), c), a)</code><br>② <code>op2(op3(op1(d, c), a), b)</code><br>③ <code>op3(op1(op2(c, a), d), b)</code><br>④ <code>op3(1, op1(op2(b, c), d))</code>',
       code:null,
       opts:['1','2','3','4'], a:2,
       exp:'先簡化邏輯（經典技巧）：\n  op2(g, h) = g × g × h\n  op1(e, f) = e × e × f\n  代入計算：\n  ① op3(b,d)=4 → op2(4,c)=16 → op1(16,a)=256\n  ② op1(d,c)=4 → op3(4,a)=4 → op2(4,b)=32\n  ③ op2(c,a)=1 → op1(1,d)=2 → op3(2,b)=4\n  ④ op2(b,c)=4 → op1(4,d)=32 → op3(1,32)=32\n  值：256, 32, 4, 32 → 共 3 個不同'};
@@ -1485,7 +1570,7 @@ const GEN = [
       exp:'f1、f2、f3 都是正確 GCD 實作，gcd(42, 18) = 6。\n  f4 使用「相減」而非「取模」，且終止條件詭異。\n  追蹤 f4(42, 18)：\n    → f4(24, 42) → f4(-18, 24) → f4(-42, -18) → 終止，回傳 -18-(-42) = 24\n  f4 回傳 24，與 6 不同。技巧：直接代入測資比較快。'};
   },
   ()=>{ // 遞迴 debug（經典題型）
-    return {ch:5, q:'下列遞迴想計算 1×2 + 2×3 + 3×4 + … + 9×10，但目前有錯。應如何修改？',
+    return {ch:5, cppOnly:true, q:'下列遞迴想計算 1×2 + 2×3 + 3×4 + … + 9×10，但目前有錯。應如何修改？',
       code:`int sum(int n) {\n  if (n == 1)\n    return 1;\n  return n * (n - 1) + sum(n - 1);\n}\nint main() {\n  printf("%d", sum(10));\n}`,
       opts:['第 3 行改成 return 0;','第 4 行改成 return (n-1) * n + sum(n - 1);','第 2 行改成 if (n == 2)','程式沒有錯誤'], a:0,
       exp:'目標：1×2 + 2×3 + … + 9×10。\n  遞迴式 n×(n-1) + sum(n-1) 對 n≥2 正確。\n  問題在 base case：n=1 時應回傳 0（不該加入 1×0=0 但目前 base 回傳 1），多算了一個 1。\n  正確修改：n=1 時回傳 0，或 base case 用 n<=1。'};
@@ -1499,22 +1584,24 @@ const GEN = [
       exp:'初始放入 1..15 至 Q[0..14]，back=15。\n  while 邏輯：每 dequeue 3 個元素，把第 3 個重新 enqueue 到尾端。\n  追蹤新增到 Q 的元素：{3, 6, 9, 12, 15}（第一輪）→ Q[15..19] 為 3,6,9,12,15\n  第二輪 dequeue 5 個（front 從 15 → 20），依規則每 3 個 enqueue 一個：把 9 重新放入 Q[20]\n  最終 front=20、back=21，Q[20]=9，輸出 9。'};
   },
   ()=>{ // 用 stack 計算 postfix（程式追蹤）
-    return {ch:7, q:'下列 C 程式以陣列模擬堆疊計算後序表示式 "5 3 + 2 *"，最後 stk[0] 的值為何？',
+    return {ch:7, cppOnly:true, q:'下列 C 程式以陣列模擬堆疊計算後序表示式 "5 3 + 2 *"，最後 stk[0] 的值為何？',
       code:`int stk[10], top = 0;\nchar *expr[] = {"5", "3", "+", "2", "*"};\nfor (int i = 0; i < 5; i++) {\n  char *t = expr[i];\n  if (t[0] >= '0' && t[0] <= '9') {\n    stk[top++] = t[0] - '0';\n  } else {\n    int b = stk[--top];\n    int a = stk[--top];\n    if (t[0] == '+') stk[top++] = a + b;\n    else if (t[0] == '*') stk[top++] = a * b;\n  }\n}\nprintf("%d", stk[0]);`,
       opts:['10','13','16','30'], a:2,
       exp:'追蹤堆疊變化（top 為下一個空位）：\n  push 5: stk=[5], top=1\n  push 3: stk=[5,3], top=2\n  讀 \'+\': b=3, a=5, push 5+3=8: stk=[8], top=1\n  push 2: stk=[8,2], top=2\n  讀 \'*\': b=2, a=8, push 8*2=16: stk=[16], top=1\n  最終 stk[0] = 16'};
   },
   ()=>{ // 二元搜尋程式碼追蹤（程式檢測風格）
-    return {ch:7, q:'下列二元搜尋程式碼對陣列 <code>{3, 7, 11, 15, 19, 23, 27, 31}</code> 搜尋 23，<code>while</code> 迴圈共執行幾次？',
+    return {ch:7, pyv:{ q:'下列二元搜尋程式碼對串列 <code>[3, 7, 11, 15, 19, 23, 27, 31]</code> 搜尋 23，<code>while</code> 迴圈共執行幾次？' },
+      q:'下列二元搜尋程式碼對陣列 <code>{3, 7, 11, 15, 19, 23, 27, 31}</code> 搜尋 23，<code>while</code> 迴圈共執行幾次？',
       code:`int a[] = {3, 7, 11, 15, 19, 23, 27, 31};\nint target = 23;\nint lo = 0, hi = 7, mid;\nwhile (lo <= hi) {\n  mid = (lo + hi) / 2;\n  if (a[mid] == target) break;\n  else if (a[mid] < target) lo = mid + 1;\n  else hi = mid - 1;\n}`,
       opts:['1','2','3','4'], a:1,
-      exp:'追蹤：\n  第1次：lo=0, hi=7, mid=3, a[3]=15 < 23 → lo=4\n  第2次：lo=4, hi=7, mid=5, a[5]=23 == target → break\n  共執行 2 次。\n  雖然 N=8 最壞需要 ⌈log₂8⌉ = 3 次，本題目標剛好落在第 2 次的 mid。'};
+      exp:'追蹤：\n  第1次：lo=0, hi=7, mid=3, a[3]=15 < 23 → lo=4\n  第2次：lo=4, hi=7, mid=5, a[5]=23 == target → break\n  共執行 2 次。\n  N=8 時最壞需要 ⌊log₂8⌋ + 1 = 4 次，本題目標剛好落在第 2 次的 mid。'};
   },
   ()=>{ // 氣泡排序 pass 數（程式檢測風格）
-    return {ch:7, q:'下列氣泡排序對 <code>{5, 1, 4, 2, 8}</code> 排序，最外層 <code>for</code> 迴圈會將內層執行幾次完整的 pass，使資料完全排序？',
+    return {ch:7, pyv:{ q:'下列氣泡排序程式對 <code>[5, 1, 4, 2, 8]</code> 排序。程式執行完畢時，最外層 <code>for</code> 迴圈的本體（一輪 pass）總共被執行了幾次？' },
+      q:'下列氣泡排序程式對 <code>{5, 1, 4, 2, 8}</code> 排序。程式執行完畢時，最外層 <code>for</code> 迴圈的本體（一輪 pass）總共被執行了幾次？',
       code:`int a[] = {5, 1, 4, 2, 8};\nint n = 5;\nfor (int i = 0; i < n - 1; i++)\n  for (int j = 0; j < n - 1 - i; j++)\n    if (a[j] > a[j+1]) {\n      int t = a[j]; a[j] = a[j+1]; a[j+1] = t;\n    }`,
       opts:['1','2','3','4'], a:3,
-      exp:'氣泡排序對 n=5 個元素，外層 for 跑 n-1=4 次（i 從 0 到 3），不論資料是否已排序都會跑完全部 4 個 pass。\n  追蹤排序過程：\n    Pass i=0: [1,4,2,5,8]（最大值 8 沉底）\n    Pass i=1: [1,2,4,5,8]（4、5 排好）\n    Pass i=2: [1,2,4,5,8]（已排序但仍跑）\n    Pass i=3: [1,2,4,5,8]\n  共執行 4 次完整 pass。'};
+      exp:'氣泡排序對 n=5 個元素，外層 for 跑 n-1=4 次（i 從 0 到 3），不論資料是否已排序都會跑完全部 4 個 pass。\n  追蹤排序過程：\n    Pass i=0: [1,4,2,5,8]（最大值 8 沉底）\n    Pass i=1: [1,2,4,5,8]（4、5 排好）\n    Pass i=2: [1,2,4,5,8]（已排序但仍跑）\n    Pass i=3: [1,2,4,5,8]\n  共執行 4 次 pass。\n  常見陷阱：資料在第 2 輪後就已排好，但這份程式沒有「本輪無交換就提前結束」的判斷，所以仍會跑滿 n-1 = 4 輪，答案不是 2。'};
   },
   ()=>{ // 樹的前序走訪程式碼追蹤
     return {ch:7, q:'下列為某二元樹的前序走訪。陣列 <code>L</code> 是左子節點索引、<code>R</code> 是右子節點索引（-1 表示無子節點）。輸出為何？',
@@ -1525,6 +1612,8 @@ const GEN = [
   ()=>{ // 程式碼複雜度估算（程式檢測風格）
     return {ch:7, q:'下列 C 程式片段，<code>cnt</code> 累計多少次？（給定 n = 8）',
       code:`int cnt = 0;\nfor (int i = 1; i < n; i *= 2)\n  for (int j = 0; j < i; j++)\n    cnt++;`,
+      pyv:{ q:'下列 Python 程式片段，<code>cnt</code> 累計多少次？（給定 n = 8）',
+            code:`cnt = 0\ni = 1\nwhile i < n:\n    for j in range(i):\n        cnt += 1\n    i *= 2` },
       opts:['3','7','8','15'], a:1,
       exp:'外層 i 從 1 倍增：1, 2, 4（下一輪 i=8 不再進入）\n  內層 j 跑 i 次。\n  總和 = 1 + 2 + 4 = 7\n  一般式：1+2+4+…+2^(k-1) = 2^k - 1，其中 2^k ≥ n。本題 n=8，2^k = 8 → cnt = 8-1 = 7。\n  時間複雜度為 O(n)（幾何級數收斂），常被誤認為 O(n log n)。'};
   }
@@ -1554,7 +1643,7 @@ const GEN = [
   ()=>({ ch:7, q:'環狀鏈結串列 (Circular Linked List) 與單向鏈結串列最大的差異為何？',
     code:null,
     opts:['節點有前後兩個指標','最後一個節點的 next 指向 head 形成環','head 必為 NULL','每個節點儲存兩個 data'], a:1,
-    exp:'環狀串列：last->next = head，最後節點指回頭部形成環。走訪時用 do-while 配合條件 ptr->next != head 才能避免無窮迴圈。'
+    exp:'環狀串列：最後一個節點的 next 不是空的，而是指回 head，形成一個環。走訪時必須以「又回到 head」作為停止條件，否則會無窮迴圈。'
   }),
   ()=>({ ch:7, q:'已知 current 指向鏈結串列中某節點，在它「後面」插入新節點 newNode，正確的程式碼為何？',
     code:null,
@@ -1569,10 +1658,10 @@ const GEN = [
   }),
 
   /* --- 堆疊 Stack --- */
-  ()=>({ ch:7, q:'以陣列實作的堆疊 (Stack)，<code>top</code> 變數的初始值通常設為多少表示空堆疊？',
+  ()=>({ ch:7, q:'以陣列實作堆疊 (Stack)，若規定 <code>top</code> 為「目前頂端元素所在的索引」，則空堆疊時 <code>top</code> 的初始值應設為多少？',
     code:null,
     opts:['0','1','-1','MAX_SIZE - 1'], a:2,
-    exp:'top = -1 表示完全空 (尚無任何元素)。第一次 push 後 top 變為 0，剛好對應陣列 index 0。若令 top=0 為空，則 push 後要先 top++ 再寫入。'
+    exp:'top 代表頂端元素的索引時，空堆疊沒有任何元素，所以用 -1 表示。第一次 push 先把 top 加 1 變為 0，再寫入 stack[0]，剛好對應陣列的第一格。\n  （另一種作法是讓 top 代表「下一個空位」，那時空堆疊才是 top = 0；本題已指明 top 是頂端元素的索引。）'
   }),
   ()=>{ // 參數化：隨機 3 個 push 值與 pop 次數
     const a=[], used=new Set();
@@ -1581,7 +1670,9 @@ const GEN = [
     // 推入 a[0], a[1], a[2]；pop pops 次後剩餘最上面 = a[2-pops]
     const remainAfter = a.slice(0, 3-pops);
     const topAfter = remainAfter.length ? remainAfter[remainAfter.length-1] : null;
-    const wrongs = a.filter(v=>v!==topAfter).concat([(topAfter||0)+rnd(1,5)]);
+    let extra = (topAfter||0) + rnd(1,5);
+    while(used.has(extra)) extra++;
+    const wrongs = a.filter(v=>v!==topAfter).concat([extra]);
     const correct = topAfter === null ? '堆疊為空' : String(topAfter);
     const opts = shuf([correct, String(wrongs[0]), String(wrongs[1]), String(wrongs[2])]);
     return {
@@ -1591,16 +1682,16 @@ const GEN = [
       exp:`LIFO（Last In, First Out）：push 順序 ${a[0]}→${a[1]}→${a[2]}（${a[2]} 在最上面）。pop ${pops} 次依序取出${pops===1?` ${a[2]}`:` ${a[2]} 與 ${a[1]}`}，剩餘堆疊由下到上：${remainAfter.join(',') || '(空)'}，頂端 = ${correct}。`
     };
   },
-  ()=>({ ch:7, q:'下列何者是 C/C++ 中正確的 <code>pop()</code> 一行實作？',
-    code:'/* int stack[N], top; */',
+  ()=>({ ch:7, q:'以陣列實作堆疊，<code>top</code> 為「目前頂端元素」的索引。下列何者是 C/C++ 中正確的 <code>pop()</code> 函式本體（取出並回傳頂端元素）？',
+    code:'int stack[100];\nint top;   // top 為目前頂端元素的索引（空堆疊時為 -1）',
     opts:[
       'return stack[++top];',
       'return stack[top--];',
       'return stack[top];',
-      'top--; return stack[top + 1];'
+      'top--; return stack[top];'
     ], a:1,
     cppOnly:true,
-    exp:'stack[top--] 是「後置遞減」：先讀取 stack[top] 當作回傳值，再執行 top-- 讓 top 減 1。等價於 int v = stack[top]; top--; return v;。'
+    exp:'stack[top--] 是「後置遞減」：先讀取 stack[top] 當作回傳值，再執行 top-- 讓 top 減 1。等價於 int v = stack[top]; top--; return v;。\n  其餘選項：stack[++top] 會先把 top 加 1，讀到頂端「上面」還沒放資料的位置；return stack[top] 沒有把 top 減 1，元素並未被取出；top--; return stack[top]; 回傳的是原頂端「下面」那一個元素。'
   }),
 
   /* --- 佇列 Queue --- */
@@ -1614,10 +1705,10 @@ const GEN = [
     ], a:1,
     exp:'Stack 的 push/pop 都在 top（同一端）；Queue 的 enqueue 在 rear、dequeue 在 front（不同端）。所以「都從同一端操作」是錯誤的。'
   }),
-  ()=>({ ch:7, q:'以陣列實作的線性佇列 (Queue)，當 <code>front > rear</code> 時表示什麼狀態？',
+  ()=>({ ch:7, q:'以陣列實作線性佇列 (Queue)：初始 <code>front = 0</code>、<code>rear = -1</code>，enqueue 時先把 <code>rear</code> 加 1 再放入，dequeue 時取出 <code>Q[front]</code> 後把 <code>front</code> 加 1。當 <code>front &gt; rear</code> 時表示什麼狀態？',
     code:null,
     opts:['佇列已滿 (overflow)','佇列為空 (underflow)','佇列剛初始化','front 和 rear 設定錯誤'], a:1,
-    exp:'初始 front=0, rear=-1（或 front=rear=0）。所有元素被 dequeue 後 front 會超過 rear，代表 underflow（空佇列）。此時需回傳錯誤訊息。'
+    exp:'佇列內的元素是 Q[front] ~ Q[rear]，元素個數 = rear − front + 1。\n  初始 front=0、rear=-1，個數為 0（空）。之後每 dequeue 一次 front 加 1；當所有元素都被取出時 front 會變成 rear + 1，也就是 front > rear，代表佇列為空，此時再 dequeue 就是 underflow。'
   }),
   ()=>({ ch:7, q:'下列關於佇列 (Queue) 的敘述，何者「正確」？',
     code:null,
@@ -1645,7 +1736,7 @@ const GEN = [
   ()=>{ // 參數化：父→右子節點
     const p = rnd(2, 12);
     const correct = 2 * p + 1;
-    const opts = shuf([String(correct), String(2*p), String(p+2), String(2*p-1)]);
+    const opts = shuf([String(correct), String(2*p), String(2*p+2), String(p+1)]);
     return {
       ch:7,
       q:`在以陣列儲存的二元樹中（index 從 1 開始），若某節點 index 為 <strong>${p}</strong>，其右子節點 index 為何？`,
@@ -1656,12 +1747,12 @@ const GEN = [
   ()=>{ // 參數化：子→父節點
     const c = rnd(4, 25);
     const correct = Math.floor(c / 2);
-    const opts = shuf([String(correct), String(c-1), String(2*c), String(c-2)]);
+    const opts = shuf([String(correct), String(c-1), String(2*c), String(2*c+1)]);
     return {
       ch:7,
       q:`在以陣列儲存的二元樹中（index 從 1 開始），若子節點 index 為 <strong>${c}</strong>，其父節點 index 為何？`,
       code:null, opts, a: opts.indexOf(String(correct)),
-      exp:`父節點公式：⌊子 / 2⌋ = ⌊${c} / 2⌋ = ${correct}（整數除法，C 語言 ${c}/2 直接得 ${correct}）。`
+      exp:`父節點公式：⌊子 / 2⌋ = ⌊${c} / 2⌋ = ${correct}（除以 2 後無條件捨去小數）。`
     };
   },
   ()=>({ ch:7, q:'對下圖二元樹進行<strong>中序走訪 (inorder traversal)</strong>，結果為何？<br><pre style="font-family:monospace;line-height:1.4">          A\n         / \\\n        B   C\n       / \\\n      D   E</pre>',
@@ -1790,7 +1881,8 @@ const GEN = [
       '排序整個串列',
       '存取第 n 個位置的元素'
     ], a:1,
-    exp:'已知前一節點 prev 時，插入只需改兩個指標：\n  newNode->next = prev->next;\n  prev->next = newNode;\n常數步驟，O(1)。\n  其餘操作：搜尋 O(n)、存取第 n 個 O(n)、排序 O(n log n) 以上。'
+    exp:'已知前一節點 prev 時，插入只需改兩個指標：\n  newNode->next = prev->next;\n  prev->next = newNode;\n常數步驟，O(1)。\n  其餘操作：搜尋 O(n)、存取第 n 個 O(n)、排序 O(n log n) 以上。',
+    pyv:{ exp:'已知前一節點 prev 時，插入只需改兩個參考：\n  new_node.next = prev.next\n  prev.next = new_node\n常數步驟，O(1)。\n  其餘操作：搜尋 O(n)、存取第 n 個 O(n)、排序 O(n log n) 以上。' }
   }),
 
   /* --- Push/Pop 序列追蹤（參數化）--- */
@@ -1807,7 +1899,7 @@ const GEN = [
     return {
       ch:7,
       q:`執行以下程式片段後，輸出順序為何？`,
-      code:`push(${a[0]}); push(${a[1]}); push(${a[2]});\nprintf("%d %d %d", pop(), pop(), pop());`,
+      code:`push(${a[0]}); push(${a[1]}); push(${a[2]});\nprintf("%d ", pop());\nprintf("%d ", pop());\nprintf("%d", pop());`,
       opts, a: opts.indexOf(reversed),
       exp:`LIFO：堆疊由下到上依序為 ${a[0]}, ${a[1]}, ${a[2]}。連續三次 pop 依序取出最上面：${a[2]} → ${a[1]} → ${a[0]}。輸出：${reversed}`
     };
@@ -1856,10 +1948,12 @@ const GEN = [
     const pool=[trunc+1,trunc-1,a,b,trunc*b].filter(v=>v!==trunc&&v>=0);
     const w=shuf([...new Set(pool)]).slice(0,3);
     const opts=shuf([String(trunc),...w.map(String)]);
-    return {ch:2, q:'C++ 整數除法會捨去小數，下列程式碼的輸出為何？',
+    return {ch:2, pyv:{ q:'Python 的 <code>//</code> 是整數除法（只取整數商），下列程式碼的輸出為何？',
+        exp:`a = ${a}，b = ${b}。\n${a} ÷ ${b} 的實際結果約為 ${(a/b).toFixed(2)}。\n// 只保留整數商，所以 ${a} // ${b} = ${trunc}。\n輸出 ${trunc}。\n（如果寫成單一斜線 a / b，Python 會得到帶小數的 float。）` },
+      q:'C++ 整數除法會捨去小數，下列程式碼的輸出為何？',
       code:`int a = ${a};\nint b = ${b};\nprintf("%d", a / b);`,
       opts, a:opts.indexOf(String(trunc)),
-      exp:`a = ${a}，b = ${b}。\n${a} ÷ ${b} 精確結果是 ${(a/b).toFixed(2)}。\nC++ 整數除法只保留整數部分，小數去掉，所以結果是 ${trunc}。\n輸出 ${trunc}。`};
+      exp:`a = ${a}，b = ${b}。\n${a} ÷ ${b} 的實際結果約為 ${(a/b).toFixed(2)}。\nC++ 整數除法只保留整數部分，小數去掉，所以結果是 ${trunc}。\n輸出 ${trunc}。`};
   },
   // 取餘數
   ()=>{
@@ -1889,7 +1983,11 @@ const GEN = [
     const [p,q2,ans]=cases[rnd(0,3)];
     const opts=['true','false','true && false','false && false'];
     const a=opts.indexOf(ans);
+    const cap = s => s === 'true' ? 'True' : 'False';
     return {ch:2, q:`邏輯運算 <code>${p} && ${q2}</code>（AND）的結果是？`,
+      pyv:{ q:`邏輯運算 <code>${cap(p)} and ${cap(q2)}</code>（AND）的結果是？`,
+            opts:['True','False','True and False','False and False'],
+            exp:`and 的規則：兩邊都是 True 才是 True，有任一邊是 False 結果就是 False。\n左邊：${cap(p)}，右邊：${cap(q2)}。\n${p==='true'&&q2==='true'?'兩邊都是 True，結果：True。':'至少一邊是 False，結果：False。'}\n答案：${cap(ans)}。` },
       code:null, opts, a,
       exp:`&&（AND）規則：兩邊都是 true 才是 true，有任一邊是 false 結果就是 false。\n左邊：${p}，右邊：${q2}。\n${p==='true'&&q2==='true'?'兩邊都是 true，結果：true。':'至少一邊是 false，結果：false。'}\n答案：${ans}。`};
   },
@@ -1899,7 +1997,11 @@ const GEN = [
     const [p,q2,ans]=cases[rnd(0,3)];
     const opts=['true','false','true || false','false || false'];
     const a=opts.indexOf(ans);
+    const cap = s => s === 'true' ? 'True' : 'False';
     return {ch:2, q:`邏輯運算 <code>${p} || ${q2}</code>（OR）的結果是？`,
+      pyv:{ q:`邏輯運算 <code>${cap(p)} or ${cap(q2)}</code>（OR）的結果是？`,
+            opts:['True','False','True or False','False or False'],
+            exp:`or 的規則：任一邊是 True 結果就是 True；兩邊都是 False 才是 False。\n左邊：${cap(p)}，右邊：${cap(q2)}。\n${p==='true'||q2==='true'?'至少有一邊是 True，結果：True。':'兩邊都是 False，結果：False。'}\n答案：${cap(ans)}。` },
       code:null, opts, a,
       exp:`||（OR）規則：任一邊是 true 結果就是 true；兩邊都是 false 才是 false。\n左邊：${p}，右邊：${q2}。\n${p==='true'||q2==='true'?'至少有一邊是 true，結果：true。':'兩邊都是 false，結果：false。'}\n答案：${ans}。`};
   },
@@ -1936,7 +2038,8 @@ const GEN = [
     return {ch:3, q:'下列程式碼中，printf 總共會執行幾次？',
       code:`for (int i = 1; i <= ${n}; i++) {\n    printf("*");\n}`,
       opts, a:opts.indexOf(String(n)),
-      exp:`i 從 1 開始，條件 i <= ${n}，每次加 1。\n${Array.from({length:n},(_,k)=>`  i=${k+1}：${k+1}<=${n}？成立 → 印 *`).join('\n')}\n  i=${n+1}：${n+1}<=${n}？不成立 → 停止。\n共 ${n} 次。`};
+      exp:`i 從 1 開始，條件 i <= ${n}，每次加 1。\n${Array.from({length:n},(_,k)=>`  i=${k+1}：${k+1}<=${n}？成立 → 印 *`).join('\n')}\n  i=${n+1}：${n+1}<=${n}？不成立 → 停止。\n共 ${n} 次。`,
+      pyv:{ exp:`range(1, ${n+1}) 會依序產生 1, 2, …, ${n}（不含 ${n+1}），共 ${n} 個數。\n${Array.from({length:n},(_,k)=>`  i=${k+1} → 印 *`).join('\n')}\n迴圈本體執行 ${n} 次，所以 print 也執行 ${n} 次。` }};
   },
   // while 倒數
   ()=>{
@@ -2013,8 +2116,41 @@ const CH_INFO = {
   }
 };
 
+/* Python 模式專用的章節知識庫（語法與行為以 Python 3 為準） */
+const CH_INFO_PY = {
+  2: {
+    name: '基礎概念',
+    concept: '本章重點：進位轉換（二/八/十/十六進位）、運算子優先順序、資料型別與型別轉換（int()、float()）、位元運算（& | ^ ~ << >>）、邏輯運算（and / or / not）與短路求值。',
+    tips: '解題訣竅：\n  1. 進位轉換：二進位轉十進位用「位元×2的次方」相加；十六進位用「位元×16的次方」。可用 bin()、hex()、int("1010", 2) 驗算。\n  2. 運算子優先序（高→低）：括號 > 次方 ** > 正負號與 ~ > * / // % > + - > 位移 << >> > 位元 & > 位元 ^ > 位元 | > 比較（== != < > <= >=）> not > and > or。\n  3. / 是「真除法」，結果一定是 float：7 / 2 = 3.5；// 是「整數除法」：7 // 2 = 3；% 取餘數：7 % 2 = 1。\n  4. 位元 & 常用於「遮罩」、| 用於「設定旗標」、^ 用於「翻轉」、左移 1 位 = ×2、右移 1 位 = 整除 2。',
+    pitfall: '常見陷阱：\n  ⚠️ and / or 是邏輯運算；& / | 是位元運算，兩者不同。\n  ⚠️ int(d) 是「截斷小數」不是四捨五入：int(7.9) = 7；要四捨五入請用 round()。\n  ⚠️ 7 / 2 得到 3.5（float）；想要整數商要寫 7 // 2。\n  ⚠️ 二進位轉換時容易把位元方向搞錯——最右邊是 2^0。\n  ⚠️ 短路求值：a or b 若 a 為真，b 就不會被計算。',
+    extend: '延伸知識：判斷奇偶可用 n & 1 或 n % 2；判斷 2 的次方可用 (n & (n-1)) == 0。Python 交換兩數可以直接寫 a, b = b, a。十六進位常見於 MAC 位址、HTML 顏色（#RRGGBB）、記憶體位址。'
+  },
+  3: {
+    name: '流程控制',
+    concept: '本章重點：for 與 while 迴圈、range() 的範圍、if / elif / else 多重判斷、break（中止迴圈）與 continue（跳到下一輪）、巢狀迴圈次數計算。',
+    tips: '解題訣竅：\n  1. range(a, b) 產生 a, a+1, …, b-1（不含 b），共 b-a 個；range(a, b, s) 每次加 s，共 ⌈(b-a)/s⌉ 個；range(n) 等於 range(0, n)。\n  2. 巢狀迴圈總次數＝外層次數 × 內層次數（若內層範圍相依於外層 i，則是 1+2+...+n = n(n+1)/2）。\n  3. Python 沒有 do-while，常用 while True: … 搭配「條件不成立就 break」來做「至少執行一次」的迴圈。\n  4. if / elif / else 由上而下檢查，只會執行第一個成立的分支。',
+    pitfall: '常見陷阱：\n  ⚠️ range(1, n) 不含 n；要包含 n 必須寫 range(1, n + 1)，差 1 次是最常見的錯。\n  ⚠️ continue 在 while 迴圈中若寫在「更新變數」之前，可能造成無窮迴圈。\n  ⚠️ break 只跳出最內一層迴圈。\n  ⚠️ Python 以「縮排」決定程式區塊，縮排不同邏輯就不同。',
+    extend: '延伸知識：巢狀迴圈時間複雜度通常為 O(n²)（如氣泡排序）；三層巢狀為 O(n³)。while True 搭配 break 適合條件複雜或多個出口的情境。Collatz 數列（3n+1 問題）是經典 while 題型。'
+  },
+  4: {
+    name: '陣列字串',
+    concept: '本章重點：串列（list）的建立與索引、二維串列（串列中的串列）、字串的索引與長度 len()、走訪串列與字串。',
+    tips: '解題訣竅：\n  1. 索引從 0 開始：長度為 n 的串列，合法索引是 0 ~ n-1；a[-1] 代表最後一個元素。\n  2. 二維串列 a[i][j]：i 是列、j 是行；主對角線為 a[0][0], a[1][1], …；反對角線為 a[i][n-1-i]。\n  3. len("ABC") = 3；Python 字串沒有結尾的 \\0，長度就是字元數。\n  4. 走訪時可用 for i in range(len(a)) 取索引，或 for x in a 直接取元素。',
+    pitfall: '常見陷阱：\n  ⚠️ 索引超出範圍（如 a[n]）會直接出現 IndexError。\n  ⚠️ 字串是「不可變」的：s[0] = "x" 會出錯，要改字元得先轉成 list 或重新組出新字串。\n  ⚠️ b = a 只是讓兩個名字指向同一個串列，改 b 也會改到 a；要複製請用 a.copy() 或 a[:]。\n  ⚠️ 二維串列別用 [[0]*m]*n 建立，那會讓每一列都是同一個串列。',
+    extend: '延伸知識：字串常見題型——反轉（s[::-1]）、判斷回文（首尾比對）、計算字元出現次數（s.count()）。排序常結合串列：氣泡 O(n²)、快排 O(n log n) 平均、合併排序 O(n log n) 穩定；Python 內建的 sorted() 為穩定排序。'
+  },
+  5: {
+    name: '函式範疇',
+    concept: '本章重點：函式定義（def）與呼叫、參數傳遞（不可變物件 vs 可變物件）、區域變數 vs 全域變數、遞迴函式的設計與終止條件。',
+    tips: '解題訣竅：\n  1. 把 int、float、str 這類「不可變」的值傳進函式，在函式內重新指定參數，不會影響呼叫端的變數。\n  2. 把 list 這類「可變」物件傳進函式，在函式內修改其內容（如 a[0] = 9、a.append()），呼叫端也會看到改變。\n  3. 函式內要「重新指定」全域變數必須先宣告 global；只讀取則不用。\n  4. 遞迴必須有「基底條件」（base case），否則會超過最大遞迴深度。例：f(0)=1, f(n)=n*f(n-1)。',
+    pitfall: '常見陷阱：\n  ⚠️ 函式沒有寫 return 時，回傳的是 None。\n  ⚠️ 在函式內對某個名字做指定（x = …），x 就會被當成區域變數，不會改到同名的全域變數。\n  ⚠️ 傳入 list 後在函式內修改內容會影響外面；但在函式內把參數整個重新指定（a = [1, 2]）則不會。\n  ⚠️ 遞迴太深會出現 RecursionError（預設上限約 1000 層）。',
+    extend: '延伸知識：費氏數列的純遞迴版本是 O(2^n)（極慢），改用記憶化（memoization，例如 functools.lru_cache）或 DP 可降為 O(n)。函式本身也是物件，可以當作參數傳給另一個函式（如 sorted 的 key）。'
+  }
+};
+
 function buildDetailedExp(q){
-  const ch = CH_INFO[q.ch] || {name:'', concept:'', tips:'', pitfall:'', extend:''};
+  const info = (q.lang === 'python' && CH_INFO_PY[q.ch]) ? CH_INFO_PY : CH_INFO;
+  const ch = info[q.ch] || {name:'', concept:'', tips:'', pitfall:'', extend:''};
   const ansIdx  = q.a;
   const ansLetter = String.fromCharCode(65 + ansIdx);
   const ansText   = q.opts[ansIdx];
@@ -2023,7 +2159,7 @@ function buildDetailedExp(q){
   const wrongLines = q.opts.map((opt, i) => {
     if(i === ansIdx) return null;
     const L = String.fromCharCode(65 + i);
-    return `（${L}）${opt}　→ 錯誤，請對照以下解題步驟確認`;
+    return `（${L}）${opt}　→ 錯誤，請對照上方解題步驟確認`;
   }).filter(Boolean).join('\n');
 
   // 解題步驟——把 q.exp 裡的分行整理成有編號的格式
@@ -2053,6 +2189,42 @@ function buildDetailedExp(q){
   ].join('\n');
 }
 
+
+/* ============ 出題前的結構檢查與語言本地化 ============ */
+/* 題目必須：有題幹、恰 4 個不重複且非空的選項、答案索引合法、有解析 */
+function isWellFormed(q){
+  if(!q || typeof q.q !== 'string' || !q.q.trim()) return false;
+  if(!Array.isArray(q.opts) || q.opts.length !== 4) return false;
+  if(q.opts.some(o => typeof o !== 'string' || !o.trim() || /NaN|undefined/.test(o))) return false;
+  if(new Set(q.opts.map(o => o.trim())).size !== 4) return false;
+  if(!Number.isInteger(q.a) || q.a < 0 || q.a > 3) return false;
+  if(typeof q.exp !== 'string' || !q.exp.trim()) return false;
+  return true;
+}
+
+/* 產生指定語言的題目呈現版本。
+   產生器可用 pyv:{q, code, opts, exp} 提供 Python 專用的題幹／程式碼／選項／解析
+   （opts 需與原 opts 同順序，答案索引不變）；未提供 code 時由 toPython 自動轉換。 */
+function localizeQuestion(q, lang){
+  const item = {...q, lang};
+  delete item.pyv; delete item._setAns;
+  if(lang === 'python'){
+    const v = q.pyv || {};
+    if(v.q != null) item.q = v.q;
+    if(v.opts != null) item.opts = [...v.opts];
+    if(v.exp != null) item.exp = v.exp;
+    item.pyCode = q.code ? (v.code != null ? v.code : toPython(q.code)) : null;
+    const fix = s => String(s)
+      .replace(/下列\s*C(?:\+\+)?\s*(程式|函式)/g, '下列 Python $1')
+      .replace(/\bprintf\b/g, 'print');
+    item.q = fix(item.q);
+    item.exp = fix(item.exp);
+  } else {
+    item.opts = [...item.opts];
+    item.q = item.q.replace(/下列\s*C\s*(程式|函式)/g, '下列 C++ $1');
+  }
+  return item;
+}
 
 /* ============ 生成衍生題庫 ============ */
 function generateDerived(count, chFilter, lang, diff){
@@ -2092,33 +2264,21 @@ function generateDerived(count, chFilter, lang, diff){
       if(q.ch !== ch) continue;
       if(q.a<0 || q.a>3) continue;
       if(lang === 'python' && q.cppOnly) continue;
-      // Python 模式：自動偵測並跳過含 C 專屬語法的程式碼
-      if(lang === 'python' && q.code){
-        const cCode = q.code;
-        const hasCOnly = /printf\s*\(|scanf\s*\(|&&|\|\||\+\+|--|int\s+\w|char\s+\w|void\s+\w|->|\bNULL\b|#include|#define/.test(cCode);
-        if(hasCOnly) continue;
-      }
-      // 防錯：確保 4 個選項文字都不重複
-      if(Array.isArray(q.opts) && q.opts.length===4){
-        const unique = new Set(q.opts.map(o=>String(o).trim()));
-        if(unique.size < 4) continue;
-      }
+      // 依語言產生呈現版本（Python：套用 pyv 覆寫、轉換程式碼、調整用語）
+      const item = localizeQuestion(q, lang);
+      // Python 模式：轉換後仍殘留 C 語法的題目不出（最後一道防線；題型本身已逐一實跑驗證）
+      if(lang === 'python' && item.pyCode && hasCResidue(item.pyCode)) continue;
+      // 防錯：結構不完整的題目一律不出
+      if(!isWellFormed(item)) continue;
       // 隨機打亂選項順序（讓同一題型能產生多種選項排列、提升題庫多樣性）
-      if(Array.isArray(q.opts) && q.opts.length===4){
-        const correctText = q.opts[q.a];
-        q.opts = shuf(q.opts);
-        q.a = q.opts.indexOf(correctText);
-      }
-      const fp = q.ch+'|'+q.q+'|'+(q.code||'')+'|'+q.opts.join(',');
+      const correctText = item.opts[item.a];
+      item.opts = shuf(item.opts);
+      item.a = item.opts.indexOf(correctText);
+      const fp = item.ch+'|'+item.q+'|'+(item.code||'')+'|'+[...item.opts].sort().join(',');
       if(seen.has(fp)) continue;
       seen.add(fp);
-      const item = {...q, id:'D'+(out.length+1), derived:true, lang};
-      // 題目中「C 程式」改為對應語言
-      if(lang === 'python'){
-        item.q = item.q.replace(/下列\s*C\s*程式/g, '下列 Python 程式').replace(/下列\s*C\+\+\s*程式/g, '下列 Python 程式');
-      } else {
-        item.q = item.q.replace(/下列\s*C\s*程式/g, '下列 C++ 程式');
-      }
+      item.id = 'D'+(out.length+1);
+      item.derived = true;
       item.detailedExp = buildDetailedExp(item);
       out.push(item);
       added++;
@@ -2137,12 +2297,102 @@ function buildMasterBank(){
 /* ============ STATE ============ */
 let G = {
   user:null,
+  auth:null,            // { id, email, name, picture, role, approval_status } 或 null＝未登入
   lang:'cpp',          // 'cpp' or 'python'
   diff:2,              // 1=輕鬆, 2=簡單, 3=超難
   examState:null,
   exams:[]
 };
 const SK = 'hs_prog_test_v1';
+
+/* ============ Google 登入 / 後端 API ============ */
+// 請把下面換成你自己在 Google Cloud Console 建立的 OAuth 用戶端 ID
+// （與後端 .env 的 GOOGLE_CLIENT_ID 必須是同一組）
+const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+const API_BASE = ''; // 同一來源（後端同時提供靜態網站與 API），留空即可
+
+async function apiFetch(path, opts={}){
+  const res = await fetch(API_BASE + path, { credentials:'include', headers:{'Content-Type':'application/json'}, ...opts });
+  let body = null;
+  try{ body = await res.json(); }catch(e){}
+  if(!res.ok){ const err = new Error((body && body.error) || ('HTTP '+res.status)); err.status = res.status; err.body = body; throw err; }
+  return body;
+}
+
+function initGoogleSignIn(){
+  if(typeof google === 'undefined' || !google.accounts) { setTimeout(initGoogleSignIn, 300); return; }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+  renderUserWrap();
+}
+
+async function onGoogleCredential(response){
+  try{
+    const user = await apiFetch('/api/auth/google', { method:'POST', body: JSON.stringify({ credential: response.credential }) });
+    G.auth = user;
+    G.user = user.name;
+    toast('登入成功：' + user.name);
+    renderUserWrap();
+    applyAuthVisibility();
+  }catch(e){
+    toast('登入失敗，請重試');
+  }
+}
+
+async function checkSession(){
+  try{
+    const user = await apiFetch('/api/auth/me');
+    G.auth = user;
+    G.user = user.name;
+  }catch(e){
+    G.auth = null;
+    G.user = '考生'; // 未登入時，前台題庫仍可直接練習（僅成績不會同步到後台）
+  }
+  renderUserWrap();
+  applyAuthVisibility();
+}
+
+async function doLogout(){
+  try{ await apiFetch('/api/auth/logout', { method:'POST' }); }catch(e){}
+  G.auth = null;
+  G.user = '考生';
+  renderUserWrap();
+  applyAuthVisibility();
+  if(document.getElementById('page-admin').classList.contains('on') || document.getElementById('page-apcs').classList.contains('on')){
+    navTo('exam');
+  }
+}
+
+function renderUserWrap(){
+  const wrap = document.getElementById('user-wrap');
+  if(!wrap) return;
+  if(G.auth){
+    const roleBadge = G.auth.role === 'admin'
+      ? '<span class="chip role-admin">管理員</span>'
+      : (G.auth.approval_status === 'approved' ? '<span class="chip status-approved">已核准</span>'
+        : G.auth.approval_status === 'rejected' ? '<span class="chip status-rejected">已拒絕</span>'
+        : '<span class="chip status-pending">審核中</span>');
+    wrap.innerHTML = `
+      ${G.auth.picture ? `<img class="user-avatar" src="${G.auth.picture}" alt="">` : ''}
+      <span style="font-size:13px;font-weight:700">${escapeHtml(G.auth.name)}</span>
+      ${roleBadge}
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">登出</button>`;
+  } else {
+    wrap.innerHTML = '<div id="g_id_signin_container"></div>';
+    if(typeof google !== 'undefined' && google.accounts){
+      google.accounts.id.renderButton(document.getElementById('g_id_signin_container'), { theme:'outline', size:'medium', text:'signin_with' });
+    }
+  }
+}
+
+/* 依登入狀態/角色顯示或隱藏「教材」「管理後台」分頁 */
+function applyAuthVisibility(){
+  const apcsTab = document.getElementById('nav-apcs');
+  const adminTab = document.getElementById('nav-admin');
+  const canSeeApcs = !!G.auth && (G.auth.role === 'admin' || G.auth.approval_status === 'approved');
+  apcsTab.classList.toggle('hidden', !canSeeApcs);
+  adminTab.classList.toggle('hidden', !(G.auth && G.auth.role === 'admin'));
+}
+
 function save(){ try{ localStorage.setItem(SK, JSON.stringify({exams:G.exams, lang:G.lang, diff:G.diff})); }catch(e){} }
 function load(){ try{ const d=JSON.parse(localStorage.getItem(SK)||'{}'); G.exams=d.exams||[]; if(d.lang) G.lang=d.lang; if(d.diff) G.diff=d.diff; }catch(e){ G.exams=[]; } }
 
@@ -2215,6 +2465,8 @@ function autoInit(){
   renderExamHome();
   renderExamHist();
   updateLocalViews();
+  initGoogleSignIn();
+  checkSession();
 }
 // 保留 doLogin 名稱以避免其他地方意外引用，但實際無作用
 function doLogin(){ autoInit(); }
@@ -2233,6 +2485,85 @@ function navTo(p){
   document.getElementById('nav-'+p).classList.add('on');
   if(p==='exam'){ renderExamHome(); renderExamHist(); }
   if(p==='stats') renderStats();
+  if(p==='apcs') loadApcsContent();
+  if(p==='admin'){ loadAdminStudents(''); loadAdminScores(); }
+}
+
+/* ============ APCS 教材（需登入＋已核准） ============ */
+async function loadApcsContent(){
+  const box = document.getElementById('apcs-body');
+  if(!G.auth){
+    box.innerHTML = '<div style="padding:2rem">請先使用畫面右上角的 Google 帳號登入。</div>';
+    return;
+  }
+  if(G.auth.role !== 'admin' && G.auth.approval_status !== 'approved'){
+    const statusText = G.auth.approval_status === 'rejected' ? '申請已被拒絕' : '帳號審核中，請等待管理員核准';
+    box.innerHTML = `<div style="padding:2rem">📋 ${statusText}。核准後即可在此瀏覽 APCS 教材（僅供線上閱讀，不提供下載）。</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="font-size:14px;color:var(--dim);margin-bottom:14px">教材僅供線上閱讀，已停用列印與另存功能，並附有個人浮水印。</div>
+    <a class="btn btn-green" href="/api/apcs/content" target="_blank" rel="noopener">📖 開啟教材（新分頁）</a>
+  `;
+}
+
+/* ============ 管理後台 ============ */
+async function loadAdminStudents(status){
+  const tbody = document.getElementById('admin-students-body');
+  tbody.innerHTML = '<tr><td colspan="5">載入中…</td></tr>';
+  try{
+    const qs = status ? ('?status='+encodeURIComponent(status)) : '';
+    const list = await apiFetch('/api/admin/students'+qs);
+    if(!list.length){ tbody.innerHTML = '<tr><td colspan="5">目前沒有符合條件的學生</td></tr>'; return; }
+    tbody.innerHTML = list.map(s => {
+      const badge = s.approval_status === 'approved' ? '<span class="chip status-approved">已核准</span>'
+        : s.approval_status === 'rejected' ? '<span class="chip status-rejected">已拒絕</span>'
+        : '<span class="chip status-pending">審核中</span>';
+      return `<tr>
+        <td>${escapeHtml(s.name)}</td>
+        <td>${escapeHtml(s.email)}</td>
+        <td>${badge}</td>
+        <td>${new Date(s.created_at).toLocaleString('zh-TW')}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn-xs approve" onclick="adminSetStatus(${s.id},'approve')">通過</button>
+          <button class="btn-xs reject" onclick="adminSetStatus(${s.id},'reject')">拒絕</button>
+          <button class="btn-xs reset" onclick="adminSetStatus(${s.id},'reset')">重設</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }catch(e){
+    tbody.innerHTML = '<tr><td colspan="5">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
+  }
+}
+
+async function adminSetStatus(userId, action){
+  try{
+    await apiFetch(`/api/admin/students/${userId}/${action}`, { method:'POST' });
+    toast('已更新審核狀態');
+    loadAdminStudents('');
+  }catch(e){
+    toast('操作失敗：'+e.message);
+  }
+}
+
+async function loadAdminScores(){
+  const tbody = document.getElementById('admin-scores-body');
+  tbody.innerHTML = '<tr><td colspan="7">載入中…</td></tr>';
+  try{
+    const list = await apiFetch('/api/admin/scores');
+    if(!list.length){ tbody.innerHTML = '<tr><td colspan="7">目前沒有任何成績紀錄</td></tr>'; return; }
+    tbody.innerHTML = list.map(r => `<tr>
+      <td>${escapeHtml(r.name)}</td>
+      <td>${escapeHtml(r.email)}</td>
+      <td>${r.lang === 'python' ? 'Python' : 'C++'}</td>
+      <td>${r.chapter ? ('Ch'+r.chapter) : '混合'}</td>
+      <td><strong>${r.score}</strong></td>
+      <td>${r.correct_count}/${r.total_questions}</td>
+      <td>${new Date(r.submitted_at).toLocaleString('zh-TW')}</td>
+    </tr>`).join('');
+  }catch(e){
+    tbody.innerHTML = '<tr><td colspan="7">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
+  }
 }
 
 /* ============ BUILD SELECTS ============ */
@@ -2296,12 +2627,7 @@ function addBracesToSingleStatements(code) {
     else if (/^if\b/.test(rest))            { kw = 'if';      kwLen = 2; }
     else if (/^else\s+if\b/.test(rest))     { kw = 'elseif';  kwLen = rest.match(/^else\s+if/)[0].length; }
     else if (/^else\b/.test(rest))          { kw = 'else';    kwLen = 4; }
-    else if (/^while\b/.test(rest))         {
-      // do-while 的尾部 `}while(...)` 不視為新迴圈
-      const m = result.match(/}\s*$/);
-      if (m) { result += code[i]; i++; continue; }
-      kw = 'while'; kwLen = 5;
-    }
+    else if (/^while\b/.test(rest))         { kw = 'while'; kwLen = 5; }
 
     if (!kw)                                       { result += code[i]; i++; continue; }
     // 詞邊界（避免 myfor 之類）
@@ -2339,14 +2665,70 @@ function addBracesToSingleStatements(code) {
   return result;
 }
 
-function toPython(c){
-  if(!c) return '';
+/* 只對「字串常值以外」的部分套用轉換（避免改到 "..." 或 '...' 裡的內容） */
+function pyOutsideStrings(src, fn){
+  return src.split(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/).map((seg, i) => i % 2 ? seg : fn(seg)).join('');
+}
+
+/* 把 kw( 條件 ) 轉成 Python 的「kw 條件:」；括號以平衡方式配對，支援巢狀括號 */
+function pyCondHeader(src, kwPattern, pyKw){
+  const re = new RegExp('(^|[^\\w])' + kwPattern + '\\s*\\(', 'g');
+  let out = '', last = 0, m;
+  while((m = re.exec(src))){
+    const open = m.index + m[0].length - 1;
+    let depth = 0, p = open;
+    for(; p < src.length; p++){
+      if(src[p] === '(') depth++;
+      else if(src[p] === ')'){ depth--; if(depth === 0) break; }
+    }
+    if(p >= src.length) break;
+    out += src.slice(last, m.index) + m[1] + pyKw + ' ' + src.slice(open + 1, p).trim() + ':';
+    last = p + 1; re.lastIndex = last;
+  }
+  return out + src.slice(last);
+}
+
+/* 運算子：&& || ! → and or not；整數除法 / → //；(int)x → int(x)；strlen → len */
+function pyOperators(src){
+  return pyOutsideStrings(src, seg => {
+    let s = seg;
+    s = s.replace(/!=/g, '\u0001');
+    s = s.replace(/\s*&&\s*/g, ' and ').replace(/\s*\|\|\s*/g, ' or ');
+    s = s.replace(/!\s*(?=[\w(])/g, 'not ');
+    s = s.replace(/\u0001/g, '!=');
+    // C 的整數除法在 Python 要寫成 //（/ 在 Python 是浮點除法）
+    s = s.replace(/\/+=?/g, m => m === '/' ? '//' : (m === '/=' ? '//=' : m));
+    s = s.replace(/\(int\)\s*(\w+|\([^)]*\))/g, 'int($1)');
+    s = s.replace(/\((?:double|float)\)\s*(\w+|\([^)]*\))/g, 'float($1)');
+    s = s.replace(/\bstrlen\s*\(/g, 'len(');
+    return s;
+  });
+}
+
+/* for 迴圈上下界：讓 range() 讀起來像人寫的 Python */
+function pyBoundPlus(expr, delta){
+  const e = expr.trim();
+  if(/^-?\d+$/.test(e)) return String(parseInt(e, 10) + delta);
+  if(/^\w+$/.test(e)) return e + (delta > 0 ? ' + ' : ' - ') + Math.abs(delta);
+  return '(' + e + ')' + (delta > 0 ? ' + ' : ' - ') + Math.abs(delta);
+}
+function pyRange(start, stop, step){
+  const a = start.trim(), b = stop.trim();
+  if(step === undefined) return a === '0' ? `range(${b})` : `range(${a}, ${b})`;
+  return `range(${a}, ${b}, ${String(step).trim()})`;
+}
+
+function cToPyBody(c){
   let py = c;
 
-  // 0) 註解 // → #
+  // 0) 註解 // 與 /* */ → #
+  py = py.replace(/\/\*\s*([^\n]*?)\s*\*\//g, '# $1');
   py = py.replace(/\/\/(.*)$/gm, '#$1');
 
-  // 0.5) 暫存 do-while 模式（避免 addBraces 把 `}while(...)` 誤判）
+  // 0.2) 函式原型宣告（如 int g(int);）在 Python 不需要
+  py = py.replace(/^[ \t]*(?:int|void|double|float|char|long|short|bool)\s+\w+\s*\((?:\s*(?:int|void|double|float|char|long|short|bool)\s*\*?\s*\w*\s*,?)*\)\s*;[ \t]*\n?/gm, '');
+
+  // 0.5) 暫存 do-while（Python 沒有 do-while，之後還原成 while True + break）
   const dwStash = {};
   let dwId = 0;
   py = py.replace(/do\s*\{([\s\S]*?)\}\s*while\s*\(([^)]+)\)\s*;?/g, (_, body, cond) => {
@@ -2361,26 +2743,26 @@ function toPython(c){
   // 2) 二維陣列
   py = py.replace(/\b(?:int|char|double|float)\s+(\w+)\s*\[\d+\]\s*\[\d+\]\s*=\s*\{\{([\s\S]*?)\}\}\s*;?/g, (_, name, body) => {
     const rows = body.split(/\}\s*,\s*\{/).map(r => '[' + r.replace(/[{}]/g, '').trim() + ']');
-    return `${name} = [${rows.join(', ')}]`;
+    return `${name} = [${rows.join(', ')}];`;
   });
 
   // 3) 一維陣列
-  py = py.replace(/\b(?:int|char|double|float)\s+(\w+)\s*\[\d*\]\s*=\s*\{([^}]*)\}\s*;?/g, (_, name, body) => `${name} = [${body.trim()}]`);
+  py = py.replace(/\b(?:int|char|double|float)\s+(\w+)\s*\[\d*\]\s*=\s*\{([^}]*)\}\s*;?/g, (_, name, body) => `${name} = [${body.trim()}];`);
 
   // 4) 字串宣告
-  py = py.replace(/\bchar\s+(\w+)\s*\[\d*\]\s*=\s*("([^"]*)")\s*;?/g, '$1 = $2');
+  py = py.replace(/\bchar\s+(\w+)\s*\[\d*\]\s*=\s*("([^"]*)")\s*;?/g, '$1 = $2;');
 
   // 5) 函式定義
-  py = py.replace(/\b(?:int|void|double|float|char|long|short)\s+(\w+)\s*\(([^)]*)\)\s*\{/g, (_, name, params) => {
+  py = py.replace(/\b(?:int|void|double|float|char|long|short|bool)\s+(\w+)\s*\(([^)]*)\)\s*\{/g, (_, name, params) => {
     const args = params.split(',').map(p => {
-      const m = p.trim().match(/(?:int|char|double|float|void|long|short)?\s*\*?\s*&?\s*(\w+)/);
+      const m = p.trim().match(/(?:int|char|double|float|void|long|short|bool)?\s*\*?\s*&?\s*(\w+)/);
       return m ? m[1] : p.trim();
-    }).filter(Boolean).join(', ');
+    }).filter(a => a && a !== 'void').join(', ');
     return `def ${name}(${args}):{`;
   });
 
-  // 6) 變數宣告
-  py = py.replace(/\b(?:int|double|float|long|short|unsigned)\s+([^;{}]+);/g, (m, body) => {
+  // 6) 變數宣告（未給初值者補 0；未給初值的陣列補成全 0 的串列）
+  py = py.replace(/\b(?:int|double|float|long|short|unsigned|bool|char)\s+([^;{}]+);/g, (m, body) => {
     const parts = [];
     let depth = 0, cur = '';
     for (const ch of body) {
@@ -2390,54 +2772,43 @@ function toPython(c){
       cur += ch;
     }
     if (cur.trim()) parts.push(cur.trim());
-    return parts.map(p => p.includes('=') ? p : p + ' = 0').join('; ') + ';';
+    return parts.map(p => {
+      if (p.includes('=')) return p;
+      let a;
+      if ((a = p.match(/^(\w+)\s*\[(\w+)\]\s*\[(\w+)\]$/))) return `${a[1]} = [[0] * ${a[3]} for _ in range(${a[2]})]`;
+      if ((a = p.match(/^(\w+)\s*\[(\w+)\]$/))) return `${a[1]} = [0] * ${a[2]}`;
+      return p + ' = 0';
+    }).join('; ') + ';';
   });
 
-  // 7) for 迴圈：<= 必須先匹配，再 <（用 (?!=) 避免吃到 <=）
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<=\s*([^;]+?)\s*;\s*\1\s*\+\+\s*\)/g, 'for $1 in range($2, ($3)+1):');
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<=\s*([^;]+?)\s*;\s*\1\s*\+=\s*([^)]+)\)/g, 'for $1 in range($2, ($3)+1, $4):');
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<(?!=)\s*([^;]+?)\s*;\s*\1\s*\+\+\s*\)/g, 'for $1 in range($2, $3):');
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<(?!=)\s*([^;]+?)\s*;\s*\1\s*\+=\s*([^)]+)\)/g, 'for $1 in range($2, $3, $4):');
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*>=\s*([^;]+?)\s*;\s*\1--\s*\)/g, 'for $1 in range($2, ($3)-1, -1):');
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*>(?!=)\s*([^;]+?)\s*;\s*\1--\s*\)/g, 'for $1 in range($2, $3, -1):');
-  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*>(?!=)\s*([^;]+?)\s*;\s*\1\s*-=\s*([^)]+)\)/g, 'for $1 in range($2, $3, -($4)):');
+  // 7) for 迴圈 → range()：<= 必須先匹配，再 <（用 (?!=) 避免吃到 <=）
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<=\s*([^;]+?)\s*;\s*\1\s*\+\+\s*\)/g, (_, v, a, b) => `for ${v} in ${pyRange(a, pyBoundPlus(b, 1))}:`);
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<=\s*([^;]+?)\s*;\s*\1\s*\+=\s*([^)]+)\)/g, (_, v, a, b, s) => `for ${v} in ${pyRange(a, pyBoundPlus(b, 1), s)}:`);
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<(?!=)\s*([^;]+?)\s*;\s*\1\s*\+\+\s*\)/g, (_, v, a, b) => `for ${v} in ${pyRange(a, b)}:`);
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*<(?!=)\s*([^;]+?)\s*;\s*\1\s*\+=\s*([^)]+)\)/g, (_, v, a, b, s) => `for ${v} in ${pyRange(a, b, s)}:`);
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*>=\s*([^;]+?)\s*;\s*\1--\s*\)/g, (_, v, a, b) => `for ${v} in ${pyRange(a, pyBoundPlus(b, -1), -1)}:`);
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*>(?!=)\s*([^;]+?)\s*;\s*\1--\s*\)/g, (_, v, a, b) => `for ${v} in ${pyRange(a, b, -1)}:`);
+  py = py.replace(/for\s*\(\s*(\w+)\s*=\s*([^;]+?)\s*;\s*\1\s*>(?!=)\s*([^;]+?)\s*;\s*\1\s*-=\s*([^)]+)\)/g, (_, v, a, b, s) => `for ${v} in ${pyRange(a, b, '-' + pyBoundPlus(s, 0).replace(/ [+-] 0$/, ''))}:`);
 
-  // 8) while / if / else
-  py = py.replace(/while\s*\(([^)]+)\)/g, 'while $1:');
-  py = py.replace(/\}\s*else\s+if\s*\(([^)]+)\)/g, '} elif $1:');
-  py = py.replace(/else\s+if\s*\(([^)]+)\)/g, 'elif $1:');
-  py = py.replace(/if\s*\(([^)]+)\)/g, 'if $1:');
+  // 8) while / if / else（條件括號以平衡方式配對）
+  py = pyCondHeader(py, 'while', 'while');
+  py = pyCondHeader(py, 'else\\s+if', 'elif');
+  py = pyCondHeader(py, 'if', 'if');
   py = py.replace(/\}\s*else\s*\{/g, '} else:{');
   py = py.replace(/\belse\s*\{/g, 'else:{');
 
-  // 9) 邏輯運算子
-  py = py.replace(/!=/g, '<<NEQ>>');
-  py = py.replace(/&&/g, ' and ');
-  py = py.replace(/\|\|/g, ' or ');
-  py = py.replace(/!\s*(\w|\()/g, 'not $1');
-  py = py.replace(/<<NEQ>>/g, '!=');
-
-  // 10) ++ / --
+  // 9) ++ / --（僅支援獨立敘述；出現在運算式中的會留下殘跡，由出題端的檢查擋掉）
   py = py.replace(/(\w+)\+\+/g, '$1 += 1');
   py = py.replace(/\+\+(\w+)/g, '$1 += 1');
   py = py.replace(/(\w+)--/g, '$1 -= 1');
   py = py.replace(/--(\w+)/g, '$1 -= 1');
 
-  // 11) 整數除法 /= → //=
-  py = py.replace(/\/=/g, '//=');
+  // 10) 運算子 / 型別轉換 / strlen
+  py = pyOperators(py);
 
-  // 11.5) 型別轉換 (int)x → int(x), (double)x → float(x)
-  py = py.replace(/\(int\)\s*(\w+|\([^)]*\))/g, 'int($1)');
-  py = py.replace(/\(double\)\s*(\w+|\([^)]*\))/g, 'float($1)');
-  py = py.replace(/\(float\)\s*(\w+|\([^)]*\))/g, 'float($1)');
-
-  // 12) strlen → len
-  py = py.replace(/\bstrlen\s*\(/g, 'len(');
-
-  // 13) printf → print（支援巢狀括號如 f(5)）
-  py = py.replace(/printf\s*\(\s*"([^"]*)"\s*\)\s*;?/g, (_, fmt) => `print("${fmt.replace(/\\n$/,'')}")`);
+  // 11) printf → print。C 的 printf 不會自動換行，所以格式字串結尾沒有 \n 時要加 end=""
+  py = py.replace(/printf\s*\(\s*"([^"]*)"\s*\)\s*;?/g, (_, fmt) => /\\n$/.test(fmt) ? `print("${fmt.replace(/\\n$/, '')}");` : `print("${fmt}", end="");`);
   py = py.replace(/printf\s*\(\s*"([^"]*)"\s*,\s*((?:[^()]|\([^()]*\))+?)\s*\)\s*;?/g, (_, fmt, args) => {
-    // 以頂層逗號分割 args
     const tokens = [];
     let depth = 0, cur = '';
     for (const ch of args) {
@@ -2447,30 +2818,35 @@ function toPython(c){
       cur += ch;
     }
     if (cur.trim()) tokens.push(cur.trim());
+    const newline = /\\n$/.test(fmt);
+    const body = fmt.replace(/\\n$/, '');
+    const SPEC = /%[+\-]?\d*\.?\d*(?:ld|lld|[dfcs])/g;
+    const tail = newline ? '' : ', end=""';
+    // 整個格式就是單一個 %d：直接 print(運算式)，不必包成 f-string
+    if (tokens.length === 1 && body.replace(SPEC, '') === '' && (body.match(SPEC) || []).length === 1) return `print(${tokens[0]}${tail});`;
     let idx = 0;
-    const newFmt = fmt.replace(/\\n$/,'').replace(/%[+\-]?\d*\.?\d*[dfcs]/g, () => '{' + (tokens[idx++] || '') + '}');
-    return `print(f"${newFmt}")`;
+    const newFmt = body.replace(SPEC, () => '{' + (tokens[idx++] || '') + '}');
+    return `print(f"${newFmt}"${tail});`;
   });
 
-  // 14) return / break / continue
-  py = py.replace(/return\s+([^;]+?);/g, 'return $1');
-  py = py.replace(/return\s*;/g, 'return');
-  py = py.replace(/\bbreak\b\s*;/g, 'break');
-  py = py.replace(/\bcontinue\b\s*;/g, 'continue');
+  // 12) return / break / continue
+  py = py.replace(/return\s+([^;]+?);/g, 'return $1;');
+  py = py.replace(/\bbreak\b\s*;/g, 'break;');
+  py = py.replace(/\bcontinue\b\s*;/g, 'continue;');
 
-  // 15) 分號 → 換行
-  py = py.replace(/;+/g, '\n');
-
-  // 16) 保護字串內容（避免 f-string 內的 {} 被 indent 處理切斷）
+  // 13) 保護字串內容（避免字串裡的 ; { } 被後續步驟當成語法）
   const strStash = {};
   let strId = 0;
-  py = py.replace(/((?:\bf)?"[^"]*")/g, (m) => {
+  py = py.replace(/((?:\bf)?"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/g, (m) => {
     const k = `__STR${strId++}__`;
     strStash[k] = m;
     return k;
   });
 
-  // 17) 大括號 → 縮排
+  // 14) 分號 → 換行
+  py = py.replace(/;+/g, '\n');
+
+  // 15) 大括號 → 縮排
   const lines = [];
   let indent = 0;
   for (let raw of py.split('\n')) {
@@ -2491,12 +2867,12 @@ function toPython(c){
   }
   let final = lines.filter(l => l.trim()).join('\n');
 
-  // 17.5) 若某個 `:` 結尾的行下方沒有任何縮排內容（空 body），補一個 pass
+  // 16) 若某個 `:` 結尾的行下方沒有任何縮排內容（空 body），補一個 pass
   const ll = final.split('\n');
   const out2 = [];
   for (let i = 0; i < ll.length; i++) {
     out2.push(ll[i]);
-    if (/:\s*$/.test(ll[i])) {
+    if (/:\s*$/.test(ll[i]) && !/^\s*#/.test(ll[i])) {
       const curIndent = (ll[i].match(/^ */) || [''])[0].length;
       const next = ll[i+1];
       const nextIndent = next ? (next.match(/^ */) || [''])[0].length : -1;
@@ -2507,51 +2883,131 @@ function toPython(c){
   }
   final = out2.join('\n');
 
-  // 18) 還原字串
+  // 17) 還原字串
   for (const k in strStash) final = final.split(k).join(strStash[k]);
 
-  // 19) 還原 do-while
+  // 18) 還原 do-while：while True + 條件不成立時 break
   for (const k in dwStash) {
     const { body, cond } = dwStash[k];
-    const bodyPy = toPython(body);
-    const indented = bodyPy.split('\n').map(l => '    ' + l).join('\n');
-    const dwPy = `while True:\n${indented}\n    if not (${cond}): break`;
-    final = final.split(k).join(dwPy);
+    const bodyPy = cToPyBody(body);
+    const re = new RegExp('^( *)' + k + '\\s*$', 'm');
+    final = final.replace(re, (_, sp) => {
+      const inner = bodyPy.split('\n').map(l => sp + '    ' + l).join('\n');
+      return `${sp}while True:\n${inner}\n${sp}    if not (${pyOperators(cond).trim()}):\n${sp}        break`;
+    });
   }
 
   return final;
 }
 
+/* 只會執行到一次的 print 不需要 end=""（讓程式碼讀起來自然）。
+   條件：沒有任何 print 位於迴圈或 main 以外的函式內，且
+   (a) 整份程式只有一個 print，或 (b) 所有 print 分屬同一條 if/elif/else 鏈的不同分支。 */
+function tidyPyPrints(src){
+  const lines = src.split('\n');
+  const ind = l => l.match(/^ */)[0].length;
+  const P = [];
+  lines.forEach((l, i) => { if (/^\s*print\(/.test(l)) P.push(i); });
+  if (!P.length) return src;
+  const headersOf = i => {
+    const hs = []; let d = ind(lines[i]);
+    for (let k = i - 1; k >= 0 && d > 0; k--) {
+      if (!lines[k].trim()) continue;
+      const dk = ind(lines[k]);
+      if (dk < d) { hs.push(k); d = dk; }
+    }
+    return hs;
+  };
+  const repeated = i => headersOf(i).some(k => /^\s*(for|while)\b/.test(lines[k]) || (/^\s*def\s+\w+/.test(lines[k]) && !/^\s*def\s+main\(/.test(lines[k])));
+  if (P.some(repeated)) return src;
+  let safe = false;
+  if (P.length === 1) safe = true;
+  else {
+    const d = ind(lines[P[0]]);
+    if (d >= 4 && P.every(i => ind(lines[i]) === d)) {
+      const heads = P.map(i => headersOf(i)[0]);
+      const distinct = new Set(heads).size === heads.length;
+      const branches = heads.every(k => k !== undefined && ind(lines[k]) === d - 4 && /^\s*(if|elif|else)\b/.test(lines[k]));
+      if (distinct && branches) {
+        const first = Math.min(...heads), last = Math.max(...heads);
+        let chain = /^\s*if\b/.test(lines[first]);
+        for (let k = first + 1; k <= last && chain; k++) {
+          if (!lines[k].trim()) continue;
+          const dk = ind(lines[k]);
+          if (dk < d - 4) chain = false;
+          else if (dk === d - 4 && !/^\s*(elif|else)\b/.test(lines[k])) chain = false;
+        }
+        safe = chain;
+      }
+    }
+  }
+  if (!safe) return src;
+  return lines.map(l => /^\s*print\(/.test(l) ? l.replace(/, end=""\)\s*$/, ')') : l).join('\n');
+}
+
+function toPython(c){
+  if(!c) return '';
+  let final = tidyPyPrints(cToPyBody(c));
+  // C 的 main() 會自動被執行；Python 必須明確呼叫
+  if(/^def main\(\):/m.test(final)) final += '\nmain()';
+  return final;
+}
+
+/* 轉換結果若仍殘留 C 專屬語法，代表轉換器不支援該寫法，Python 模式不出這一題 */
+function hasCResidue(py){
+  const bare = String(py).replace(/#[^\n]*/g, '').replace(/(?:\bf)?"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
+  return /\b(?:printf|scanf|sizeof|struct|NULL|nullptr|static|switch|case|default|cout|cin|endl|typedef|const)\b|\b(?:int|char|double|float|bool|void|long|short|unsigned)\s+[A-Za-z_*]|\+\+|--|&&|\|\||->|#include|#define|[{};?]|\bfor\s*\(|\bdo\b/.test(bare);
+}
+
+/* 題目實際顯示的程式碼（Python 模式用出題時已轉好的 pyCode） */
+function codeForDisplay(q){
+  if(!q || !q.code) return '';
+  if(q.lang === 'python') return q.pyCode != null ? q.pyCode : toPython(q.code);
+  return q.code;
+}
+
 /* ============ CODE RENDERING（語法高亮，支援 C++/Python） ============ */
+/* 單趟掃描的詞法高亮：每個 token 各自跳脫後再包 <span>，
+   不會像「逐步 replace」那樣把前一步產生的 <span class="..."> 再當成程式碼處理。 */
+function highlightCode(src, lang){
+  const KW_CPP = ['int','char','double','float','void','bool','long','short','unsigned','if','else','for','while','do','switch','case','default','break','continue','return','static','struct','typedef','const','sizeof','printf','scanf','main','include','define','using','namespace','std','cout','cin','endl','class','public','private','new','delete','true','false','NULL','nullptr'];
+  const KW_PY  = ['def','return','if','elif','else','for','while','in','range','print','len','int','float','str','True','False','None','and','or','not','break','continue','pass','class','import','from','as','with','try','except','finally','raise','lambda','global','nonlocal','yield','is'];
+  const KW = new Set(lang === 'python' ? KW_PY : KW_CPP);
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const re = lang === 'python'
+    ? /(#[^\n]*)|((?:\bf)?"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g
+    : /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(\b(?:0[xX][0-9A-Fa-f]+|\d+(?:\.\d+)?)\b)|([A-Za-z_]\w*)/g;
+  let out = '', last = 0, m;
+  while((m = re.exec(src))){
+    out += esc(src.slice(last, m.index));
+    const t = esc(m[0]);
+    if(m[1]) out += `<span class="cm">${t}</span>`;
+    else if(m[2]) out += `<span class="st">${t}</span>`;
+    else if(m[3]) out += `<span class="nm">${t}</span>`;
+    else out += KW.has(m[0]) ? `<span class="kw">${t}</span>` : t;
+    last = m.index + m[0].length;
+  }
+  return out + esc(src.slice(last));
+}
 function renderCode(code, lang){
   if(!code) return '';
   lang = lang || 'cpp';
-  let src = code;
-  if(lang === 'python') src = toPython(code);
-
-  const KW_CPP = ['int','char','double','float','void','bool','if','else','for','while','do','switch','case','default','break','continue','return','static','struct','typedef','const','sizeof','printf','scanf','main','include','using','namespace','std','cout','cin','endl','class','public','private','new','delete','true','false'];
-  const KW_PY  = ['def','return','if','elif','else','for','while','in','range','print','len','True','False','None','and','or','not','break','continue','pass','class','import','from','as','with','try','except','finally','raise','lambda','global','nonlocal','yield','is'];
-  const KW = lang === 'python' ? KW_PY : KW_CPP;
-
-  let h = src.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  // 註解（Python 用 #，C++ 用 //）
-  if(lang === 'python'){
-    h = h.replace(/(#[^\n]*)/g, '<span class="cm">$1</span>');
-  } else {
-    h = h.replace(/(\/\/[^\n]*)/g, '<span class="cm">$1</span>');
-  }
-  // 字串（雙引號，含 f"..."）
-  h = h.replace(/((?:\bf)?"[^"]*")/g, '<span class="st">$1</span>');
-  // 關鍵字
-  h = h.replace(new RegExp('\\b(' + KW.join('|') + ')\\b','g'), '<span class="kw">$1</span>');
-  // 數字
-  h = h.replace(/\b(\d+)\b/g, '<span class="nm">$1</span>');
-
+  const h = highlightCode(code, lang);
   const langLabel = lang === 'python' ? '🐍 Python' : '⚙️ C++';
   return `<div class="code-wrap"><div class="code-header"><span class="code-dots"><span class="r"></span><span class="y"></span><span class="g"></span></span><span class="code-lang">${langLabel}</span></div><pre class="code-block">${h}</pre></div>`;
 }
 
 /* ============ Q RENDER ============ */
+/* 詳解各段小標題與對應樣式（需與 buildDetailedExp 產生的標題一致） */
+const EXP_SECTIONS = [
+  ['【本題考點】', 'exp-sec-blue'],
+  ['【解題步驟】', 'exp-sec-green'],
+  ['【正確答案】', 'exp-sec-green'],
+  ['【其他選項說明】', 'exp-sec-pink'],
+  ['【解題關鍵提示】', 'exp-sec-amber'],
+  ['【常見錯誤陷阱】', 'exp-sec-red'],
+  ['【延伸觀念】', 'exp-sec-purple']
+];
 window._qmap = {};
 function renderQuestion(q, opts){
   opts = opts || {};
@@ -2566,7 +3022,7 @@ function renderQuestion(q, opts){
       <div>${num?`<strong>${num}.</strong> `:''}${chT}</div>
     </div>
     <div class="qtxt">${q.q}</div>
-    ${renderCode(q.code, q.lang || 'cpp')}
+    ${renderCode(codeForDisplay(q), q.lang || 'cpp')}
     <div class="opts">`;
   q.opts.forEach((o,i)=>{
     let cls = 'opt';
@@ -2583,13 +3039,10 @@ function renderQuestion(q, opts){
   if(showAns){
     const detailed = q.detailedExp || q.exp;
     const safe = String(detailed).replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const styled = safe
-      .replace(/^🎯 核心觀念$/m, '<div class="exp-sec exp-sec-blue">🎯 核心觀念</div>')
-      .replace(/^📝 詳細解題步驟$/m, '<div class="exp-sec exp-sec-green">📝 詳細解題步驟</div>')
-      .replace(/^🔑 關鍵技巧$/m, '<div class="exp-sec exp-sec-amber">🔑 關鍵技巧</div>')
-      .replace(/^⚠️ 常見陷阱$/m, '<div class="exp-sec exp-sec-red">⚠️ 常見陷阱</div>')
-      .replace(/^❌ 錯誤選項分析$/m, '<div class="exp-sec exp-sec-pink">❌ 錯誤選項分析</div>')
-      .replace(/^🚀 延伸知識$/m, '<div class="exp-sec exp-sec-purple">🚀 延伸知識</div>');
+    let styled = safe;
+    EXP_SECTIONS.forEach(([title, cls]) => {
+      styled = styled.replace(new RegExp('^' + title + '\\n?', 'm'), `<div class="exp-sec ${cls}">${title}</div>`);
+    });
     html += `<div class="exp-box">${styled.replace(/\n/g,'<br>')}</div>`;
   }
   html += '</div>';
@@ -2790,7 +3243,30 @@ function submitExam(){
   if(G.exams.length>20) G.exams = G.exams.slice(0,20);
   save();
   G.examState.result = rec;
+  syncExamResultToServer(rec, s);
   renderExamResult(rec);
+}
+
+/* 已登入時，把成績同步到後端（供管理員查詢）；失敗不影響前台顯示結果 */
+async function syncExamResultToServer(rec, examState){
+  if(!G.auth) return;
+  try{
+    // 單一章節的考試才記錄章節編號；混合章節一律記為 null
+    const chKeys = Object.keys(rec.chStat || {});
+    const singleChapter = chKeys.length === 1 ? chKeys[0] : null;
+    await apiFetch('/api/exam/submit', {
+      method:'POST',
+      body: JSON.stringify({
+        lang: rec.lang,
+        chapter: singleChapter,
+        totalQuestions: rec.n,
+        correctCount: rec.ok,
+        durationSec: examState && examState.startTs ? Math.round((Date.now()-examState.startTs)/1000) : null,
+      }),
+    });
+  }catch(e){
+    console.warn('成績同步失敗（不影響本機成績紀錄）：', e.message);
+  }
 }
 function renderExamResult(rec){
   document.getElementById('exam-run').classList.add('hidden');
@@ -2864,12 +3340,13 @@ function downloadWordReport(){
   function fmtDetailed(text){
     if(!text) return '';
     const sectStyles = {
-      '🎯 核心觀念': 'background:#eff6ff;color:#1e40af;border-left:4px solid #3b82f6',
-      '📝 詳細解題步驟': 'background:#ecfdf5;color:#065f46;border-left:4px solid #10b981',
-      '🔑 關鍵技巧': 'background:#fffbeb;color:#92400e;border-left:4px solid #f59e0b',
-      '⚠️ 常見陷阱': 'background:#fef2f2;color:#991b1b;border-left:4px solid #ef4444',
-      '❌ 錯誤選項分析': 'background:#fdf2f8;color:#9d174d;border-left:4px solid #ec4899',
-      '🚀 延伸知識': 'background:#f5f3ff;color:#5b21b6;border-left:4px solid #8b5cf6'
+      '【本題考點】': 'background:#eff6ff;color:#1e40af;border-left:4px solid #3b82f6',
+      '【解題步驟】': 'background:#ecfdf5;color:#065f46;border-left:4px solid #10b981',
+      '【正確答案】': 'background:#ecfdf5;color:#065f46;border-left:4px solid #10b981',
+      '【其他選項說明】': 'background:#fdf2f8;color:#9d174d;border-left:4px solid #ec4899',
+      '【解題關鍵提示】': 'background:#fffbeb;color:#92400e;border-left:4px solid #f59e0b',
+      '【常見錯誤陷阱】': 'background:#fef2f2;color:#991b1b;border-left:4px solid #ef4444',
+      '【延伸觀念】': 'background:#f5f3ff;color:#5b21b6;border-left:4px solid #8b5cf6'
     };
     let safe = String(text).replace(/</g,'&lt;').replace(/>/g,'&gt;');
     Object.entries(sectStyles).forEach(([k,v])=>{
@@ -2894,7 +3371,7 @@ function downloadWordReport(){
       <div style="font-size:13px;color:#6b7280;margin-bottom:8px">第 ${i+1} 題　第 ${q.ch} 章　${right?'<span style="color:#10b981;font-weight:bold">✓ 答對</span>':'<span style="color:#ef4444;font-weight:bold">✗ 答錯</span>'}<br>學生作答：${rec.ans[i]<0?'未作答':String.fromCharCode(65+rec.ans[i])+': '+escapeHtml(q.opts[rec.ans[i]])}　正確答案：${String.fromCharCode(65+q.a)}: ${escapeHtml(q.opts[q.a])}</div>
       <div style="font-size:16px;font-weight:bold;margin-bottom:10px;color:#1f2937">${q.q.replace(/<[^>]+>/g,'')}</div>
       ${q.code?(()=>{
-        const src = (q.lang==='python') ? toPython(q.code) : q.code;
+        const src = codeForDisplay(q);
         const langTag = q.lang==='python' ? '🐍 Python' : '⚙️ C++';
         return `<div style="margin:10px 0;border-radius:8px;overflow:hidden;border:1px solid #30363d"><div style="background:#161b22;color:#c9d1d9;padding:6px 12px;font-size:11px;font-family:Consolas,monospace;text-align:right">${langTag}</div><pre style="background:#0d1117;color:#c9d1d9;padding:14px;margin:0;font-family:'Consolas','Courier New',monospace;font-size:13px;white-space:pre;overflow-x:auto;line-height:1.6;tab-size:4">${src.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre></div>`;
       })():''}
@@ -2918,7 +3395,7 @@ function downloadWordReport(){
     <h2 style="color:#1f2937;border-bottom:2px solid #e5e7eb;padding-bottom:6px;font-size:18px">📊 章節表現</h2>
     ${chStatHtml}
     <h2 style="color:#1f2937;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin-top:30px;font-size:18px">📝 全部題目超詳細解析</h2>
-    <div style="font-size:12px;color:#6b7280;margin-bottom:16px">每題包含：🎯 核心觀念　📝 解題步驟　🔑 關鍵技巧　⚠️ 常見陷阱　❌ 錯誤選項分析　🚀 延伸知識</div>
+    <div style="font-size:12px;color:#6b7280;margin-bottom:16px">每題包含：本題考點　解題步驟　正確答案　其他選項說明　解題關鍵提示　常見錯誤陷阱　延伸觀念</div>
     ${qHtml}
     <div style="text-align:center;color:#9ca3af;font-size:11px;margin-top:30px;border-top:1px solid #e5e7eb;padding-top:14px;line-height:1.7">
       <div style="margin-bottom:4px">Python與C++ 程式能力自我檢測　|　完整離線詳解</div>
