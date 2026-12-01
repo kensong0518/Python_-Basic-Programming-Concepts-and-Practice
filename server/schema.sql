@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   name            VARCHAR(255) NOT NULL,
   school          VARCHAR(255) NULL,          -- 就讀學校，登入後由使用者自行填寫，供管理員審核時篩選
   class_name      VARCHAR(64)  NULL,          -- 班級，與學校一起作為審核與分組的依據
+  groq_key_enc    VARCHAR(512) NULL,          -- 學生自己的 Groq 金鑰，AES-256-GCM 加密後儲存
   picture         VARCHAR(512) NULL,
   role            VARCHAR(16)  NOT NULL DEFAULT 'student',
   approval_status VARCHAR(16)  NOT NULL DEFAULT 'pending',

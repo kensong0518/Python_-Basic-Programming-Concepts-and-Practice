@@ -42,6 +42,7 @@ export function getPool() {
 export async function runMigrations() {
   await addColumn('school', 'VARCHAR(255) NULL', 'name');
   await addColumn('class_name', 'VARCHAR(64) NULL', 'school');
+  await addColumn('groq_key_enc', 'VARCHAR(512) NULL', 'class_name');
   await createExamSessions();
 }
 
