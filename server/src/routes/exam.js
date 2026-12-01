@@ -1,11 +1,11 @@
 import express from 'express';
 import { getPool } from '../db.js';
-import { requireLogin } from '../auth.js';
+import { requireApproved } from '../auth.js';
 
 const router = express.Router();
 
 // 交卷：寫入一筆測驗結果
-router.post('/submit', requireLogin, async (req, res) => {
+router.post('/submit', requireApproved, async (req, res) => {
   try {
     const { lang, chapter, totalQuestions, correctCount, durationSec, detail } = req.body;
 
@@ -41,7 +41,7 @@ router.post('/submit', requireLogin, async (req, res) => {
 });
 
 // 查詢自己的歷史成績
-router.get('/mine', requireLogin, async (req, res) => {
+router.get('/mine', requireApproved, async (req, res) => {
   const pool = getPool();
   const [rows] = await pool.query(
     `SELECT id, lang, chapter, total_questions, correct_count, score, duration_sec, submitted_at

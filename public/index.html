@@ -312,6 +312,21 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       </div>
     </div>
   </div>
+  <div class="lbox hidden" id="cover-pending-box">
+    <div class="licon" id="pending-icon">📋</div>
+    <div class="ltitle" id="pending-title">帳號審核中</div>
+    <div class="lsub" id="pending-sub">管理員核准後才能使用模擬考、成績追蹤與 APCS 教材</div>
+    <div class="lcard">
+      <span class="llbl">你送出的資料</span>
+      <div id="pending-info" style="color:#e8f4f0;font-size:14px;line-height:2;margin-bottom:18px"></div>
+      <button class="lgo" onclick="refreshApproval()">🔄 我已被核准，重新整理</button>
+      <div class="cover-note">
+        <a href="javascript:void(0)" onclick="openProfileForm('edit')" style="color:#90c8b4">修改資料</a>
+        ・
+        <a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">登出</a>
+      </div>
+    </div>
+  </div>
   <div class="lbox hidden" id="cover-profile-box">
     <div class="licon">📝</div>
     <div class="ltitle" id="profile-title">審核申請表</div>
@@ -325,7 +340,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       <input class="linp" id="profile-school" type="text" maxlength="100" placeholder="請填學校全名，例如：新北市立○○高中" autocomplete="organization">
       <button class="lgo" id="profile-submit" onclick="submitProfile()">送出審核申請</button>
       <div class="cover-note">
-        <a href="javascript:void(0)" id="profile-cancel" class="hidden" onclick="showApp()" style="color:#90c8b4">取消，回到上一頁</a>
+        <a href="javascript:void(0)" id="profile-cancel" class="hidden" onclick="enterAfterAuth()" style="color:#90c8b4">取消</a>
         <a href="javascript:void(0)" id="profile-logout" onclick="doLogout()" style="color:#90c8b4">改用其他帳號登入</a>
       </div>
     </div>
@@ -2593,8 +2608,32 @@ async function doLogout(){
 
 /* 登入後：學生必須先填好姓名與學校才進主畫面（管理員不需要） */
 function needsProfile(){ return !!G.auth && G.auth.role !== 'admin' && !G.auth.school; }
+function isApproved(){ return !!G.auth && (G.auth.role === 'admin' || G.auth.approval_status === 'approved'); }
+
+/* 登入後的三種去向：資料沒填完 → 申請表；填了但還沒核准 → 審核中畫面；核准了 → 主畫面 */
 function enterAfterAuth(){
-  if(needsProfile()) openProfileForm('first'); else showApp();
+  if(needsProfile()) openProfileForm('first');
+  else if(!isApproved()) showPending();
+  else showApp();
+}
+
+function showPending(){
+  const rejected = G.auth.approval_status === 'rejected';
+  showCover();
+  document.getElementById('cover-login-box').classList.add('hidden');
+  document.getElementById('cover-pending-box').classList.remove('hidden');
+  document.getElementById('pending-icon').textContent = rejected ? '❌' : '📋';
+  document.getElementById('pending-title').textContent = rejected ? '申請未通過' : '帳號審核中';
+  document.getElementById('pending-sub').textContent = rejected
+    ? '請確認姓名與學校是否填寫正確，修改後會自動重新送審。'
+    : '管理員核准後才能使用模擬考、成績追蹤與 APCS 教材。';
+  document.getElementById('pending-info').innerHTML =
+    `姓名：${escapeHtml(G.auth.name || '')}<br>學校：${escapeHtml(G.auth.school || '未填寫')}<br>Gmail：${escapeHtml(G.auth.email || '')}`;
+}
+
+async function refreshApproval(){
+  await checkSession();
+  if(!isApproved() && G.auth) toast(G.auth.approval_status === 'rejected' ? '申請尚未通過' : '還在審核中，請稍候');
 }
 
 /* mode：'first'＝第一次申請（還沒填過資料）；'edit'＝已經進得來，回頭修改或重新申請 */
@@ -2627,7 +2666,7 @@ async function submitProfile(){
     const user = await apiFetch('/api/auth/profile', { method:'POST', body: JSON.stringify({ name, school }) });
     G.auth = user; G.user = user.name;
     renderUserWrap(); applyAuthVisibility();
-    showApp();
+    enterAfterAuth();
     if(user.approval_status === 'pending' && before !== 'pending') toast('已重新送出申請，等待管理員審核');
     else if(user.approval_status === 'pending') toast('資料已更新，等待管理員審核');
     else toast('資料已更新');
@@ -2655,6 +2694,7 @@ function showCover(){
   if(app) app.classList.add('hidden');
   document.getElementById('cover-login-box').classList.remove('hidden');
   document.getElementById('cover-profile-box').classList.add('hidden');
+  document.getElementById('cover-pending-box').classList.add('hidden');
   if(cover){
     cover.classList.remove('hidden');
     cover.classList.remove('cover-screen-enter'); void cover.offsetWidth; cover.classList.add('cover-screen-enter');
@@ -2966,22 +3006,9 @@ async function loadApcsContent(){
     box.innerHTML = '<div style="padding:2rem">請先使用畫面右上角的 Google 帳號登入。</div>';
     return;
   }
-  if(G.auth.role !== 'admin' && G.auth.approval_status !== 'approved'){
-    const rejected = G.auth.approval_status === 'rejected';
-    box.innerHTML = `<div style="padding:2rem;line-height:1.9">
-      <div style="font-size:15px;font-weight:700;margin-bottom:6px">${rejected ? '❌ 這次的申請未通過' : '📋 帳號審核中'}</div>
-      <div style="color:var(--dim);font-size:13px">
-        ${rejected
-          ? '你可以確認姓名與學校是否填寫正確，修改後重新送出申請。'
-          : '管理員核准後即可在此瀏覽 APCS 教材（僅供線上閱讀，不提供下載）。'}
-      </div>
-      <div style="margin-top:8px;font-size:13px;color:var(--dim)">
-        目前送出的資料：${escapeHtml(G.auth.name || '')}　${escapeHtml(G.auth.school || '未填寫學校')}　${escapeHtml(G.auth.email || '')}
-      </div>
-      <button class="btn ${rejected ? 'btn-green' : 'btn-outline'}" style="margin-top:14px" onclick="openProfileForm('edit')">
-        ${rejected ? '✏️ 修改資料並重新申請' : '✏️ 修改我的姓名／學校'}
-      </button>
-    </div>`;
+  if(!isApproved()){
+    // 正常情況下未核准根本進不到主畫面，這裡是核准被撤銷後還停在頁面上的保險
+    showPending();
     return;
   }
   box.innerHTML = `
@@ -3844,7 +3871,7 @@ function submitExam(){
 
 /* 已登入時，把成績同步到後端（供管理員查詢）；失敗不影響前台顯示結果 */
 async function syncExamResultToServer(rec, examState){
-  if(!G.auth) return;
+  if(!isApproved()) return;   // 未核准的帳號不寫入後台成績
   try{
     // 單一章節的考試才記錄章節編號；混合章節一律記為 null
     const chKeys = Object.keys(rec.chStat || {});
