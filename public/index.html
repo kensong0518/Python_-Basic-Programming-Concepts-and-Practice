@@ -314,8 +314,8 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
   </div>
   <div class="lbox hidden" id="cover-profile-box">
     <div class="licon">📝</div>
-    <div class="ltitle">審核申請表</div>
-    <div class="lsub">請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號</div>
+    <div class="ltitle" id="profile-title">審核申請表</div>
+    <div class="lsub" id="profile-sub">請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號</div>
     <div class="lcard">
       <label class="llbl" for="profile-email">Gmail（登入帳號，自動帶入）</label>
       <input class="linp" id="profile-email" type="email" readonly style="opacity:.7;cursor:not-allowed">
@@ -324,7 +324,10 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       <label class="llbl" for="profile-school">就讀學校</label>
       <input class="linp" id="profile-school" type="text" maxlength="100" placeholder="請填學校全名，例如：新北市立○○高中" autocomplete="organization">
       <button class="lgo" id="profile-submit" onclick="submitProfile()">送出審核申請</button>
-      <div class="cover-note"><a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">改用其他帳號登入</a></div>
+      <div class="cover-note">
+        <a href="javascript:void(0)" id="profile-cancel" class="hidden" onclick="showApp()" style="color:#90c8b4">取消，回到上一頁</a>
+        <a href="javascript:void(0)" id="profile-logout" onclick="doLogout()" style="color:#90c8b4">改用其他帳號登入</a>
+      </div>
     </div>
   </div>
 </div>
@@ -2591,17 +2594,26 @@ async function doLogout(){
 /* 登入後：學生必須先填好姓名與學校才進主畫面（管理員不需要） */
 function needsProfile(){ return !!G.auth && G.auth.role !== 'admin' && !G.auth.school; }
 function enterAfterAuth(){
-  if(needsProfile()){
-    showCover();
-    document.getElementById('cover-login-box').classList.add('hidden');
-    document.getElementById('cover-profile-box').classList.remove('hidden');
-    document.getElementById('profile-email').value = G.auth.email || '';
-    document.getElementById('profile-name').value = G.auth.name || '';
-    document.getElementById('profile-school').value = '';
-    document.getElementById('profile-school').focus();
-  } else {
-    showApp();
-  }
+  if(needsProfile()) openProfileForm('first'); else showApp();
+}
+
+/* mode：'first'＝第一次申請（還沒填過資料）；'edit'＝已經進得來，回頭修改或重新申請 */
+function openProfileForm(mode){
+  const rejected = G.auth && G.auth.approval_status === 'rejected';
+  showCover();
+  document.getElementById('cover-login-box').classList.add('hidden');
+  document.getElementById('cover-profile-box').classList.remove('hidden');
+  document.getElementById('profile-title').textContent = rejected ? '重新送出申請' : (mode === 'edit' ? '修改申請資料' : '審核申請表');
+  document.getElementById('profile-sub').textContent = rejected
+    ? '上次的申請未通過。請確認姓名與學校正確後重新送出，會再排進審核名單。'
+    : '請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號';
+  document.getElementById('profile-submit').textContent = mode === 'edit' ? '送出' : '送出審核申請';
+  document.getElementById('profile-email').value = G.auth.email || '';
+  document.getElementById('profile-name').value = G.auth.name || '';
+  document.getElementById('profile-school').value = G.auth.school || '';
+  document.getElementById('profile-cancel').classList.toggle('hidden', mode !== 'edit');
+  document.getElementById('profile-logout').classList.toggle('hidden', mode === 'edit');
+  document.getElementById('profile-school').focus();
 }
 async function submitProfile(){
   const name = document.getElementById('profile-name').value.trim();
@@ -2611,11 +2623,15 @@ async function submitProfile(){
   const btn = document.getElementById('profile-submit');
   btn.disabled = true;
   try{
+    const before = G.auth.approval_status;
     const user = await apiFetch('/api/auth/profile', { method:'POST', body: JSON.stringify({ name, school }) });
     G.auth = user; G.user = user.name;
     renderUserWrap(); applyAuthVisibility();
     showApp();
-    toast('申請已送出，等待管理員審核');
+    if(user.approval_status === 'pending' && before !== 'pending') toast('已重新送出申請，等待管理員審核');
+    else if(user.approval_status === 'pending') toast('資料已更新，等待管理員審核');
+    else toast('資料已更新');
+    if(document.getElementById('page-apcs').classList.contains('on')) loadApcsContent();
   }catch(e){
     toast(e.message || '送出失敗，請重試');
   }finally{
@@ -2951,8 +2967,21 @@ async function loadApcsContent(){
     return;
   }
   if(G.auth.role !== 'admin' && G.auth.approval_status !== 'approved'){
-    const statusText = G.auth.approval_status === 'rejected' ? '申請已被拒絕' : '帳號審核中，請等待管理員核准';
-    box.innerHTML = `<div style="padding:2rem">📋 ${statusText}。核准後即可在此瀏覽 APCS 教材（僅供線上閱讀，不提供下載）。</div>`;
+    const rejected = G.auth.approval_status === 'rejected';
+    box.innerHTML = `<div style="padding:2rem;line-height:1.9">
+      <div style="font-size:15px;font-weight:700;margin-bottom:6px">${rejected ? '❌ 這次的申請未通過' : '📋 帳號審核中'}</div>
+      <div style="color:var(--dim);font-size:13px">
+        ${rejected
+          ? '你可以確認姓名與學校是否填寫正確，修改後重新送出申請。'
+          : '管理員核准後即可在此瀏覽 APCS 教材（僅供線上閱讀，不提供下載）。'}
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:var(--dim)">
+        目前送出的資料：${escapeHtml(G.auth.name || '')}　${escapeHtml(G.auth.school || '未填寫學校')}　${escapeHtml(G.auth.email || '')}
+      </div>
+      <button class="btn ${rejected ? 'btn-green' : 'btn-outline'}" style="margin-top:14px" onclick="openProfileForm('edit')">
+        ${rejected ? '✏️ 修改資料並重新申請' : '✏️ 修改我的姓名／學校'}
+      </button>
+    </div>`;
     return;
   }
   box.innerHTML = `

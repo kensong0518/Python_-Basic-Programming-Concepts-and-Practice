@@ -42,7 +42,7 @@ router.post('/profile', requireLogin, async (req, res) => {
     if (!name) return res.status(400).json({ error: '請填寫姓名' });
     if (!school) return res.status(400).json({ error: '請填寫學校' });
 
-    const user = await updateUserProfile(req.user.id, { name, school });
+    const user = await updateUserProfile(req.user, { name, school });
     res.json({
       id: user.id,
       email: user.email,

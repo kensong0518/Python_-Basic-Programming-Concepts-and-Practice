@@ -55,11 +55,26 @@ export async function findOrCreateUser({ sub, email, name, picture }) {
   return newRows[0];
 }
 
-/** 使用者首次登入（或資料不完整）時，填寫／更新姓名與學校 */
-export async function updateUserProfile(userId, { name, school }) {
+/**
+ * 填寫或修改姓名與學校。
+ * 被拒絕（含管理員撤銷核准）的學生改完資料就重新排進待審；
+ * 已核准的學生若改了學校也要重審，避免核准後改填別校；只改姓名則維持核准。
+ */
+export async function updateUserProfile(user, { name, school }) {
   const pool = getPool();
-  await pool.query('UPDATE users SET name = ?, school = ? WHERE id = ?', [name, school, userId]);
-  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
+  const schoolChanged = (user.school || '') !== school;
+  const backToPending = user.role !== 'admin' && (
+    user.approval_status === 'rejected' || (user.approval_status === 'approved' && schoolChanged)
+  );
+  if (backToPending) {
+    await pool.query(
+      `UPDATE users SET name = ?, school = ?, approval_status = 'pending',
+                        approved_at = NULL, approved_by = NULL
+       WHERE id = ?`, [name, school, user.id]);
+  } else {
+    await pool.query('UPDATE users SET name = ?, school = ? WHERE id = ?', [name, school, user.id]);
+  }
+  const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [user.id]);
   return rows[0];
 }
 
