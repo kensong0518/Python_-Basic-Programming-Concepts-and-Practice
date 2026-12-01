@@ -31,7 +31,7 @@ export async function findOrCreateUser({ sub, email, name, picture }) {
   const [rows] = await pool.query('SELECT * FROM users WHERE google_sub = ?', [sub]);
   if (rows.length > 0) {
     // 只同步頭像；姓名以使用者自己填寫的為準（填過學校代表已確認過姓名），不再被 Google 顯示名稱蓋掉
-    if (rows[0].school) {
+    if (rows[0].school && rows[0].class_name) {
       await pool.query('UPDATE users SET picture = ? WHERE id = ?', [picture, rows[0].id]);
       return { ...rows[0], picture };
     }
@@ -60,19 +60,21 @@ export async function findOrCreateUser({ sub, email, name, picture }) {
  * 被拒絕（含管理員撤銷核准）的學生改完資料就重新排進待審；
  * 已核准的學生若改了學校也要重審，避免核准後改填別校；只改姓名則維持核准。
  */
-export async function updateUserProfile(user, { name, school }) {
+export async function updateUserProfile(user, { name, school, className }) {
   const pool = getPool();
-  const schoolChanged = (user.school || '') !== school;
+  // 學校或班級改了就要重審：管理員是按班級核准的，改了班級等於換了一個審核對象
+  const placeChanged = (user.school || '') !== school || (user.class_name || '') !== className;
   const backToPending = user.role !== 'admin' && (
-    user.approval_status === 'rejected' || (user.approval_status === 'approved' && schoolChanged)
+    user.approval_status === 'rejected' || (user.approval_status === 'approved' && placeChanged)
   );
   if (backToPending) {
     await pool.query(
-      `UPDATE users SET name = ?, school = ?, approval_status = 'pending',
+      `UPDATE users SET name = ?, school = ?, class_name = ?, approval_status = 'pending',
                         approved_at = NULL, approved_by = NULL
-       WHERE id = ?`, [name, school, user.id]);
+       WHERE id = ?`, [name, school, className, user.id]);
   } else {
-    await pool.query('UPDATE users SET name = ?, school = ? WHERE id = ?', [name, school, user.id]);
+    await pool.query('UPDATE users SET name = ?, school = ?, class_name = ? WHERE id = ?',
+      [name, school, className, user.id]);
   }
   const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [user.id]);
   return rows[0];

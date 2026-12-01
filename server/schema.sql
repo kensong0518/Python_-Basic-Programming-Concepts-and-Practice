@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
   email           VARCHAR(255) NOT NULL,
   name            VARCHAR(255) NOT NULL,
   school          VARCHAR(255) NULL,          -- 就讀學校，登入後由使用者自行填寫，供管理員審核時篩選
+  class_name      VARCHAR(64)  NULL,          -- 班級，與學校一起作為審核與分組的依據
   picture         VARCHAR(512) NULL,
   role            VARCHAR(16)  NOT NULL DEFAULT 'student',
   approval_status VARCHAR(16)  NOT NULL DEFAULT 'pending',

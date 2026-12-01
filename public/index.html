@@ -326,7 +326,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
   <div class="lbox hidden" id="cover-profile-box">
     <div class="licon">📝</div>
     <div class="ltitle" id="profile-title">審核申請表</div>
-    <div class="lsub" id="profile-sub">請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號</div>
+    <div class="lsub" id="profile-sub">請填寫以下資料送出申請，管理員會依姓名、學校、班級與 Gmail 審核帳號</div>
     <div class="lcard">
       <label class="llbl" for="profile-email">Gmail（登入帳號，自動帶入）</label>
       <input class="linp" id="profile-email" type="email" readonly style="opacity:.7;cursor:not-allowed">
@@ -334,6 +334,8 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       <input class="linp" id="profile-name" type="text" maxlength="50" placeholder="例如：王小明" autocomplete="name">
       <label class="llbl" for="profile-school">就讀學校</label>
       <input class="linp" id="profile-school" type="text" maxlength="100" placeholder="請填學校全名，例如：新北市立○○高中" autocomplete="organization">
+      <label class="llbl" for="profile-class">班級</label>
+      <input class="linp" id="profile-class" type="text" maxlength="50" placeholder="例如：一年三班 / 資訊二甲" autocomplete="off">
       <button class="lgo" id="profile-submit" onclick="submitProfile()">送出審核申請</button>
       <div class="cover-note">
         <a href="javascript:void(0)" id="profile-cancel" class="hidden" onclick="enterAfterAuth()" style="color:#90c8b4">取消</a>
@@ -584,14 +586,15 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
               <option value="approved">已核准</option><option value="rejected">已拒絕</option><option value="reviewed">全部已審核</option>
             </select>
             <select id="admin-school-select" style="width:auto;min-width:180px;flex:1" onchange="loadAdminStudents()"><option value="">全部學校</option></select>
-            <input type="text" id="admin-name-input" style="width:auto;flex:1;min-width:180px" placeholder="姓名或 Gmail 關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
+            <input type="text" id="admin-class-input" style="width:auto;flex:1;min-width:140px" placeholder="班級關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
+            <input type="text" id="admin-name-input" style="width:auto;flex:1;min-width:160px" placeholder="姓名或 Gmail 關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
             <button class="btn btn-green btn-sm" onclick="loadAdminStudents()">查詢</button>
             <button class="btn btn-outline btn-sm" onclick="adminClearFilters()">清除</button>
             <span id="admin-students-count" style="font-size:12px;color:var(--muted)"></span>
           </div>
           <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
-            <th>姓名</th><th>學校</th><th>Gmail</th><th>狀態</th><th>審核時間</th><th>操作</th>
-          </tr></thead><tbody id="admin-list-body"><tr><td colspan="6">載入中…</td></tr></tbody></table></div>
+            <th>姓名</th><th>學校</th><th>班級</th><th>Gmail</th><th>狀態</th><th>審核時間</th><th>操作</th>
+          </tr></thead><tbody id="admin-list-body"><tr><td colspan="7">載入中…</td></tr></tbody></table></div>
         </div>
       </div>
 
@@ -602,8 +605,8 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
             <a class="btn btn-green btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
           </div>
           <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
-            <th>姓名</th><th>學校</th><th>Gmail</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th>
-          </tr></thead><tbody id="admin-scores-body"><tr><td colspan="8">載入中…</td></tr></tbody></table></div>
+            <th>姓名</th><th>學校</th><th>班級</th><th>Gmail</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th>
+          </tr></thead><tbody id="admin-scores-body"><tr><td colspan="9">載入中…</td></tr></tbody></table></div>
         </div>
       </div>
     </div>
@@ -2610,7 +2613,7 @@ async function doLogout(){
 }
 
 /* 登入後：學生必須先填好姓名與學校才進主畫面（管理員不需要） */
-function needsProfile(){ return !!G.auth && G.auth.role !== 'admin' && !G.auth.school; }
+function needsProfile(){ return !!G.auth && G.auth.role !== 'admin' && (!G.auth.school || !G.auth.class_name); }
 function isApproved(){ return !!G.auth && (G.auth.role === 'admin' || G.auth.approval_status === 'approved'); }
 
 /* 登入後的三種去向：資料沒填完 → 申請表；填了但還沒核准 → 審核中畫面；核准了 → 主畫面 */
@@ -2628,10 +2631,10 @@ function showPending(){
   document.getElementById('pending-icon').textContent = rejected ? '❌' : '📋';
   document.getElementById('pending-title').textContent = rejected ? '申請未通過' : '帳號審核中';
   document.getElementById('pending-sub').textContent = rejected
-    ? '可以再申請一次。確認姓名與學校後按下方按鈕重新送出，會重新排進審核名單。'
+    ? '可以再申請一次。確認姓名、學校與班級後按下方按鈕重新送出，會重新排進審核名單。'
     : '管理員核准後才能使用模擬考、成績追蹤與 APCS 教材。';
   document.getElementById('pending-info').innerHTML =
-    `姓名：${escapeHtml(G.auth.name || '')}<br>學校：${escapeHtml(G.auth.school || '未填寫')}<br>Gmail：${escapeHtml(G.auth.email || '')}`;
+    `姓名：${escapeHtml(G.auth.name || '')}<br>學校：${escapeHtml(G.auth.school || '未填寫')}<br>班級：${escapeHtml(G.auth.class_name || '未填寫')}<br>Gmail：${escapeHtml(G.auth.email || '')}`;
 
   // 被拒絕的人，主要按鈕就是「再申請一次」；還在等的人，主要按鈕是重新整理狀態
   const primary = document.getElementById('pending-primary');
@@ -2663,12 +2666,13 @@ function openProfileForm(mode){
   document.getElementById('profile-title').textContent = rejected ? '重新送出申請' : (mode === 'edit' ? '修改申請資料' : '審核申請表');
   document.getElementById('profile-sub').textContent = rejected
     ? '上次的申請未通過。請確認姓名與學校正確後重新送出，會再排進審核名單。'
-    : '請填寫以下資料送出申請，管理員會依姓名、學校與 Gmail 審核帳號';
+    : '請填寫以下資料送出申請，管理員會依姓名、學校、班級與 Gmail 審核帳號';
   document.getElementById('profile-submit').textContent =
     rejected ? '重新送出申請' : (mode === 'edit' ? '送出' : '送出審核申請');
   document.getElementById('profile-email').value = G.auth.email || '';
   document.getElementById('profile-name').value = G.auth.name || '';
   document.getElementById('profile-school').value = G.auth.school || '';
+  document.getElementById('profile-class').value = G.auth.class_name || '';
   document.getElementById('profile-cancel').classList.toggle('hidden', mode !== 'edit');
   document.getElementById('profile-logout').classList.toggle('hidden', mode === 'edit');
   document.getElementById('profile-school').focus();
@@ -2676,13 +2680,15 @@ function openProfileForm(mode){
 async function submitProfile(){
   const name = document.getElementById('profile-name').value.trim();
   const school = document.getElementById('profile-school').value.trim();
+  const className = document.getElementById('profile-class').value.trim();
   if(!name){ toast('請填寫姓名'); return; }
   if(!school){ toast('請填寫學校'); return; }
+  if(!className){ toast('請填寫班級'); return; }
   const btn = document.getElementById('profile-submit');
   btn.disabled = true;
   try{
     const before = G.auth.approval_status;
-    const user = await apiFetch('/api/auth/profile', { method:'POST', body: JSON.stringify({ name, school }) });
+    const user = await apiFetch('/api/auth/profile', { method:'POST', body: JSON.stringify({ name, school, className }) });
     G.auth = user; G.user = user.name;
     renderUserWrap(); applyAuthVisibility();
     enterAfterAuth();
@@ -2732,7 +2738,7 @@ function renderUserWrap(){
         : '<span class="chip status-pending">審核中</span>');
     wrap.innerHTML = `
       ${G.auth.picture ? `<img class="user-avatar" src="${G.auth.picture}" alt="">` : ''}
-      <span style="font-size:13px;font-weight:700;line-height:1.3">${escapeHtml(G.auth.name)}${G.auth.school ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${escapeHtml(G.auth.school)}</span>` : ''}</span>
+      <span style="font-size:13px;font-weight:700;line-height:1.3">${escapeHtml(G.auth.name)}${G.auth.school ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${escapeHtml(G.auth.school)}${G.auth.class_name ? ' ' + escapeHtml(G.auth.class_name) : ''}</span>` : ''}</span>
       ${roleBadge}
       <button class="btn btn-outline btn-sm" onclick="doLogout()">登出</button>`;
   } else {
@@ -3062,12 +3068,20 @@ async function loadAdminPending(){
     const list = await apiFetch('/api/admin/students?status=pending');
     adminSetPendingCount(list.length);
     if(!list.length){ box.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--dim)">目前沒有待審核的申請 🎉</div>'; return; }
+    // 依「學校＋班級」分組，老師通常是整班一起核准
     const groups = new Map();
-    list.forEach(s => { const k = s.school || ''; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
-    box.innerHTML = [...groups.entries()].map(([school, rows]) => `
+    list.forEach(s => {
+      const k = (s.school || '') + '\u0000' + (s.class_name || '');
+      if(!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(s);
+    });
+    box.innerHTML = [...groups.entries()].map(([key, rows]) => {
+      const [school, klass] = key.split('\u0000');
+      const title = school ? escapeHtml(school) + (klass ? '　' + escapeHtml(klass) : '　(未填班級)') : '尚未填寫學校';
+      return `
       <div class="school-group">
         <div class="school-group-head">
-          <div class="nm">${school ? escapeHtml(school) : '尚未填寫學校'}<span>${rows.length} 人待審</span></div>
+          <div class="nm">${title}<span>${rows.length} 人待審</span></div>
           ${school ? `<button class="btn-xs approve" data-ids="${rows.map(r=>r.id).join(',')}" onclick="adminBatch(this.dataset.ids,'approve',${rows.length})">整組通過</button>` : ''}
         </div>
         <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
@@ -3081,7 +3095,7 @@ async function loadAdminPending(){
             <button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">拒絕</button>
           </td>
         </tr>`).join('')}</tbody></table></div>
-      </div>`).join('');
+      </div>`; }).join('');
   }catch(e){
     box.innerHTML = '載入失敗：'+escapeHtml(e.message);
   }
@@ -3101,25 +3115,28 @@ async function adminBatch(idsCsv, action, n){
 async function loadAdminStudents(){
   const tbody = document.getElementById('admin-list-body');
   const countEl = document.getElementById('admin-students-count');
-  tbody.innerHTML = '<tr><td colspan="6">載入中…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="7">載入中…</td></tr>';
   countEl.textContent = '';
   try{
     const status = document.getElementById('admin-status-select').value;
     const school = document.getElementById('admin-school-select').value;
+    const klass = document.getElementById('admin-class-input').value.trim();
     const q = document.getElementById('admin-name-input').value.trim();
     const qs = new URLSearchParams();
     if(status !== 'reviewed') qs.set('status', status);
     if(school) qs.set('school', school);
+    if(klass) qs.set('class', klass);
     if(q) qs.set('q', q);
     let list = await apiFetch('/api/admin/students?' + qs.toString());
     list = list.filter(s => s.approval_status !== 'pending'); // 待審的只出現在「① 審核申請」
     countEl.textContent = '共 ' + list.length + ' 人';
-    if(!list.length){ tbody.innerHTML = '<tr><td colspan="6">沒有符合條件的學生</td></tr>'; return; }
+    if(!list.length){ tbody.innerHTML = '<tr><td colspan="7">沒有符合條件的學生</td></tr>'; return; }
     tbody.innerHTML = list.map(s => {
       const ok = s.approval_status === 'approved';
       return `<tr>
         <td>${escapeHtml(s.name)}</td>
         <td>${s.school ? escapeHtml(s.school) : '<span style="color:var(--muted)">尚未填寫</span>'}</td>
+        <td>${s.class_name ? escapeHtml(s.class_name) : '—'}</td>
         <td>${escapeHtml(s.email)}</td>
         <td>${ok ? '<span class="chip status-approved">已核准</span>' : '<span class="chip status-rejected">已拒絕</span>'}</td>
         <td>${s.approved_at ? new Date(s.approved_at).toLocaleString('zh-TW') : '—'}</td>
@@ -3131,7 +3148,7 @@ async function loadAdminStudents(){
       </tr>`;
     }).join('');
   }catch(e){
-    tbody.innerHTML = '<tr><td colspan="6">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
   }
 }
 
@@ -3140,14 +3157,17 @@ async function loadAdminSchools(){
     const list = await apiFetch('/api/admin/schools');
     const sel = document.getElementById('admin-school-select');
     const cur = sel.value;
-    sel.innerHTML = '<option value="">全部學校</option>' + list.map(x =>
-      `<option value="${escapeHtml(x.school)}">${escapeHtml(x.school)}（${x.total} 人）</option>`).join('');
-    sel.value = list.some(x => x.school === cur) ? cur : '';
+    const bySchool = new Map();
+    list.forEach(x => bySchool.set(x.school, (bySchool.get(x.school) || 0) + x.total));
+    sel.innerHTML = '<option value="">全部學校</option>' + [...bySchool.entries()].map(([school, total]) =>
+      `<option value="${escapeHtml(school)}">${escapeHtml(school)}（${total} 人）</option>`).join('');
+    sel.value = bySchool.has(cur) ? cur : '';
   }catch(e){}
 }
 
 function adminClearFilters(){
   document.getElementById('admin-name-input').value = '';
+  document.getElementById('admin-class-input').value = '';
   document.getElementById('admin-school-select').value = '';
   loadAdminStudents();
 }
@@ -3165,13 +3185,14 @@ async function adminSetStatus(userId, action){
 
 async function loadAdminScores(){
   const tbody = document.getElementById('admin-scores-body');
-  tbody.innerHTML = '<tr><td colspan="8">載入中…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="9">載入中…</td></tr>';
   try{
     const list = await apiFetch('/api/admin/scores');
-    if(!list.length){ tbody.innerHTML = '<tr><td colspan="8">目前沒有任何成績紀錄</td></tr>'; return; }
+    if(!list.length){ tbody.innerHTML = '<tr><td colspan="9">目前沒有任何成績紀錄</td></tr>'; return; }
     tbody.innerHTML = list.map(r => `<tr>
       <td>${escapeHtml(r.name)}</td>
       <td>${r.school ? escapeHtml(r.school) : '—'}</td>
+      <td>${r.class_name ? escapeHtml(r.class_name) : '—'}</td>
       <td>${escapeHtml(r.email)}</td>
       <td>${r.lang === 'python' ? 'Python' : 'C++'}</td>
       <td>${r.chapter ? ('Ch'+r.chapter) : '混合'}</td>
@@ -3180,7 +3201,7 @@ async function loadAdminScores(){
       <td>${new Date(r.submitted_at).toLocaleString('zh-TW')}</td>
     </tr>`).join('');
   }catch(e){
-    tbody.innerHTML = '<tr><td colspan="8">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
   }
 }
 

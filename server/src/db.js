@@ -37,34 +37,39 @@ export function getPool() {
 
 /**
  * 啟動時自動確保 schema 是最新的，避免每次加欄位都要手動連進 TiDB 執行 SQL。
- * 目前只有一個遷移：users.school（就讀學校，供管理員審核時篩選）。
+ * 目前的遷移：users.school（就讀學校）、users.class_name（班級），都供管理員審核與分組用。
  */
 export async function runMigrations() {
+  await addColumn('school', 'VARCHAR(255) NULL', 'name');
+  await addColumn('class_name', 'VARCHAR(64) NULL', 'school');
+}
+
+/** 補上一個欄位；已存在就略過。相容不支援 ADD COLUMN IF NOT EXISTS 的舊版 TiDB。 */
+async function addColumn(name, type, after) {
   const db = getPool();
   try {
-    await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS school VARCHAR(255) NULL AFTER name`);
-    console.log('[migrate] 已確認 users.school 欄位存在');
+    await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ${name} ${type} AFTER ${after}`);
+    console.log(`[migrate] 已確認 users.${name} 欄位存在`);
     return;
   } catch (err) {
     if (err.code === 'ER_DUP_FIELDNAME') {
-      console.log('[migrate] users.school 欄位已存在，略過');
+      console.log(`[migrate] users.${name} 欄位已存在，略過`);
       return;
     }
-    // 舊版 TiDB 可能不支援 ADD COLUMN IF NOT EXISTS 語法，改用先查欄位再新增的保守做法
-    console.warn('[migrate] ADD COLUMN IF NOT EXISTS 失敗，改用相容做法：', err.message);
+    console.warn(`[migrate] ADD COLUMN IF NOT EXISTS ${name} 失敗，改用相容做法：`, err.message);
   }
   try {
     const [cols] = await db.query(
       `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'school'`
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = ?`, [name]
     );
     if (cols.length === 0) {
-      await db.query(`ALTER TABLE users ADD COLUMN school VARCHAR(255) NULL AFTER name`);
-      console.log('[migrate] 已新增 users.school 欄位');
+      await db.query(`ALTER TABLE users ADD COLUMN ${name} ${type} AFTER ${after}`);
+      console.log(`[migrate] 已新增 users.${name} 欄位`);
     } else {
-      console.log('[migrate] users.school 欄位已存在，略過');
+      console.log(`[migrate] users.${name} 欄位已存在，略過`);
     }
   } catch (err2) {
-    console.error('[migrate] 新增 users.school 欄位失敗，APP 仍會繼續啟動：', err2.message);
+    console.error(`[migrate] 新增 users.${name} 欄位失敗，APP 仍會繼續啟動：`, err2.message);
   }
 }
