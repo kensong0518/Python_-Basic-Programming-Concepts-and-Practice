@@ -3881,24 +3881,37 @@ async function startExam(){
   bar0.textContent = '📝 出題中…';
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));  // 讓提示先畫出來
 
-  // 只產生需要的量（舊版固定產生 1000 題才挑 25 題，Python 模式會卡住畫面 3 秒以上）
-  const poolSize = Math.max(150, cnt * 6);
-  let pool = generateDerived(poolSize, chNum, G.lang, G.diff);
-  let relaxed = false;
-  if(pool.length < cnt){
-    // 這個難度題目不足（挑戰級尤其明顯）→ 混入其他難度補滿，而不是直接擋住不給考
-    const extra = generateDerived(poolSize, chNum, G.lang, null);
-    const have = new Set(pool.map(q => q.q));
-    pool = pool.concat(extra.filter(q => !have.has(q.q)));
-    relaxed = pool.length >= cnt;
+  // 內建題庫一律由伺服器出卷：答案留在伺服器，前端拿不到，分數也由伺服器算。
+  // 連不上時退回本機出題，但那份成績不會記錄，畫面上會講清楚。
+  let examQs = null, examId = null, limitMs = 90*60*1000, offline = false;
+  if(G.src !== 'ai'){
+    try{
+      const r = await apiFetch('/api/exam/start', { method:'POST',
+        body: JSON.stringify({ lang:G.lang, chapter:chNum, count:cnt, diff:G.diff }) });
+      examQs = r.qs; examId = r.examId; limitMs = r.limitMs || limitMs;
+      if(r.relaxed) toast('此難度題目不足，已混入其他難度補滿');
+    }catch(e){
+      offline = true;
+      toast('連不上伺服器，改用離線練習（這次成績不會記錄）');
+    }
+  }
+  if(!examQs){
+    // 離線練習，或 AI 模式要先備好補題用的內建題目
+    const poolSize = Math.max(150, cnt * 6);
+    let pool = generateDerived(poolSize, chNum, G.lang, G.diff);
+    if(pool.length < cnt){
+      const extra = generateDerived(poolSize, chNum, G.lang, null);
+      const have = new Set(pool.map(q => q.q));
+      pool = pool.concat(extra.filter(q => !have.has(q.q)));
+    }
+    if(pool.length < cnt){
+      btn0.disabled = false; bar0.classList.add('hidden');
+      toast('題庫不足，請改章節或減少題數'); return;
+    }
+    examQs = pickExamBalanced(pool, cnt);
   }
   btn0.disabled = false;
   bar0.classList.add('hidden');
-  if(pool.length < cnt){ toast('題庫不足，請改章節或減少題數'); return; }
-  if(relaxed) toast('此難度題目不足，已混入其他難度補滿');
-
-  // 全部章節模式：平均分配各章節；單章節模式則純隨機抽
-  let examQs = pickExamBalanced(pool, cnt);
 
   // AI 出題：不足的部分用內建題庫補滿，確保考試一定開得成
   if(G.src === 'ai'){
@@ -3924,6 +3937,16 @@ async function startExam(){
       if(r.dropped) parts.push(`驗證未通過剔除 ${r.dropped} 題`);
       if(aiQs.length < cnt) parts.push(`內建題庫補 ${cnt - aiQs.length} 題`);
       toast(parts.join('，'));
+      // 把整份考卷交給伺服器保管答案，交卷時一樣由伺服器計分
+      try{
+        const st = await apiFetch('/api/exam/start', { method:'POST',
+          body: JSON.stringify({ mode:'ai', lang:G.lang, qs: examQs }) });
+        examId = st.examId; limitMs = st.limitMs || limitMs;
+        examQs = st.qs.map((pub, i) => ({ ...examQs[i], ...pub }));   // 保留 ai／fromBank 標記
+      }catch(e2){
+        offline = true;
+        toast('連不上伺服器，這次成績不會記錄');
+      }
     }catch(e){
       toast('AI 出題失敗：' + e.message + '，這次改用內建題庫');
     }finally{
@@ -3933,11 +3956,13 @@ async function startExam(){
   }
   G.examState = {
     qs: examQs,
-    ans: new Array(cnt).fill(-1),
+    ans: new Array(examQs.length).fill(-1),
     idx: 0,
     lang: G.lang,
     startTs: Date.now(),
-    limit: 90*60*1000
+    limit: limitMs,
+    examId,
+    offline,
   };
   clearExamProgress();
   document.getElementById('exam-intro').classList.add('hidden');
@@ -4121,60 +4146,57 @@ window.addEventListener('keydown', e => {
   if(e.key === 'ArrowRight'){ e.preventDefault(); examNav(1); }
 });
 
-function submitExam(){
+async function submitExam(){
   document.getElementById('submit-confirm').classList.add('hidden');
   clearExamProgress();
   clearInterval(_timerInt);
   const s = G.examState;
-  let ok=0, chStat={};
+  if(!s || s.result) return;
+
+  // 由伺服器計分：答案本來就不在前端，前端算不出也改不了分數
+  if(s.examId){
+    try{
+      const r = await apiFetch('/api/exam/submit', { method:'POST',
+        body: JSON.stringify({ examId: s.examId, answers: s.ans }) });
+      // 交卷後伺服器才送回答案與詳解，補進題目裡供檢討
+      (r.key || []).forEach((k, i) => {
+        if(!s.qs[i]) return;
+        s.qs[i].a = k.a; s.qs[i].exp = k.exp; s.qs[i].detailedExp = k.detailedExp;
+      });
+      finishExam(r.correctCount, Math.round(r.score));
+      return;
+    }catch(e){
+      toast('交卷失敗：' + e.message);
+      startTimer();                       // 讓學生可以重試，不要把作答丟掉
+      return;
+    }
+  }
+  // 離線練習：本機算分，不寫入成績，畫面上會標示
+  let ok = 0;
+  s.qs.forEach((q,i)=>{ if(s.ans[i]===q.a) ok++; });
+  finishExam(ok, Math.round(ok/s.qs.length*100));
+}
+
+function finishExam(ok, score){
+  const s = G.examState;
+  const chStat = {};
   s.qs.forEach((q,i)=>{
-    const right = s.ans[i]===q.a;
-    if(right) ok++;
-    chStat[q.ch] = chStat[q.ch]||{ok:0,tot:0};
+    chStat[q.ch] = chStat[q.ch] || {ok:0, tot:0};
     chStat[q.ch].tot++;
-    if(right) chStat[q.ch].ok++;
+    if(s.ans[i]===q.a) chStat[q.ch].ok++;
   });
-  const score = Math.round(ok/s.qs.length*100);
-  const rec = {ts:Date.now(), n:s.qs.length, ok, score, chStat, qs:s.qs, ans:s.ans, lang:s.lang||'cpp'};
+  const rec = {ts:Date.now(), n:s.qs.length, ok, score, chStat, qs:s.qs, ans:s.ans,
+               lang:s.lang||'cpp', offline:!!s.offline};
   G.exams.unshift(rec);
   if(G.exams.length>20) G.exams = G.exams.slice(0,20);
   save();
-  G.examState.result = rec;
-  syncExamResultToServer(rec, s);
+  s.result = rec;
+  if(!s.offline) loadServerExams();
   renderExamResult(rec);
 }
 
 /* 已登入時，把成績同步到後端（供管理員查詢）；失敗不影響前台顯示結果 */
-async function syncExamResultToServer(rec, examState){
-  if(!isApproved()) return;   // 未核准的帳號不寫入後台成績
-  try{
-    // 單一章節的考試才記錄章節編號；混合章節一律記為 null
-    const chKeys = Object.keys(rec.chStat || {});
-    const singleChapter = chKeys.length === 1 ? chKeys[0] : null;
-    await apiFetch('/api/exam/submit', {
-      method:'POST',
-      body: JSON.stringify({
-        lang: rec.lang,
-        chapter: singleChapter,
-        totalQuestions: rec.n,
-        correctCount: rec.ok,
-        durationSec: examState && examState.startTs ? Math.round((Date.now()-examState.startTs)/1000) : null,
-        // 逐題紀錄：日後要看「哪一章最常錯、哪一題型最多人答錯」就靠這個欄位
-        detail: rec.qs.map((q, i) => ({
-          ch: q.ch,
-          gen: q.gen != null ? q.gen : null,
-          ai: !!q.ai,
-          picked: rec.ans[i],
-          correct: q.a,
-          ok: rec.ans[i] === q.a,
-        })),
-      }),
-    });
-    loadServerExams();   // 同步成功後把伺服器成績抓回來，讓數字立刻更新
-  }catch(e){
-    console.warn('成績同步失敗（不影響本機成績紀錄）：', e.message);
-  }
-}
+
 function renderExamResult(rec){
   document.getElementById('exam-run').classList.add('hidden');
   const r = document.getElementById('exam-result');

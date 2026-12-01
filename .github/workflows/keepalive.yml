@@ -1,0 +1,34 @@
+# 讓 Render 免費方案不要進入休眠。
+#
+# Render 免費方案閒置約 15 分鐘後會把服務停掉，下一個進來的人要等 50 秒以上
+# 才看得到畫面。這個排程每 10 分鐘打一次健康檢查，把服務保持喚醒。
+#
+# 要注意的兩件事：
+# 1. GitHub Actions 的排程不保證準時，尖峰時段可能延遲幾分鐘，偶爾會漏跑。
+#    漏跑時使用者還是會遇到一次冷啟動，這是免費方案能做到的極限。
+# 2. 服務幾乎全天開著會用掉 Render 每月 750 個免費執行小時中的大部分
+#    （一個月約 730 小時），所以同一個帳號不要再開第二個免費服務。
+#
+# 不想用了就把這個檔案刪掉，或到 GitHub 的 Actions 頁面停用這個 workflow。
+name: keepalive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:        # 也可以在 Actions 頁面手動按一次
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 喚醒服務
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 \
+              https://quiz-app-i9k4.onrender.com/api/health || echo 000)
+            echo "第 $i 次：HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "三次都沒有成功喚醒"
+          exit 1

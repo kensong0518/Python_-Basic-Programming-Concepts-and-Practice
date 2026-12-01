@@ -42,6 +42,28 @@ export function getPool() {
 export async function runMigrations() {
   await addColumn('school', 'VARCHAR(255) NULL', 'name');
   await addColumn('class_name', 'VARCHAR(64) NULL', 'school');
+  await createExamSessions();
+}
+
+/**
+ * 考卷暫存：出卷時把答案留在伺服器，交卷時由伺服器計分，
+ * 前端拿不到答案，也就無法自己改分數。交完或逾時就刪掉。
+ */
+async function createExamSessions() {
+  try {
+    await getPool().query(`
+      CREATE TABLE IF NOT EXISTS exam_sessions (
+        id         CHAR(36) PRIMARY KEY,
+        user_id    BIGINT NOT NULL,
+        payload    JSON NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_user (user_id),
+        KEY idx_created (created_at)
+      )`);
+    console.log('[migrate] 已確認 exam_sessions 資料表存在');
+  } catch (err) {
+    console.error('[migrate] 建立 exam_sessions 失敗，APP 仍會繼續啟動：', err.message);
+  }
 }
 
 /** 補上一個欄位；已存在就略過。相容不支援 ADD COLUMN IF NOT EXISTS 的舊版 TiDB。 */
