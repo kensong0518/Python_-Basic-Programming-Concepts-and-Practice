@@ -113,8 +113,18 @@ function plan(q, lang){
   // 3. 問函式呼叫的回傳值 → 補印該呼叫
   m = t.match(/([A-Za-z_]\w*\s*\([^)]*\))\s*的回傳值為何/);
   if(m && !prints(code)) return {k:'expr', expr:m[1].replace(/\s+/g,'')};
-  // 4. 問印出幾行 → 數輸出行數
-  if(/共印出幾行|印出幾行/.test(t) && prints(code)) return {k:'lines'};
+  // 4. 問印出幾行 → 數輸出行數。程式常常只有函式定義，呼叫寫在題幹裡，要補上
+  if(/共印出幾行|印出幾行/.test(t) && prints(code)){
+    const invoked = /\bmain\s*\(/.test(code);
+    const callM = t.match(/([A-Za-z_]\w*\s*\([^)]*\))\s*共?印出幾行/);
+    const call = callM ? callM[1].replace(/\s+/g,'') : null;
+    // 程式裡沒有實際呼叫（只有定義）時，必須從題幹取得呼叫，否則跑出來是 0 行
+    const defOnly = !invoked && call && new RegExp('\\b'+call.split('(')[0]+'\\s*\\(').test(code)
+      && !new RegExp('^(?!.*\\b(?:void|int|char|double|float)\\b).*\\b'+call.split('(')[0]+'\\s*\\(','m').test(code);
+    if(defOnly) return {k:'lines', call};
+    if(invoked) return {k:'lines'};
+    return call ? {k:'lines', call} : null;
+  }
   // 5. 問 printf 執行幾次 → 把 printf 換成計數器
   if(/printf\s*(?:總共)?會?執行幾次/.test(t) && /printf/.test(code)) return {k:'pcount'};
   // 6. 問迴圈或某敘述執行幾次 → 在最外層迴圈本體插入計數器
@@ -129,12 +139,18 @@ function check(q, lang){
   if(lang==='python'){
     if(p.k==='out') r = runPy(code);
     else if(p.k==='expr') r = runPy(code+`\nprint(${p.expr}, end='')`);
-    else if(p.k==='lines'){ const t=runPy(code); r = t.err?t:{out:String(t.out.split('\n').filter(x=>x!=='').length)}; }
+    else if(p.k==='lines'){
+      const t=runPy(code + (p.call ? '\n'+p.call : ''));
+      r = t.err?t:{out:String(t.out.split('\n').filter(x=>x!=='').length)};
+    }
     else return {skip:true};
   } else {
     if(p.k==='out') r = runCpp(wrapCpp(code));
     else if(p.k==='expr') r = runCpp(wrapCpp(code, `printf("%d", ${p.expr});`));
-    else if(p.k==='lines'){ const t=runCpp(wrapCpp(code)); r = t.err?t:{out:String(t.out.split('\n').filter(x=>x!=='').length)}; }
+    else if(p.k==='lines'){
+      const t=runCpp(wrapCpp(code, p.call ? p.call+';' : ''));
+      r = t.err?t:{out:String(t.out.split('\n').filter(x=>x!=='').length)};
+    }
     else if(p.k==='pcount') r = runCpp(wrapCpp(code,'fprintf(stdout,"%d",__n);','static int __n=0;\n#define printf(...) (__n++)\n'));
     else {
       // 迴圈計次：最內層就數最後一層，否則數最外層
