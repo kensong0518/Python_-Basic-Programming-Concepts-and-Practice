@@ -19,13 +19,14 @@ const router = express.Router();
 // 這是網頁技術的物理限制，不是本系統的漏洞。這裡做的是：
 //   1. 原始檔完全不在 public 靜態目錄下，必須通過本路由＋登入＋審核才能拿到內容
 //   2. 停用頁面內建的列印按鈕（#m4-printBtn / #m5-printBtn）與 Ctrl+P / 右鍵選單
-//   3. 每個學生看到的版本都疊加專屬浮水印（姓名+Email+時間戳記），
+//   3. 每個學生看到的版本都疊加專屬浮水印（姓名+學校），
 //      若內容外流可追查來源，形成嚇阻力
 router.get('/content', requireApproved, async (req, res) => {
   try {
     let html = fs.readFileSync(APCS_PATH, 'utf8');
 
-    const stamp = `${req.user.name}（${req.user.email}）・${new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })}`;
+    // 浮水印只放姓名與學校，不放時間戳記／信箱等帶數字的內容（瀏覽時間另記在 apcs_access_log）
+    const stamp = req.user.school ? `${req.user.name}・${req.user.school}` : req.user.name;
     const protection = buildProtectionSnippet(stamp);
 
     // 注入在 </head> 之前，若找不到就退而求其次插在檔案最前面

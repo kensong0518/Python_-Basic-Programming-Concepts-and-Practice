@@ -30,7 +30,11 @@ export async function findOrCreateUser({ sub, email, name, picture }) {
   const pool = getPool();
   const [rows] = await pool.query('SELECT * FROM users WHERE google_sub = ?', [sub]);
   if (rows.length > 0) {
-    // 同步最新的姓名/頭像（使用者可能改過 Google 大頭貼或顯示名稱）
+    // 只同步頭像；姓名以使用者自己填寫的為準（填過學校代表已確認過姓名），不再被 Google 顯示名稱蓋掉
+    if (rows[0].school) {
+      await pool.query('UPDATE users SET picture = ? WHERE id = ?', [picture, rows[0].id]);
+      return { ...rows[0], picture };
+    }
     await pool.query('UPDATE users SET name = ?, picture = ? WHERE id = ?', [name, picture, rows[0].id]);
     return { ...rows[0], name, picture };
   }
