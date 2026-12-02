@@ -554,8 +554,15 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       </div>
 
       <div class="admin-pane" id="admin-pane-paper">
-        <div class="admin-note">出一份紙本考卷，可直接列印或存成 PDF。題目與學生線上考試用的是同一個題庫，答案卷會另外印一頁。這個功能只有管理員看得到。</div>
+        <div class="admin-note">出一份紙本考卷，可直接列印或存成 PDF，答案卷會另外印一頁。這個功能只有管理員看得到。<br>
+          <strong>題庫來源</strong>二選一：「線上同題庫」是學生線上考試用的那一套，每次數字都不一樣，可以無限出卷；「人工題庫」是 1,514 題固定題目，已逐題去除重複。</div>
         <div class="paper-ctl no-print">
+          <label>題庫
+            <select id="paper-source" onchange="onPaperSourceChange()">
+              <option value="bank">線上同題庫（每次隨機生成）</option>
+              <option value="qbank2100">人工題庫（1,514 題）</option>
+            </select>
+          </label>
           <label>語言
             <select id="paper-lang"><option value="cpp">C/C++（含指標題）</option><option value="python">Python（略過指標題）</option></select>
           </label>
@@ -3015,11 +3022,22 @@ function adminTab(name){
 
 /* ④ 老師出考卷（只有管理員看得到這個分頁，後端 /api/admin/paper 也只收管理員） */
 let PAPER = null;
-function initPaperTab(){
+/* 人工題庫多了第 8 章（資料結構），章節清單要跟著題庫來源換 */
+const PAPER_CHS_2100 = [
+  {id:2,name:'程式基礎概念',icon:'📖'},{id:3,name:'流程控制',icon:'🔀'},
+  {id:4,name:'陣列與字串',icon:'📦'},{id:5,name:'函式與範疇',icon:'⚙️'},
+  {id:6,name:'指標',icon:'🔗'},{id:7,name:'排序與搜尋',icon:'🔍'},
+  {id:8,name:'資料結構',icon:'🗂️'},
+];
+function paperSource(){ return document.getElementById('paper-source').value; }
+function initPaperTab(){ onPaperSourceChange(true); }
+function onPaperSourceChange(keep){
   const sel = document.getElementById('paper-ch');
-  if(sel.options.length) return;
+  const prev = keep ? null : sel.value;
+  const list = paperSource() === 'qbank2100' ? PAPER_CHS_2100 : CHS;
   sel.innerHTML = '<option value="all">全部章節</option>' +
-    CHS.map(c => `<option value="${c.id}">${escapeHtml(c.icon ? c.icon + ' ' : '')}第${c.id}章 ${escapeHtml(c.name)}</option>`).join('');
+    list.map(c => `<option value="${c.id}">${escapeHtml(c.icon ? c.icon + ' ' : '')}第${c.id}章 ${escapeHtml(c.name)}</option>`).join('');
+  if(prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
 async function makePaper(){
   const lang = document.getElementById('paper-lang').value;
@@ -3029,7 +3047,7 @@ async function makePaper(){
   const out = document.getElementById('paper-out');
   out.innerHTML = '<div class="admin-note">產生中…</div>';
   try{
-    const r = await apiFetch(`/api/admin/paper?lang=${lang}&chapter=${ch}&diff=${diff}&count=${count}`);
+    const r = await apiFetch(`/api/admin/paper?source=${paperSource()}&lang=${lang}&chapter=${ch}&diff=${diff}&count=${count}`);
     PAPER = r;
     renderPaper();
     document.getElementById('paper-print').disabled = false;
@@ -3044,7 +3062,8 @@ function togglePaperKey(){ if(PAPER) renderPaper(); }
 function renderPaper(){
   const r = PAPER, L = 'ABCD';
   const title = document.getElementById('paper-title').value.trim();
-  const chName = r.chapter ? (CHS.find(c => c.id === r.chapter)||{}).name || ('第'+r.chapter+'章') : '全部章節';
+  const chList = r.source === 'qbank2100' ? PAPER_CHS_2100 : CHS;
+  const chName = r.chapter ? (chList.find(c => c.id === r.chapter)||{}).name || ('第'+r.chapter+'章') : '全部章節';
   const diffName = {1:'基礎',2:'進階',3:'挑戰'}[r.diff] || '不限難度';
   const showKey = document.getElementById('paper-showkey').checked;
   const qs = r.qs.map(q => `

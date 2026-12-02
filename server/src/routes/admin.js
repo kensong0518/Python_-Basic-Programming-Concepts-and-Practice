@@ -1,4 +1,5 @@
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import ExcelJS from 'exceljs';
 import { getPool } from '../db.js';
 import { requireAdmin } from '../auth.js';
@@ -93,16 +94,57 @@ router.post('/students/:id/reset', async (req, res) => {
 /* ===== 老師出考卷（僅管理員）=====
    跟學生考試走同一個題庫，但這裡直接把答案與詳解一起回傳，方便印製答案卷。
    學生端永遠拿不到這個路由（router.use(requireAdmin) 擋在最前面）。 */
+/* 第二套題庫：2100 題人工題庫，已去除重複題幹（2100 → 1514）、
+   Python 版程式碼在建檔時就轉好存著，所以不會有兩套轉換器漂移的問題。 */
+let QBANK2100 = null;
+function qbank2100() {
+  if (!QBANK2100) {
+    QBANK2100 = JSON.parse(readFileSync(new URL('../qbank2100.json', import.meta.url), 'utf8'));
+    console.log(`[paper] 載入人工題庫 ${QBANK2100.length} 題`);
+  }
+  return QBANK2100;
+}
+
+/** 從人工題庫抽一份考卷；同一份卷絕不重複同一題 */
+function pickFromQbank2100({ lang, chapter, count, diff }) {
+  let pool = qbank2100();
+  if (lang === 'python') pool = pool.filter(q => !q.code || q.pyCode);   // 有些指標題轉不了 Python
+  if (chapter) pool = pool.filter(q => q.ch === chapter);
+  let relaxed = false;
+  if (diff) {
+    const byDiff = pool.filter(q => q.diff === diff);
+    if (byDiff.length >= count) pool = byDiff;
+    else { relaxed = true; pool = byDiff.concat(pool.filter(q => q.diff !== diff)); }
+  }
+  const picked = [];
+  const bag = pool.slice();
+  for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+  for (const q of bag) { if (picked.length >= count) break; picked.push(q); }
+  if (!picked.length) return null;
+  return {
+    relaxed,
+    qs: picked.map(q => ({
+      ch: q.ch,
+      q: q.q,
+      code: lang === 'python' ? (q.pyCode ?? null) : (q.code ?? null),
+      opts: q.opts, a: q.a, exp: q.exp ?? '', detailedExp: '',
+    })),
+  };
+}
+
 router.get('/paper', (req, res) => {
   try {
     const lang = req.query.lang === 'python' ? 'python' : 'cpp';
     const chapter = req.query.chapter && req.query.chapter !== 'all' ? Number(req.query.chapter) : null;
     const diff = req.query.diff ? Number(req.query.diff) : null;
     const count = Math.min(60, Math.max(5, Number(req.query.count) || 25));
-    const built = buildExam({ lang, chapter, count, diff });
+    const source = req.query.source === 'qbank2100' ? 'qbank2100' : 'bank';
+    const built = source === 'qbank2100'
+      ? pickFromQbank2100({ lang, chapter, count, diff })
+      : buildExam({ lang, chapter, count, diff });
     if (!built) return res.status(400).json({ error: '題庫不足，請改章節或減少題數' });
     res.json({
-      lang, chapter, diff, count: built.qs.length, relaxed: !!built.relaxed,
+      lang, chapter, diff, source, count: built.qs.length, relaxed: !!built.relaxed,
       generatedAt: new Date().toISOString(),
       qs: built.qs.map((q, i) => ({
         no: i + 1, ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts,
