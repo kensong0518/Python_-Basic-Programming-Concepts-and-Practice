@@ -93,6 +93,49 @@ router.post('/submit', requireApproved, async (req, res) => {
   }
 });
 
+/**
+ * 回報一題有問題。
+ * 考卷還在（作答中）就由伺服器自己從 exam_sessions 取題目與正解，學生改不了；
+ * 已交卷（session 已刪）才退而採用前端送來的內容，並標記來源以便判讀。
+ */
+router.post('/report', requireApproved, async (req, res) => {
+  try {
+    const pool = getPool();
+    const examId = String(req.body?.examId || '');
+    const idx = Number(req.body?.index);
+    const note = String(req.body?.note || '').slice(0, 500);
+    let payload = null, trusted = false;
+
+    if (examId && Number.isInteger(idx)) {
+      const [rows] = await pool.query(
+        'SELECT payload FROM exam_sessions WHERE id = ? AND user_id = ?', [examId, req.user.id]);
+      if (rows.length) {
+        let p = rows[0].payload;
+        if (typeof p === 'string') p = JSON.parse(p);
+        const q = (p.qs || [])[idx];
+        if (q) { payload = { ...q, lang: p.lang }; trusted = true; }
+      }
+    }
+    if (!payload) {
+      const c = req.body?.q;
+      if (!c || !c.q) return res.status(400).json({ error: '缺少題目內容' });
+      payload = { q: c.q, code: c.code ?? null, pyCode: c.pyCode ?? null, opts: c.opts || [],
+                  a: Number.isInteger(c.a) ? c.a : null, exp: c.exp ?? null,
+                  gen: c.gen ?? null, ch: c.ch ?? null, lang: c.lang ?? null };
+    }
+    payload.trusted = trusted;
+
+    await pool.query(
+      'INSERT INTO question_reports (user_id, lang, gen, ch, payload, note) VALUES (?, ?, ?, ?, ?, ?)',
+      [req.user.id, payload.lang ?? null, payload.gen ?? null, payload.ch ?? null,
+       JSON.stringify(payload), note || null]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('[exam/report]', err.message);
+    res.status(500).json({ error: '回報失敗，請稍後再試' });
+  }
+});
+
 // 查詢自己的歷史成績
 router.get('/mine', requireApproved, async (req, res) => {
   const pool = getPool();

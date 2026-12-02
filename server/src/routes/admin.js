@@ -223,6 +223,31 @@ router.get('/paper', (req, res) => {
   }
 });
 
+/** 題目回報清單（最新在前），管理員看得到學生按了哪一題有問題 */
+router.get('/reports', async (req, res) => {
+  try {
+    const [rows] = await getPool().query(
+      `SELECT r.id, r.lang, r.gen, r.ch, r.payload, r.note, r.resolved, r.created_at,
+              u.name, u.email
+         FROM question_reports r JOIN users u ON u.id = r.user_id
+        ORDER BY r.resolved ASC, r.created_at DESC LIMIT 300`);
+    res.json(rows.map(r => ({
+      ...r, payload: typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload,
+    })));
+  } catch (err) {
+    console.error('[admin/reports]', err.message);
+    res.status(500).json({ error: '讀取回報失敗' });
+  }
+});
+
+/** 把一筆回報標記為已處理 */
+router.post('/reports/:id/resolve', async (req, res) => {
+  try {
+    await getPool().query('UPDATE question_reports SET resolved = 1 WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) { res.status(500).json({ error: '更新失敗' }); }
+});
+
 router.get('/scores', async (req, res) => {
   const pool = getPool();
   const [rows] = await pool.query(

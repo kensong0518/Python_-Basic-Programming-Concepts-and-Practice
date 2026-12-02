@@ -44,6 +44,7 @@ export async function runMigrations() {
   await addColumn('class_name', 'VARCHAR(64) NULL', 'school');
   await dropColumn('groq_key_enc');   // 已移除 AI 出題功能，連同存過的金鑰一併刪除
   await createExamSessions();
+  await createQuestionReports();
 }
 
 /**
@@ -64,6 +65,32 @@ async function createExamSessions() {
     console.log('[migrate] 已確認 exam_sessions 資料表存在');
   } catch (err) {
     console.error('[migrate] 建立 exam_sessions 失敗，APP 仍會繼續啟動：', err.message);
+  }
+}
+
+/**
+ * 題目回報：學生或老師看到有問題的題目時按一下就留下紀錄，
+ * 連同題幹、程式碼、四個選項與系統判定的答案一起存，方便事後重現與修正。
+ */
+async function createQuestionReports() {
+  try {
+    await getPool().query(`
+      CREATE TABLE IF NOT EXISTS question_reports (
+        id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+        user_id    BIGINT NOT NULL,
+        lang       VARCHAR(8)  NULL,
+        gen        INT         NULL,
+        ch         INT         NULL,
+        payload    JSON NOT NULL,
+        note       VARCHAR(500) NULL,
+        resolved   TINYINT(1) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_created (created_at),
+        KEY idx_resolved (resolved)
+      )`);
+    console.log('[migrate] 已確認 question_reports 資料表存在');
+  } catch (err) {
+    console.error('[migrate] 建立 question_reports 失敗，APP 仍會繼續啟動：', err.message);
   }
 }
 

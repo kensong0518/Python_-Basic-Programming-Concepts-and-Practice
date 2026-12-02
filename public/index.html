@@ -270,6 +270,9 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 .qei-status.ng{background:var(--redl);color:var(--red)}
 .qei-body{padding:14px 16px;display:none;border-top:1px solid var(--line)}
 .qei-body.open{display:block}
+.rep-btn{background:none;border:none;color:var(--dim);font-size:12px;cursor:pointer;padding:4px 8px;border-radius:6px;text-decoration:underline}
+.rep-btn:hover{background:#fef2f2;color:var(--red);text-decoration:none}
+.rep-btn.sent{color:var(--green);text-decoration:none;cursor:default}
 .ai-text{font-size:13px;color:var(--ink);line-height:2;white-space:pre-wrap}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px}
 .stat-c{background:#fff;border-radius:13px;box-shadow:var(--shadow);padding:16px;text-align:center}
@@ -527,6 +530,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         <button class="admin-tab on" id="admin-tab-pending" onclick="adminTab('pending')">① 審核申請<span class="cnt" id="admin-pending-count">0</span></button>
         <button class="admin-tab" id="admin-tab-list" onclick="adminTab('list')">② 學生名單</button>
         <button class="admin-tab" id="admin-tab-scores" onclick="adminTab('scores')">③ 成績紀錄</button>
+        <button class="admin-tab" id="admin-tab-reports" onclick="adminTab('reports')">④ 題目回報<span class="cnt" id="admin-reports-count">0</span></button>
       </div>
 
       <div class="admin-pane on" id="admin-pane-pending">
@@ -572,6 +576,10 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         </div>
       </div>
 
+      <div class="admin-pane" id="admin-pane-reports">
+        <p style="color:var(--dim);font-size:14px;margin:0 0 12px">學生或老師在作答時按「這題怪怪的」留下的紀錄。考卷還在時由伺服器直接取題目與正解，內容無法竄改。</p>
+        <div id="reports-list">載入中…</div>
+      </div>
       <div class="admin-pane" id="admin-pane-paper">
         <div class="admin-note">出一份紙本練習卷，可直接列印、存成 PDF 或匯出 CSV，答案與解析可切換要不要印。這個功能只有管理員看得到。</div>
         <div class="t-grid no-print">
@@ -3067,7 +3075,7 @@ async function loadApcsContent(){
 /* ============ 管理後台 ============ */
 /* 三個分頁各管一件事：① 審核申請（待審）② 學生名單（已審）③ 成績紀錄 */
 function adminTab(name){
-  ['pending','list','scores','paper'].forEach(n => {
+  ['pending','list','scores','reports','paper'].forEach(n => {
     // 老師出考卷只從上方導覽列進入，後台沒有它的分頁按鈕，所以要容許按鈕不存在
     const tab = document.getElementById('admin-tab-'+n);
     if(tab) tab.classList.toggle('on', n===name);
@@ -3077,7 +3085,45 @@ function adminTab(name){
   if(name==='pending') loadAdminPending();
   if(name==='list'){ loadAdminSchools(); loadAdminStudents(); }
   if(name==='scores') loadAdminScores();
+  if(name==='reports') loadAdminReports();
   if(name==='paper') initPaperTab();
+}
+
+/* ④ 題目回報 */
+async function loadAdminReports(){
+  const box = document.getElementById('reports-list');
+  box.innerHTML = '載入中…';
+  try{
+    const rows = await fetch('/api/admin/reports').then(r=>r.json());
+    if(!Array.isArray(rows) || !rows.length){ box.innerHTML = '<p style="color:var(--dim)">目前沒有任何回報。</p>'; 
+      document.getElementById('admin-reports-count').textContent = '0'; return; }
+    const open = rows.filter(r=>!r.resolved).length;
+    document.getElementById('admin-reports-count').textContent = String(open);
+    box.innerHTML = rows.map(r => {
+      const p = r.payload || {};
+      const ans = (p.a != null && p.opts && p.opts[p.a] != null) ? escapeHtml(String(p.opts[p.a])) : '（未知）';
+      const opts = (p.opts||[]).map((o,i)=>`<li${i===p.a?' style="font-weight:700;color:var(--green)"':''}>${escapeHtml(String(o))}${i===p.a?' ← 系統判定正解':''}</li>`).join('');
+      return `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;${r.resolved?'opacity:.55':''}">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-bottom:8px">
+          <span>${escapeHtml(r.name||'')}（${escapeHtml(r.email||'')}）・${new Date(r.created_at).toLocaleString('zh-TW')}</span>
+          <span>${p.lang==='python'?'Python':'C/C++'}${r.ch!=null?'・第 '+r.ch+' 章':''}${r.gen!=null?'・產生器 #'+r.gen:''}${p.trusted?'・<span style="color:var(--green)">伺服器取題</span>':'・前端提供'}</span>
+        </div>
+        ${r.note?`<div style="background:#fff7ed;border-left:3px solid #f59e0b;padding:8px 10px;margin-bottom:8px;font-size:14px">學生說：${escapeHtml(r.note)}</div>`:''}
+        <div style="font-weight:700;margin-bottom:6px">${p.q||''}</div>
+        ${p.code?`<pre style="background:#f6f8fa;padding:10px;border-radius:8px;overflow:auto;font-size:13px">${escapeHtml(String(p.lang==='python'&&p.pyCode?p.pyCode:p.code))}</pre>`:''}
+        <ol type="A" style="margin:8px 0;padding-left:22px;font-size:14px">${opts}</ol>
+        ${p.exp?`<div style="font-size:13px;color:var(--dim);white-space:pre-wrap">詳解：${escapeHtml(String(p.exp))}</div>`:''}
+        <div style="margin-top:10px;text-align:right">
+          ${r.resolved?'<span style="color:var(--green);font-size:13px">✅ 已處理</span>'
+                      :`<button class="btn-sm" onclick="resolveReport(${r.id})">標記為已處理</button>`}
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){ box.innerHTML = '<p style="color:var(--red)">載入失敗</p>'; }
+}
+async function resolveReport(id){
+  try{ await fetch('/api/admin/reports/'+id+'/resolve', {method:'POST'}); loadAdminReports(); }
+  catch(e){ toast('更新失敗'); }
 }
 
 /* 老師出考卷（只從上方導覽列進入，後端 /api/admin/paper 也只收管理員） */
@@ -3915,6 +3961,11 @@ function renderQuestion(q, opts){
       <span class="lt" style="font-weight:700;margin-right:8px">${String.fromCharCode(65+i)}:</span><span>${escapeHtml(o)}</span></div>`;
   });
   html += '</div>';
+  if(opts.qIdx != null){
+    html += `<div style="margin-top:10px;text-align:right">
+      <button class="rep-btn" onclick="reportQ(${opts.qIdx}, '${q.id}')">⚠️ 這題怪怪的，回報給老師</button>
+    </div>`;
+  }
   if(showAns){
     const detailed = q.detailedExp || q.exp;
     const safe = String(detailed).replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -4041,6 +4092,27 @@ async function startExam(){
   renderExamQ();
   renderQPalette();
 }
+/* 回報一題有問題：考卷還在就讓伺服器自己抓題目與正解，學生改不了內容 */
+async function reportQ(qIdx, qid){
+  const q = window._qmap[qid];
+  if(!q) return;
+  const note = prompt('哪裡怪怪的？（可留空直接送出）\n例如：答案好像不對、選項重複、程式碼看不懂', '') ;
+  if(note === null) return;   // 按取消就不送
+  const body = {
+    examId: (G.examState && G.examState.examId) || '',
+    index: qIdx,
+    note,
+    q: { q:q.q, code:q.code ?? null, pyCode:q.pyCode ?? null, opts:q.opts,
+         a: (q.a != null ? q.a : null), exp:q.exp ?? null, gen:q.gen ?? null, ch:q.ch, lang:q.lang || G.lang },
+  };
+  try{
+    const r = await fetch('/api/exam/report', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error || '回報失敗');
+    document.querySelectorAll(`#qc-${qid} .rep-btn`).forEach(b=>{ b.textContent='✅ 已回報，謝謝'; b.classList.add('sent'); b.onclick=null; });
+    toast('已回報，老師會看到這一題');
+  }catch(e){ toast(e.message || '回報失敗，請稍後再試'); }
+}
+
 function renderExamQ(){
   const s = G.examState;
   const qi = s.idx;
