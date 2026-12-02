@@ -3141,7 +3141,8 @@ async function teacherGen(){
     document.getElementById('ver-toggle').classList.remove('hidden');
     document.getElementById('t-actions').classList.remove('hidden');
     if(r.relaxed) toast('符合難度的題目不足，已混入其他難度補滿');
-    if(r.topped)  toast('所選章節的模板題不足 '+r.topped+' 題，已用真題補滿（每題下方有來源標籤）');
+    if(r.topped)  toast('所選條件的題目不足 '+r.topped+' 題，已從另一個來源補滿（每題下方有來源標籤）');
+    if(r.short)   toast('所選章節與語言的題目只有 '+r.qs.length+' 題，少了 '+r.short+' 題。Python 模式下第 6 章（指標）題目較少，建議多選幾章或改用 C++。');
     if(r.count < count) toast(`這些條件最多只出得到 ${r.count} 題`);
     else toast(`已出 ${r.count} 題，可切換右上角「純題目／含解析」`);
   }catch(e){

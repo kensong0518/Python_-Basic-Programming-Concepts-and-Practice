@@ -162,10 +162,13 @@ function pickTpl({ lang, chapters, diffs, count }) {
  * 模板產生器只涵蓋部分章節（例如第 8 章沒有產生器、第 6 章指標題轉不出 Python），
  * 這些章節若只靠模板會出不滿一張卷，改用真題補足；每題都帶 src 標籤，來源一看就知道。
  */
-function topUp(qs, { lang, chapters, diffs, count }) {
+function topUp(qs, { lang, chapters, diffs, count }, from = 'real') {
   if (qs.length >= count) return { qs: qs.slice(0, count), topped: 0 };
   const seen = new Set(qs.map(q => String(q.q) + '###' + String(q.code ?? '')));
-  const fill = pickReal({ lang, chapters, diffs, count: (count - qs.length) * 4 });
+  const need = count - qs.length;
+  const fill = from === 'tpl'
+    ? pickTpl({ lang, chapters, diffs, count: need * 2 })
+    : pickReal({ lang, chapters, diffs, count: need * 4 });
   const extra = (fill ? fill.qs : []).filter(q => {
     const k = String(q.q) + '###' + String(q.code ?? '');
     if (seen.has(k)) return false;
@@ -184,7 +187,13 @@ router.get('/paper', (req, res) => {
     const mode = ['real', 'tpl', 'mix'].includes(req.query.mode) ? req.query.mode : 'real';
 
     let built, topped = 0;
-    if (mode === 'real') built = pickReal({ lang, chapters, diffs, count });
+    if (mode === 'real') {
+      const r = pickReal({ lang, chapters, diffs, count });
+      // 真題不足時（例如第 6 章指標題在 Python 下只有 45 題），用模板補滿
+      const u = topUp(r ? r.qs : [], { lang, chapters, diffs, count }, 'tpl');
+      topped = u.topped;
+      built = u.qs.length ? { relaxed: !!(r && r.relaxed), qs: u.qs } : null;
+    }
     else if (mode === 'tpl') {
       const t = pickTpl({ lang, chapters, diffs, count });
       const u = topUp(t ? t.qs : [], { lang, chapters, diffs, count });
@@ -201,6 +210,7 @@ router.get('/paper', (req, res) => {
     if (!built) return res.status(400).json({ error: '沒有符合條件的題目，請放寬條件' });
     res.json({
       lang, mode, chapters, diffs, count: built.qs.length, relaxed: !!built.relaxed, topped,
+      short: Math.max(0, count - built.qs.length),
       generatedAt: new Date().toISOString(),
       qs: built.qs.map((q, i) => ({
         no: i + 1, ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts,
