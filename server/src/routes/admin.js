@@ -105,50 +105,82 @@ function qbank2100() {
   return QBANK2100;
 }
 
-/** 從人工題庫抽一份考卷；同一份卷絕不重複同一題 */
-function pickFromQbank2100({ lang, chapter, count, diff }) {
+const shuffle = a => { const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b; };
+
+/** 真題：從人工題庫抽；章節與難度都可複選，不選就是全部 */
+function pickReal({ lang, chapters, diffs, count }) {
   let pool = qbank2100();
-  if (lang === 'python') pool = pool.filter(q => !q.code || q.pyCode);   // 有些指標題轉不了 Python
-  if (chapter) pool = pool.filter(q => q.ch === chapter);
+  if (lang === 'python') pool = pool.filter(q => !q.code || q.pyCode);   // 指標題轉不了 Python
+  if (chapters.length) pool = pool.filter(q => chapters.includes(q.ch));
   let relaxed = false;
-  if (diff) {
-    const byDiff = pool.filter(q => q.diff === diff);
-    if (byDiff.length >= count) pool = byDiff;
-    else { relaxed = true; pool = byDiff.concat(pool.filter(q => q.diff !== diff)); }
+  if (diffs.length) {
+    const hit = pool.filter(q => diffs.includes(q.diff));
+    if (hit.length >= count) pool = hit;
+    else { relaxed = true; pool = hit.concat(pool.filter(q => !diffs.includes(q.diff))); }
   }
-  const picked = [];
-  const bag = pool.slice();
-  for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
-  for (const q of bag) { if (picked.length >= count) break; picked.push(q); }
+  const picked = shuffle(pool).slice(0, count);
   if (!picked.length) return null;
-  return {
-    relaxed,
-    qs: picked.map(q => ({
-      ch: q.ch,
-      q: q.q,
-      code: lang === 'python' ? (q.pyCode ?? null) : (q.code ?? null),
-      opts: q.opts, a: q.a, exp: q.exp ?? '', detailedExp: '',
-    })),
-  };
+  return { relaxed, qs: picked.map(q => ({
+    ch: q.ch, q: q.q,
+    code: lang === 'python' ? (q.pyCode ?? null) : (q.code ?? null),
+    opts: q.opts, a: q.a, exp: q.exp ?? '', detailedExp: '', src: '真題',
+  })) };
+}
+
+/** 模板：用線上那套產生器即時生成，可以無限出卷 */
+function pickTpl({ lang, chapters, diffs, count }) {
+  const chs = chapters.length ? chapters : [null];
+  const dfs = diffs.length ? diffs : [null];
+  const out = [];
+  const seen = new Set();
+  // 章節與難度各組合輪流取，取到足量為止
+  for (let round = 0; round < 12 && out.length < count; round++) {
+    for (const ch of chs) for (const df of dfs) {
+      if (out.length >= count) break;
+      const built = buildExam({ lang, chapter: ch, count: Math.ceil(count / (chs.length * dfs.length)) + 4, diff: df });
+      if (!built) continue;
+      for (const q of built.qs) {
+        if (out.length >= count) break;
+        const k = String(q.q) + '###' + String(q.code ?? '');
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push({ ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts, a: q.a,
+                   exp: q.exp ?? '', detailedExp: q.detailedExp ?? '', src: '模板' });
+      }
+    }
+  }
+  if (!out.length) return null;
+  return { relaxed: false, qs: shuffle(out).slice(0, count) };
 }
 
 router.get('/paper', (req, res) => {
   try {
     const lang = req.query.lang === 'python' ? 'python' : 'cpp';
-    const chapter = req.query.chapter && req.query.chapter !== 'all' ? Number(req.query.chapter) : null;
-    const diff = req.query.diff ? Number(req.query.diff) : null;
     const count = Math.min(60, Math.max(5, Number(req.query.count) || 25));
-    const source = req.query.source === 'qbank2100' ? 'qbank2100' : 'bank';
-    const built = source === 'qbank2100'
-      ? pickFromQbank2100({ lang, chapter, count, diff })
-      : buildExam({ lang, chapter, count, diff });
-    if (!built) return res.status(400).json({ error: '題庫不足，請改章節或減少題數' });
+    const parseList = v => String(v || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
+    const chapters = parseList(req.query.chapters);
+    const diffs = parseList(req.query.diffs);
+    const mode = ['real', 'tpl', 'mix'].includes(req.query.mode) ? req.query.mode : 'real';
+
+    let built;
+    if (mode === 'real') built = pickReal({ lang, chapters, diffs, count });
+    else if (mode === 'tpl') built = pickTpl({ lang, chapters, diffs, count });
+    else {
+      const half = Math.floor(count / 2);
+      const r = pickReal({ lang, chapters, diffs, count: half });
+      const t = pickTpl({ lang, chapters, diffs, count: count - half });
+      const qs = shuffle([...(r ? r.qs : []), ...(t ? t.qs : [])]);
+      built = qs.length ? { relaxed: !!(r && r.relaxed), qs } : null;
+    }
+    if (!built) return res.status(400).json({ error: '沒有符合條件的題目，請放寬條件' });
     res.json({
-      lang, chapter, diff, source, count: built.qs.length, relaxed: !!built.relaxed,
+      lang, mode, chapters, diffs, count: built.qs.length, relaxed: !!built.relaxed,
       generatedAt: new Date().toISOString(),
       qs: built.qs.map((q, i) => ({
         no: i + 1, ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts,
-        a: q.a, exp: q.exp ?? '', detailedExp: q.detailedExp ?? '',
+        a: q.a, exp: q.exp ?? '', detailedExp: q.detailedExp ?? '', src: q.src ?? '',
       })),
     });
   } catch (err) {

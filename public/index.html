@@ -48,6 +48,25 @@ button{cursor:pointer;font-family:inherit}
 .src-pill.on{border-color:var(--green);background:var(--greenll);color:var(--green)}
 /* 老師出考卷 */
 .paper-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0;font-size:13px;font-weight:700;color:var(--dim)}
+.t-grid{display:grid;grid-template-columns:330px 1fr;gap:16px;margin-top:14px;align-items:start}
+@media(max-width:900px){.t-grid{grid-template-columns:1fr}}
+.t-sec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.t-title{font-size:14px;font-weight:800;margin-bottom:14px;color:var(--ink)}
+.t-lbl{font-size:12.5px;color:var(--dim);font-weight:700;margin-bottom:6px}
+.t-row{margin-bottom:14px}
+.mode-toggle,.t-langbar{display:flex;gap:6px;background:#f3f4f6;border:1.5px solid var(--line);border-radius:10px;padding:4px}
+.mt-btn{flex:1;padding:9px 4px;border-radius:7px;border:none;background:none;font-size:12.5px;font-weight:700;color:var(--dim);cursor:pointer}
+.mt-btn.on{background:var(--green);color:#fff}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-size:12px;font-weight:700;color:var(--dim);cursor:pointer}
+.pchip.on{background:var(--greenll);border-color:var(--green);color:var(--green)}
+.ver-toggle{display:flex;gap:6px}
+.ver-mini-btn{padding:6px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:700;color:var(--dim);cursor:pointer}
+.ver-mini-btn.on{background:var(--green);border-color:var(--green);color:#fff}
+.t-empty{text-align:center;padding:44px 10px;color:var(--muted);font-size:13px}
+.paper-src{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.paper-src.real{background:var(--greenll);color:var(--green)}
+.paper-src.tpl{background:#ede9fe;color:#5b21b6}
 .paper-ctl select,.paper-ctl input[type=text],.paper-ctl input[type=number]{padding:7px 10px;font-size:13px;font-weight:400}
 .paper-sheet{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 30px;margin-top:14px;line-height:1.75}
 .paper-head{text-align:center;border-bottom:2px solid #333;padding-bottom:12px;margin-bottom:18px}
@@ -555,32 +574,49 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       </div>
 
       <div class="admin-pane" id="admin-pane-paper">
-        <div class="admin-note">出一份紙本考卷，可直接列印或存成 PDF，答案卷會另外印一頁。這個功能只有管理員看得到。<br>
-          <strong>題庫來源</strong>二選一：「線上同題庫」是學生線上考試用的那一套，每次數字都不一樣，可以無限出卷；「人工題庫」是 2,100 題固定題目（每章 300 題），已逐題去除重複。</div>
-        <div class="paper-ctl no-print">
-          <label>題庫
-            <select id="paper-source" onchange="onPaperSourceChange()">
-              <option value="bank">線上同題庫（每次隨機生成）</option>
-              <option value="qbank2100">人工題庫（2,100 題）</option>
-            </select>
-          </label>
-          <label>語言
-            <select id="paper-lang"><option value="cpp">C/C++（含指標題）</option><option value="python">Python（略過指標題）</option></select>
-          </label>
-          <label>章節 <select id="paper-ch"></select></label>
-          <label>難度
-            <select id="paper-diff">
-              <option value="">不限</option><option value="1">⭐ 基礎</option>
-              <option value="2">⭐⭐ 進階</option><option value="3">⭐⭐⭐ 挑戰</option>
-            </select>
-          </label>
-          <label>題數 <input id="paper-count" type="number" min="5" max="60" value="25" style="width:72px"></label>
-          <label>卷別 <input id="paper-title" type="text" value="" placeholder="例：第一次段考" style="width:150px"></label>
-          <button class="btn btn-green btn-sm" onclick="makePaper()">產生考卷</button>
-          <button class="btn btn-outline btn-sm" onclick="window.print()" id="paper-print" disabled>列印 / 存 PDF</button>
-          <label style="font-weight:400"><input type="checkbox" id="paper-showkey" checked onchange="togglePaperKey()"> 一併印出答案卷</label>
+        <div class="admin-note">出一份紙本練習卷，可直接列印、存成 PDF 或匯出 CSV，答案與解析可切換要不要印。這個功能只有管理員看得到。</div>
+        <div class="t-grid no-print">
+          <div class="t-sec">
+            <div class="t-title">⚙️ 出題設定</div>
+            <div class="t-row">
+              <div class="t-lbl">出題模式</div>
+              <div class="mode-toggle">
+                <button class="mt-btn on" id="tm-real" onclick="setTeacherMode('real')">📖 真題</button>
+                <button class="mt-btn" id="tm-tpl" onclick="setTeacherMode('tpl')">🎲 模板</button>
+                <button class="mt-btn" id="tm-mix" onclick="setTeacherMode('mix')">🔀 混合</button>
+              </div>
+              <div id="tm-note" style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:400"></div>
+            </div>
+            <div class="t-row"><div class="t-lbl">班級名稱</div>
+              <input type="text" id="t-class" placeholder="例：高一甲班"></div>
+            <div class="t-row"><div class="t-lbl">題數：<span id="t-cnt-lbl">10</span> 題</div>
+              <input type="range" min="5" max="60" step="5" value="10" id="t-cnt" style="width:100%"
+                     oninput="document.getElementById('t-cnt-lbl').textContent=this.value"></div>
+            <div class="t-row"><div class="t-lbl">章節（不選 = 全部）</div><div class="chip-row" id="t-ch-row"></div></div>
+            <div class="t-row"><div class="t-lbl">難度（不選 = 全部）</div><div class="chip-row" id="t-diff-row"></div></div>
+            <div class="t-row"><div class="t-lbl">💻 程式語言</div>
+              <div class="t-langbar">
+                <button class="mt-btn on" id="tl-cpp" onclick="setTeacherLang('cpp')">🅒 C / C++</button>
+                <button class="mt-btn" id="tl-py" onclick="setTeacherLang('python')">🐍 Python</button>
+              </div></div>
+            <button class="btn btn-green full" onclick="teacherGen()">🎲 隨機出題</button>
+          </div>
+          <div class="t-sec">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+              <div class="t-title" style="margin:0">📄 練習卷預覽</div>
+              <div class="ver-toggle hidden" id="ver-toggle">
+                <button class="ver-mini-btn on" id="vb-s" onclick="pickVer('student')">📝 純題目</button>
+                <button class="ver-mini-btn" id="vb-t" onclick="pickVer('teacher')">📖 含解析</button>
+              </div>
+            </div>
+            <div class="t-empty" id="t-empty"><div style="font-size:34px;margin-bottom:8px">📄</div>點左邊的「隨機出題」</div>
+            <div id="paper-out"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" class="hidden" id="t-actions">
+              <button class="btn btn-outline btn-sm" onclick="printWS()">🖨️ 列印 / 存 PDF</button>
+              <button class="btn btn-outline btn-sm" onclick="dlPaperCSV()">📥 匯出 CSV</button>
+            </div>
+          </div>
         </div>
-        <div id="paper-out"></div>
       </div>
     </div>
 
@@ -2939,6 +2975,23 @@ function difficultyOf(q){
   // ⭐⭐ 進階：其餘（4-8 行程式碼追蹤、中等複雜度）
   return 2;
 }
+/* 學生出題設定的語言與難度切換。
+   今天移除 AI 出題時，這兩個函式夾在被刪的區間裡一起被刪掉了，
+   畫面上的按鈕變成按了沒反應（ReferenceError），現在補回來。 */
+function pickLang(l){
+  G.lang = l;
+  document.getElementById('lang-cpp').classList.toggle('on', l==='cpp');
+  document.getElementById('lang-py').classList.toggle('on', l==='python');
+  save();
+}
+function pickDiff(d){
+  G.diff = d;
+  [1,2,3].forEach(i => {
+    document.getElementById('diff-'+i).classList.toggle('on', i === d);
+  });
+  save();
+}
+
 /* ============ AUTO INIT（已移除登入流程，直接進入考試） ============ */
 function updateLocalViews(){
   try {
@@ -3027,72 +3080,178 @@ function adminTab(name){
 
 /* ④ 老師出考卷（只有管理員看得到這個分頁，後端 /api/admin/paper 也只收管理員） */
 let PAPER = null;
-/* 人工題庫多了第 8 章（資料結構），章節清單要跟著題庫來源換 */
-const PAPER_CHS_2100 = [
+const TCH = [
   {id:2,name:'程式基礎概念',icon:'📖'},{id:3,name:'流程控制',icon:'🔀'},
   {id:4,name:'陣列與字串',icon:'📦'},{id:5,name:'函式與範疇',icon:'⚙️'},
   {id:6,name:'指標',icon:'🔗'},{id:7,name:'排序與搜尋',icon:'🔍'},
   {id:8,name:'資料結構',icon:'🗂️'},
 ];
-function paperSource(){ return document.getElementById('paper-source').value; }
-function initPaperTab(){ onPaperSourceChange(true); }
-function onPaperSourceChange(keep){
-  const sel = document.getElementById('paper-ch');
-  const prev = keep ? null : sel.value;
-  const list = paperSource() === 'qbank2100' ? PAPER_CHS_2100 : CHS;
-  sel.innerHTML = '<option value="all">全部章節</option>' +
-    list.map(c => `<option value="${c.id}">${escapeHtml(c.icon ? c.icon + ' ' : '')}第${c.id}章 ${escapeHtml(c.name)}</option>`).join('');
-  if(prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+const TDIFF = [{id:1,name:'⭐ 基礎'},{id:2,name:'⭐⭐ 進階'},{id:3,name:'⭐⭐⭐ 挑戰'}];
+const TP = { mode:'real', lang:'cpp', chs:[], diffs:[], ver:'student' };
+const MODE_NOTE = {
+  real:'從 2,100 題人工題庫抽（每章 300 題，題目固定）',
+  tpl :'用線上那套產生器即時生成，每次數字都不同，可以無限出卷',
+  mix :'一半真題、一半模板，各抽一半後打散',
+};
+
+function initPaperTab(){
+  const cr = document.getElementById('t-ch-row');
+  if(!cr.children.length){
+    cr.innerHTML = TCH.map(c=>`<button class="pchip" data-ch="${c.id}" onclick="toggleChip('ch',${c.id})">${c.icon} 第${c.id}章</button>`).join('');
+    document.getElementById('t-diff-row').innerHTML =
+      TDIFF.map(d=>`<button class="pchip" data-diff="${d.id}" onclick="toggleChip('diff',${d.id})">${d.name}</button>`).join('');
+  }
+  setTeacherMode(TP.mode);
 }
-async function makePaper(){
-  const lang = document.getElementById('paper-lang').value;
-  const ch = document.getElementById('paper-ch').value;
-  const diff = document.getElementById('paper-diff').value;
-  const count = document.getElementById('paper-count').value;
+function toggleChip(kind, id){
+  const arr = kind==='ch' ? TP.chs : TP.diffs;
+  const i = arr.indexOf(id);
+  if(i>=0) arr.splice(i,1); else arr.push(id);
+  document.querySelector(`[data-${kind}="${id}"]`).classList.toggle('on', i<0);
+}
+function setTeacherMode(m){
+  TP.mode = m;
+  ['real','tpl','mix'].forEach(x=>document.getElementById('tm-'+x).classList.toggle('on', x===m));
+  document.getElementById('tm-note').textContent = MODE_NOTE[m];
+}
+function setTeacherLang(l){
+  TP.lang = l;
+  document.getElementById('tl-cpp').classList.toggle('on', l==='cpp');
+  document.getElementById('tl-py').classList.toggle('on', l==='python');
+  if(PAPER) toast(l==='python' ? '🐍 已切換為 Python，請重新出題' : '🅒 已切換為 C/C++，請重新出題');
+}
+function pickVer(v){
+  TP.ver = v;
+  document.getElementById('vb-s').classList.toggle('on', v==='student');
+  document.getElementById('vb-t').classList.toggle('on', v==='teacher');
+  if(PAPER) renderPaper();
+}
+
+async function teacherGen(){
+  const count = Number(document.getElementById('t-cnt').value);
   const out = document.getElementById('paper-out');
+  document.getElementById('t-empty').classList.add('hidden');
   out.innerHTML = '<div class="admin-note">產生中…</div>';
   try{
-    const r = await apiFetch(`/api/admin/paper?source=${paperSource()}&lang=${lang}&chapter=${ch}&diff=${diff}&count=${count}`);
+    const qs = new URLSearchParams({ mode:TP.mode, lang:TP.lang, count:String(count),
+      chapters:TP.chs.join(','), diffs:TP.diffs.join(',') });
+    const r = await apiFetch('/api/admin/paper?' + qs.toString());
     PAPER = r;
     renderPaper();
-    document.getElementById('paper-print').disabled = false;
-    if(r.relaxed) toast('此難度題目不足，已混入其他難度補滿');
-    if(r.count < Number(count)) toast(`這個章節與難度最多只出得到 ${r.count} 題`);
+    document.getElementById('ver-toggle').classList.remove('hidden');
+    document.getElementById('t-actions').classList.remove('hidden');
+    if(r.relaxed) toast('符合難度的題目不足，已混入其他難度補滿');
+    if(r.count < count) toast(`這些條件最多只出得到 ${r.count} 題`);
+    else toast(`已出 ${r.count} 題，可切換右上角「純題目／含解析」`);
   }catch(e){
+    PAPER = null;
     out.innerHTML = `<div class="admin-note" style="color:var(--red)">${escapeHtml(e.message)}</div>`;
-    document.getElementById('paper-print').disabled = true;
+    document.getElementById('t-actions').classList.add('hidden');
+    document.getElementById('ver-toggle').classList.add('hidden');
   }
 }
-function togglePaperKey(){ if(PAPER) renderPaper(); }
+
+function paperMeta(){
+  const chName = TP.chs.length ? TP.chs.map(c=>'第'+c+'章').join('、') : '全部章節';
+  const dName  = TP.diffs.length ? TP.diffs.map(d=>({1:'基礎',2:'進階',3:'挑戰'}[d])).join('、') : '不限難度';
+  const mName  = {real:'真題',tpl:'模板',mix:'混合'}[PAPER.mode] || '';
+  return { chName, dName, mName };
+}
 function renderPaper(){
-  const r = PAPER, L = 'ABCD';
-  const title = document.getElementById('paper-title').value.trim();
-  const chList = r.source === 'qbank2100' ? PAPER_CHS_2100 : CHS;
-  const chName = r.chapter ? (chList.find(c => c.id === r.chapter)||{}).name || ('第'+r.chapter+'章') : '全部章節';
-  const diffName = {1:'基礎',2:'進階',3:'挑戰'}[r.diff] || '不限難度';
-  const showKey = document.getElementById('paper-showkey').checked;
+  const r = PAPER, L = 'ABCD', wa = TP.ver === 'teacher';
+  const cls = document.getElementById('t-class').value.trim() || '____________';
+  const { chName, dName, mName } = paperMeta();
   const qs = r.qs.map(q => `
     <div class="paper-q">
-      <div class="pq">${q.no}. ${q.q}</div>
+      <div class="pq">${q.no}. ${q.q}${q.src?`<span class="paper-src ${q.src==='真題'?'real':'tpl'}">${q.src}</span>`:''}</div>
       ${q.code ? `<pre>${escapeHtml(q.code)}</pre>` : ''}
-      <div class="paper-opts">${q.opts.map((o,i) => `<div>(${L[i]}) ${o}</div>`).join('')}</div>
+      <div class="paper-opts">${q.opts.map((o,i) =>
+        `<div${wa && i===q.a ? ' style="color:var(--green);font-weight:700"' : ''}>(${L[i]}) ${o}${wa && i===q.a ? ' ✓' : ''}</div>`).join('')}</div>
+      ${wa && q.exp ? `<div class="paper-exp" style="margin-top:6px"><div>${q.exp}</div></div>` : ''}
     </div>`).join('');
   const key = `
     <div class="paper-key">
-      <h4>答案卷　${escapeHtml(title || '')}</h4>
+      <h4>答案卷</h4>
       <div class="paper-key-grid">${r.qs.map(q => `<span>${q.no}. ${L[q.a]}</span>`).join('')}</div>
-      <div class="paper-exp">${r.qs.map(q => `<div><strong>${q.no}.</strong> (${L[q.a]}) ${q.exp || ''}</div>`).join('')}</div>
     </div>`;
   document.getElementById('paper-out').innerHTML = `
     <div class="paper-sheet">
       <div class="paper-head">
-        <h3>${escapeHtml(title || '程式能力檢測')}</h3>
-        <div class="paper-meta">${r.lang === 'python' ? 'Python' : 'C/C++'}　${escapeHtml(chName)}　${diffName}　共 ${r.count} 題　每題 ${(100/r.count).toFixed(1)} 分</div>
+        <h3>程式能力檢測練習卷${wa ? '（含解析）' : ''}</h3>
+        <div class="paper-meta">${r.lang === 'python' ? '🐍 Python' : '🅒 C/C++'}　${escapeHtml(chName)}　${dName}　${mName}　共 ${r.count} 題　每題 ${(100/r.count).toFixed(1)} 分</div>
       </div>
-      <div class="paper-fields no-print-fields"><span>班級：____________</span><span>座號：________</span><span>姓名：____________________</span><span>分數：________</span></div>
+      <div class="paper-fields no-print-fields"><span>班級：${escapeHtml(cls)}</span><span>座號：________</span><span>姓名：____________________</span><span>分數：________</span></div>
       ${qs}
-      ${showKey ? key : ''}
+      ${wa ? key : ''}
     </div>`;
+}
+
+/* 列印：另開一頁，只有考卷本身，不受後台版面影響 */
+function printWS(){
+  if(!PAPER) return;
+  const L='ABCD', wa = TP.ver==='teacher';
+  const cls = document.getElementById('t-class').value.trim() || '____________';
+  const date = new Date().toLocaleDateString('zh-TW');
+  const { chName, dName, mName } = paperMeta();
+  const body = PAPER.qs.map(q => `
+    <div class="q"><div class="qn">${q.no}.</div>
+      <div class="qt">${q.q}</div>
+      ${q.code ? `<pre class="code">${escapeHtml(q.code)}</pre>` : ''}
+      <div class="opts">${q.opts.map((o,i)=>`<div class="opt${wa&&i===q.a?' ans':''}">(${L[i]}) ${o}${wa&&i===q.a?' ✓':''}</div>`).join('')}</div>
+      ${wa && q.exp ? `<div class="exp">${q.exp}</div>` : ''}
+    </div>`).join('');
+  const keyGrid = `<div class="ans-sheet"><h4>答案卷</h4><div class="ans-grid">${
+    PAPER.qs.map(q=>`<div class="ans-cell"><div class="n">${q.no}</div><div class="a">${L[q.a]}</div></div>`).join('')}</div></div>`;
+  const w = window.open('', '_blank');
+  if(!w){ toast('瀏覽器擋住了新視窗，請允許彈出視窗後再試'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><title>程式能力檢測練習卷</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Noto Sans TC",sans-serif;color:#111;padding:28px 36px;max-width:820px;margin:0 auto;line-height:1.75}
+.hdr{border-bottom:2.5px solid #2d6a4f;padding-bottom:12px;margin-bottom:20px}
+.ttl{font-size:21px;font-weight:700;color:#2d6a4f}
+.meta{display:flex;gap:22px;font-size:12.5px;color:#555;margin-top:6px;flex-wrap:wrap}
+.fields{display:flex;gap:26px;font-size:13px;margin:12px 0 20px}
+.q{margin-bottom:20px;page-break-inside:avoid}
+.qn{font-weight:700;color:#2d6a4f;font-size:13.5px;margin-bottom:2px}
+.qt{font-size:13.5px;margin-bottom:6px}
+pre.code{background:#f5f6f7;border:1px solid #ddd;border-radius:6px;padding:9px 13px;margin:6px 0;
+ font-family:"Courier New",monospace;font-size:12.5px;line-height:1.6;white-space:pre;overflow-x:auto}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px}
+.opt{font-size:13px}.opt.ans{color:#2d6a4f;font-weight:700}
+.exp{margin-top:7px;padding:9px 13px;background:#e8f5e9;border-left:3px solid #2d6a4f;
+ font-size:12.5px;color:#1b5e20;border-radius:0 6px 6px 0;white-space:pre-wrap}
+.ans-sheet{margin-top:34px;border-top:2px dashed #bbb;padding-top:18px;page-break-before:always}
+.ans-sheet h4{font-size:16px;margin-bottom:10px;color:#2d6a4f}
+.ans-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+.ans-cell{border:1px solid #ddd;border-radius:7px;padding:7px;text-align:center}
+.ans-cell .n{font-size:12px;color:#666}.ans-cell .a{font-size:17px;font-weight:800;color:#2d6a4f}
+@media print{body{padding:18px 24px}.q{page-break-inside:avoid}}</style></head><body>
+<div class="hdr"><div class="ttl">💻 程式能力檢測練習卷｜${PAPER.lang==='python'?'🐍 Python 版':'🅒 C/C++ 版'}${wa?'（含解析）':''}</div>
+<div class="meta"><span>${escapeHtml(chName)}</span><span>${dName}</span><span>${mName}</span><span>共 ${PAPER.count} 題</span><span>${date}</span></div></div>
+<div class="fields"><span>班級：${escapeHtml(cls)}</span><span>座號：________</span><span>姓名：____________________</span><span>分數：________</span></div>
+${body}${wa?keyGrid:''}
+</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(), 500);
+}
+
+/* 匯出 CSV：Excel 開得開，所以加 BOM */
+function dlPaperCSV(){
+  if(!PAPER) return;
+  const L='ABCD', wa = TP.ver==='teacher';
+  const strip = h => String(h ?? '').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'')
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/&nbsp;/g,' ');
+  const esc = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const rows = [['題號','章節','來源','題目','程式碼','選項A','選項B','選項C','選項D','正確答案', wa ? '解析' : '']];
+  PAPER.qs.forEach(q => rows.push([q.no, '第'+q.ch+'章', q.src||'', strip(q.q), q.code||'',
+    ...q.opts.map(strip), L[q.a], wa ? strip(q.exp) : '']));
+  const csv = '﻿' + rows.map(r => r.map(esc).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = `練習卷_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+  toast('已匯出 CSV');
 }
 
 function adminSetPendingCount(n){
