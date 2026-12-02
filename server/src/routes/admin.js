@@ -143,16 +143,35 @@ function pickTpl({ lang, chapters, diffs, count }) {
       if (!built) continue;
       for (const q of built.qs) {
         if (out.length >= count) break;
-        const k = String(q.q) + '###' + String(q.code ?? '');
+        // 產生器把 C++ 放 code、Python 放 pyCode；依語言取對應那一份，
+        // 否則 Python 卷會印出 C++ 程式碼（題幹寫 Python、程式卻是 printf）。
+        const code = (lang === 'python' ? q.pyCode : q.code) ?? null;
+        if (lang === 'python' && q.code && !q.pyCode) continue;   // 轉不出 Python 的題目不出
+        const k = String(q.q) + '###' + String(code ?? '');
         if (seen.has(k)) continue;
         seen.add(k);
-        out.push({ ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts, a: q.a,
+        out.push({ ch: q.ch, q: q.q, code, opts: q.opts, a: q.a,
                    exp: q.exp ?? '', detailedExp: q.detailedExp ?? '', src: '模板' });
       }
     }
   }
-  if (!out.length) return null;
   return { relaxed: false, qs: shuffle(out).slice(0, count) };
+}
+
+/**
+ * 模板產生器只涵蓋部分章節（例如第 8 章沒有產生器、第 6 章指標題轉不出 Python），
+ * 這些章節若只靠模板會出不滿一張卷，改用真題補足；每題都帶 src 標籤，來源一看就知道。
+ */
+function topUp(qs, { lang, chapters, diffs, count }) {
+  if (qs.length >= count) return { qs: qs.slice(0, count), topped: 0 };
+  const seen = new Set(qs.map(q => String(q.q) + '###' + String(q.code ?? '')));
+  const fill = pickReal({ lang, chapters, diffs, count: (count - qs.length) * 4 });
+  const extra = (fill ? fill.qs : []).filter(q => {
+    const k = String(q.q) + '###' + String(q.code ?? '');
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  }).slice(0, count - qs.length);
+  return { qs: shuffle(qs.concat(extra)), topped: extra.length };
 }
 
 router.get('/paper', (req, res) => {
@@ -164,19 +183,24 @@ router.get('/paper', (req, res) => {
     const diffs = parseList(req.query.diffs);
     const mode = ['real', 'tpl', 'mix'].includes(req.query.mode) ? req.query.mode : 'real';
 
-    let built;
+    let built, topped = 0;
     if (mode === 'real') built = pickReal({ lang, chapters, diffs, count });
-    else if (mode === 'tpl') built = pickTpl({ lang, chapters, diffs, count });
-    else {
+    else if (mode === 'tpl') {
+      const t = pickTpl({ lang, chapters, diffs, count });
+      const u = topUp(t ? t.qs : [], { lang, chapters, diffs, count });
+      topped = u.topped;
+      built = u.qs.length ? { relaxed: false, qs: u.qs } : null;
+    } else {
       const half = Math.floor(count / 2);
       const r = pickReal({ lang, chapters, diffs, count: half });
       const t = pickTpl({ lang, chapters, diffs, count: count - half });
-      const qs = shuffle([...(r ? r.qs : []), ...(t ? t.qs : [])]);
-      built = qs.length ? { relaxed: !!(r && r.relaxed), qs } : null;
+      const u = topUp([...(r ? r.qs : []), ...(t ? t.qs : [])], { lang, chapters, diffs, count });
+      topped = u.topped;
+      built = u.qs.length ? { relaxed: !!(r && r.relaxed), qs: u.qs } : null;
     }
     if (!built) return res.status(400).json({ error: '沒有符合條件的題目，請放寬條件' });
     res.json({
-      lang, mode, chapters, diffs, count: built.qs.length, relaxed: !!built.relaxed,
+      lang, mode, chapters, diffs, count: built.qs.length, relaxed: !!built.relaxed, topped,
       generatedAt: new Date().toISOString(),
       qs: built.qs.map((q, i) => ({
         no: i + 1, ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts,
