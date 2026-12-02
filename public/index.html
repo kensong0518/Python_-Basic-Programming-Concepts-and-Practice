@@ -527,7 +527,6 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         <button class="admin-tab on" id="admin-tab-pending" onclick="adminTab('pending')">① 審核申請<span class="cnt" id="admin-pending-count">0</span></button>
         <button class="admin-tab" id="admin-tab-list" onclick="adminTab('list')">② 學生名單</button>
         <button class="admin-tab" id="admin-tab-scores" onclick="adminTab('scores')">③ 成績紀錄</button>
-        <button class="admin-tab" id="admin-tab-paper" onclick="adminTab('paper')">④ 老師出考卷</button>
       </div>
 
       <div class="admin-pane on" id="admin-pane-pending">
@@ -3069,8 +3068,11 @@ async function loadApcsContent(){
 /* 三個分頁各管一件事：① 審核申請（待審）② 學生名單（已審）③ 成績紀錄 */
 function adminTab(name){
   ['pending','list','scores','paper'].forEach(n => {
-    document.getElementById('admin-tab-'+n).classList.toggle('on', n===name);
-    document.getElementById('admin-pane-'+n).classList.toggle('on', n===name);
+    // 老師出考卷只從上方導覽列進入，後台沒有它的分頁按鈕，所以要容許按鈕不存在
+    const tab = document.getElementById('admin-tab-'+n);
+    if(tab) tab.classList.toggle('on', n===name);
+    const pane = document.getElementById('admin-pane-'+n);
+    if(pane) pane.classList.toggle('on', n===name);
   });
   if(name==='pending') loadAdminPending();
   if(name==='list'){ loadAdminSchools(); loadAdminStudents(); }
@@ -3078,7 +3080,7 @@ function adminTab(name){
   if(name==='paper') initPaperTab();
 }
 
-/* ④ 老師出考卷（只有管理員看得到這個分頁，後端 /api/admin/paper 也只收管理員） */
+/* 老師出考卷（只從上方導覽列進入，後端 /api/admin/paper 也只收管理員） */
 let PAPER = null;
 const TCH = [
   {id:2,name:'程式基礎概念',icon:'📖'},{id:3,name:'流程控制',icon:'🔀'},
