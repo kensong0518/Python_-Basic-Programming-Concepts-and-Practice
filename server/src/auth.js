@@ -25,25 +25,41 @@ export async function verifyGoogleIdToken(idToken) {
   };
 }
 
+/** ADMIN_EMAILS 白名單（逗號分隔，不分大小寫） */
+function isAdminEmail(email) {
+  return (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(String(email || '').toLowerCase());
+}
+
 /** 依 google_sub 查詢或建立使用者；管理員白名單信箱自動核准為 admin */
 export async function findOrCreateUser({ sub, email, name, picture }) {
   const pool = getPool();
   const [rows] = await pool.query('SELECT * FROM users WHERE google_sub = ?', [sub]);
   if (rows.length > 0) {
-    // 只同步頭像；姓名以使用者自己填寫的為準（填過學校代表已確認過姓名），不再被 Google 顯示名稱蓋掉
-    if (rows[0].school && rows[0].class_name) {
-      await pool.query('UPDATE users SET picture = ? WHERE id = ?', [picture, rows[0].id]);
-      return { ...rows[0], picture };
+    let user = rows[0];
+    // 白名單每次登入都檢查一次：把信箱加進 ADMIN_EMAILS 之後，已經登入過的舊帳號
+    // 也會在下次登入時升級成管理員（原本只在建立帳號時檢查，舊帳號會一直卡在 student）。
+    if (user.role !== 'admin' && isAdminEmail(user.email)) {
+      await pool.query(
+        "UPDATE users SET role = 'admin', approval_status = 'approved', approved_at = COALESCE(approved_at, ?) WHERE id = ?",
+        [new Date(), user.id]
+      );
+      console.log(`[auth] ${user.email} 在白名單內，已升級為管理員`);
+      user = { ...user, role: 'admin', approval_status: 'approved' };
     }
-    await pool.query('UPDATE users SET name = ?, picture = ? WHERE id = ?', [name, picture, rows[0].id]);
-    return { ...rows[0], name, picture };
+    // 只同步頭像；姓名以使用者自己填寫的為準（填過學校代表已確認過姓名），不再被 Google 顯示名稱蓋掉
+    if (user.school && user.class_name) {
+      await pool.query('UPDATE users SET picture = ? WHERE id = ?', [picture, user.id]);
+      return { ...user, picture };
+    }
+    await pool.query('UPDATE users SET name = ?, picture = ? WHERE id = ?', [name, picture, user.id]);
+    return { ...user, name, picture };
   }
 
-  const adminEmails = (process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map(s => s.trim().toLowerCase())
-    .filter(Boolean);
-  const isAdmin = adminEmails.includes(email.toLowerCase());
+  const isAdmin = isAdminEmail(email);
 
   const [result] = await pool.query(
     `INSERT INTO users (google_sub, email, name, picture, role, approval_status, approved_at)

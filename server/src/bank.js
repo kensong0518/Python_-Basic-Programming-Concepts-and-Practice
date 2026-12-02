@@ -50,7 +50,8 @@ export function getBank() {
 
   const names = Object.keys(sandbox);
   const factory = new Function(...names, code +
-    '\n;return { CHS, generateDerived, pickExamBalanced, buildDetailedExp, difficultyOf, isWellFormed };');
+    '\n;return { CHS, GEN, generateDerived, pickExamBalanced, buildDetailedExp, difficultyOf,'
+    + ' isWellFormed, applyPostFix, localizeQuestion, toPython, hasCResidue, mk };');
   _bank = factory(...names.map(n => sandbox[n]));
 
   for (const fn of ['generateDerived', 'pickExamBalanced', 'buildDetailedExp']) {

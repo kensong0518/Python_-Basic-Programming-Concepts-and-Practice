@@ -25,15 +25,10 @@
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 
-const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-const code = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
-const stub = new Proxy({}, { get:(t,k)=> k==='classList'?{add(){},remove(){},toggle(){},contains:()=>false}:(k==='style'?{}:(['textContent','innerHTML','value'].includes(k)?'':()=>stub)), set:()=>true });
-globalThis.document={getElementById:()=>stub,querySelector:()=>stub,querySelectorAll:()=>[],addEventListener(){},body:stub,documentElement:stub,readyState:'complete',createElement:()=>stub};
-globalThis.window=globalThis; globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
-globalThis.requestAnimationFrame=cb=>setTimeout(cb,0); globalThis.fetch=async()=>{throw new Error('no net')};
-const api = new Function(code+'\n;return {GEN,generateDerived,pickExamBalanced,difficultyOf,isWellFormed,localizeQuestion,applyPostFix,toPython,CHS,hasCResidue};')();
-
-
+// 題庫與 DOM 替身都由 server/src/bank.js 提供，和伺服器用的是同一份，
+// 避免兩邊的沙箱各自演化（曾經就是這樣讓驗證腳本單方面壞掉）。
+const { getBank } = await import(new URL('../server/src/bank.js', import.meta.url));
+const api = getBank();
 
 const TMP='/tmp/vfy'; fs.mkdirSync(TMP,{recursive:true});
 const strip = h => String(h).replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();

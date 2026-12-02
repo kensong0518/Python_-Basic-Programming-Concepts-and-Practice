@@ -15,7 +15,10 @@ proj/
 │  ├─ private_content/apcs.html ← 你的 APCS 教材原始檔（已移出 public，不會被直接下載）
 │  ├─ schema.sql          ← TiDB 資料表結構
 │  └─ .env.example        ← 環境變數範本
-└─ tests/verify-questions.mjs ← 題庫自動驗證工具（已確認 0% 錯誤率）
+└─ tools/
+   ├─ verify-bank.mjs          ← 題庫三層驗證（實跑 + 獨立驗算 + 結構）
+   ├─ verify-oracle.py         ← 文字題的獨立算式（28 類）
+   └─ verify-parameterized.py  ← 參數化題只讀題幹重算一次答案
 ```
 
 ## ⚠️ 重要：這個 repo 是公開的，教材原始檔不在這裡
@@ -29,16 +32,20 @@ proj/
 不要透過這個公開 GitHub repo 來帶這個檔案。
 
 ## 已完成項目
-1. **題庫錯誤率 0%**：182 個產生器、抽樣數千題（C++／Python 兩種模式），全部用真實編譯執行（g++／python3）驗證答案正確，`N=30 node tests/verify-questions.mjs` 可重跑確認。
+1. **題庫錯誤率 0%**：185 個產生器、抽樣數千題（C++／Python 兩種模式），全部用真實編譯執行（g++／python3）驗證答案正確，`node tools/verify-bank.mjs 350 1 5` 可重跑確認。
+   其中 93 個產生器是「參數化」的（每次題目與數字都不同、答案由程式算出來），另外 92 個是觀念定義題（答案固定，性質上就只有一種問法）。
 2. **TiDB 免費版**：採用 TiDB Cloud Starter（5GB 儲存 + 每月 5000 萬 Request Units，永久免費），`schema.sql` 已備好資料表。
 3. **Google 登入**：`public/index.html` 右上角「使用 Google 登入」按鈕，後端驗證 ID Token 真偽後核發自家 session（httpOnly cookie，前端拿不到、不怕被偷）。
-4. **管理員角色**：在 `.env` 的 `ADMIN_EMAILS` 填入你的 Google 信箱，首次用該帳號登入即自動成為管理員，可見「🛠️ 管理後台」分頁。
+4. **管理員角色**：在 `.env`（Render 上是 Environment）的 `ADMIN_EMAILS` 填入 Google 信箱，該帳號登入後即為管理員，可見「🛠️ 管理後台」分頁。
+   多個管理員用逗號分隔，例如 `ADMIN_EMAILS=a@gmail.com,b@school.edu.tw`，不分大小寫。
+   白名單是**每次登入都檢查**，所以把信箱加進去之後，已經登入過的舊帳號也會在下次登入時自動升級成管理員。
 5. **成績查詢**：學生交卷後自動同步成績到後端；管理後台可看全體學生的所有成績，並一鍵匯出 CSV。
 6. **學生審核流程**：新學生登入後狀態為「審核中」，在管理後台核准／拒絕；只有已核准的學生（及管理員）才能看到「📚 教材」分頁。
-7. **APCS 教材保護**：原始檔移出 public 目錄、僅能透過已登入＋已核准的後端路由取得；已停用頁面內建列印按鈕與 Ctrl+P／右鍵選單，並疊加「姓名＋Email＋時間」浮水印。
+7. **APCS 教材保護**：原始檔移出 public 目錄、僅能透過已登入＋已核准的後端路由取得；已停用頁面內建列印按鈕與 Ctrl+P／右鍵選單；每次開啟都寫入 `apcs_access_log`（誰、何時、來源 IP），外流時可從紀錄追查。
+8. **成績不可偽造**：考卷由伺服器出題並保管答案，前端拿不到答案，分數也由伺服器重算後才寫入；同一份考卷只能交一次。伺服器不接受前端上傳任何題目或答案。
 
 ## ⚠️ 誠實說明：保護限制
-網頁內容只要能在瀏覽器顯示，技術上就不可能做到 100% 防下載（使用者仍可用瀏覽器開發者工具另存）。上述措施能擋掉「一般使用者隨手下載／列印」，並在外流時可用浮水印追查來源，但無法防止蓄意繞過的人。這是網頁技術的物理限制，不是系統漏洞。
+網頁內容只要能在瀏覽器顯示，技術上就不可能做到 100% 防下載（使用者仍可用瀏覽器開發者工具另存）。上述措施能擋掉「一般使用者隨手下載／列印」，並可用存取紀錄追查是誰在什麼時候開過，但無法防止蓄意繞過的人。這是網頁技術的物理限制，不是系統漏洞。
 
 ## 部署前你需要準備的 3 件事
 
@@ -84,12 +91,14 @@ npm start
 4. 在 **Environment Variables** 區塊，把 `server/.env.example` 裡的每一項都加進去（填你自己申請到的 TiDB／Google OAuth 實際值；`PORT` 可以不用填，Render 會自動指定）。
 5. 按 **Create Web Service**，等它跑完 build（第一次大約 1-2 分鐘），Render 會給你一個固定網址，例如 `https://xxx.onrender.com`，這就是你要的實際能跑的網址。
 6. 回到 Google Cloud Console，把這個 `https://xxx.onrender.com` 加進 OAuth 用戶端的「已授權的 JavaScript 來源」。
-7. 透過 Render 的 **Shell**（Web Service 頁面裡有）或其檔案上傳功能，把 `apcs.html`（你的 APCS 教材原始檔，**不在這個公開 repo 裡**，見上一節說明）上傳到伺服器的 `server/private_content/apcs.html` 路徑。
+7. 把 `apcs.html`（你的 APCS 教材原始檔，**不在這個公開 repo 裡**，見上一節說明）上傳到 Render 的
+   **Environment → Secret Files**，檔名就填 `apcs.html`（Render 的 Secret Files 不支援子目錄，會掛載在 `/etc/secrets/apcs.html`，程式會自動優先讀這個路徑）。
+   教材更新時要回到這裡重新上傳覆蓋，它不會隨著 git push 一起部署。
 
 完成以上，這個網址就是正式可用、同學可以直接打開來用的網站。
 
 ## 我做過的驗證（誠實交代，哪些測過、哪些受限於沙盒環境無法測）
-- ✅ 題庫產生器：182 個皆以真實編譯/執行驗證，0% 錯誤率（可重跑 `tests/verify-questions.mjs` 確認）
+- ✅ 題庫產生器：185 個皆以真實編譯/執行驗證，0% 錯誤率（可重跑 `node tools/verify-bank.mjs` 確認）
 - ✅ 所有後端檔案語法檢查通過；伺服器可正常啟動、提供靜態網站、健康檢查端點正常
 - ✅ 權限中介層（未登入／審核中／已核准／管理員）邏輯以單元測試逐一驗證全部通過
 - ✅ APCS 教材的列印按鈕停用邏輯，用 jsdom 實際載入注入後的 HTML 驗證兩個按鈕都被正確停用

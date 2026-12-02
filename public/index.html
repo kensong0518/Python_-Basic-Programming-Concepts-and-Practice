@@ -591,6 +591,75 @@ const mk = (correct, wrongs) => {
   return { opts: all, a: all.indexOf(c) };
 };
 
+/* ── 衍生題小工具：樹、堆積、模擬器 ──────────────────────────────
+   這些題目原本把題目與答案都寫死，學生多考幾次就會重複看到同一題。
+   改成由隨機資料產生、答案一律用下面的函式算出來，所以答案不可能
+   跟題目對不上（不是人工維護的對照表）。 */
+
+// 把標籤串隨機切成一棵二元樹；因為是對「串的順序」切，中序走訪就等於原本的標籤順序
+const treeFrom = labels => {
+  const build = ls => {
+    if(!ls.length) return null;
+    const i = rnd(0, ls.length - 1);
+    return { v: ls[i], l: build(ls.slice(0, i)), r: build(ls.slice(i + 1)) };
+  };
+  return build(labels);
+};
+const seqWrongs = (correct, cands) => {
+  const out = [], seen = new Set([correct]);
+  for(const c of cands) if(c && !seen.has(c)){ seen.add(c); out.push(c); }
+  const parts = String(correct).split(/,\s*|\s+/);
+  for(let i = 0; i + 1 < parts.length && out.length < 3; i++){
+    const q = [...parts]; [q[i], q[i+1]] = [q[i+1], q[i]];
+    const joined = /,/.test(correct) ? q.join(', ') : q.join(' ');
+    const wrapped = /^\[/.test(correct) && !/^\[/.test(joined) ? '[' + joined + ']' : joined;
+    if(!seen.has(wrapped)){ seen.add(wrapped); out.push(wrapped); }
+  }
+  return out;
+};
+const preOf  = n => n ? [n.v, ...preOf(n.l),  ...preOf(n.r)]  : [];
+const inOf   = n => n ? [...inOf(n.l),   n.v, ...inOf(n.r)]   : [];
+const postOf = n => n ? [...postOf(n.l), ...postOf(n.r), n.v] : [];
+
+// 二元搜尋樹：依插入順序建樹，回傳高度（根為 0）
+const bstHeight = vals => {
+  let root = null;
+  const ins = (node, v, d) => {
+    if(!node) return { v, l:null, r:null, d };
+    if(v < node.v) node.l = ins(node.l, v, d + 1);
+    else           node.r = ins(node.r, v, d + 1);
+    return node;
+  };
+  for(const v of vals) root = ins(root, v, 0);
+  const h = n => n ? 1 + Math.max(h(n.l), h(n.r)) : 0;
+  return Math.max(0, h(root) - 1);
+};
+
+// Max-Heap：上浮插入、下移刪除
+const siftDown = (h, i) => {
+  for(;;){
+    let m = i; const l = 2*i + 1, r = 2*i + 2;
+    if(l < h.length && h[l] > h[m]) m = l;
+    if(r < h.length && h[r] > h[m]) m = r;
+    if(m === i) return;
+    [h[i], h[m]] = [h[m], h[i]]; i = m;
+  }
+};
+const heapInsertAll = vals => {
+  const h = [];
+  for(const v of vals){
+    h.push(v);
+    let i = h.length - 1;
+    while(i > 0){ const pr = (i - 1) >> 1; if(h[pr] >= h[i]) break; [h[pr], h[i]] = [h[i], h[pr]]; i = pr; }
+  }
+  return h;
+};
+const heapDeleteMax = heap => {
+  const h = [...heap], last = h.pop();
+  if(h.length){ h[0] = last; siftDown(h, 0); }
+  return h;
+};
+
 const GEN = [
   /* === Ch2 基礎概念 === */
   ()=>{ // 二進位轉十進位
@@ -1298,10 +1367,14 @@ const GEN = [
       exp:`完美二元樹的葉節點全在最底層（第 ${k} 層），數量為 2^${k} = ${leaves}`};
   },
   ()=>{
-    return {ch:7, q:'已知某二元樹的中序 (inorder) 走訪為 D B E A F C G，前序 (preorder) 為 A B D E C F G，則此樹的後序 (postorder) 為？',
+    const labels = shuf(['A','B','C','D','E','F','G']);
+    const t = treeFrom(labels);
+    const pre = preOf(t).join(' '), ino = inOf(t).join(' '), post = postOf(t).join(' ');
+    return {ch:7, q:`已知某二元樹的中序 (inorder) 走訪為 ${ino}、前序 (preorder) 為 ${pre}，則此樹的後序 (postorder) 為？`,
       code:null,
-      opts:['D E B F G C A','D B E F C G A','A B D E C F G','D E F G B C A'],
-      a:0,exp:'由前序得知根為 A → 中序中 A 左側 [D B E] 為左子樹、右側 [F C G] 為右子樹。對應前序 [B D E] 知 B 為左子樹根，且其左/右為 D/E；[C F G] 知 C 為右子樹根，左 F、右 G。後序左→右→根：D E B、F G C、A → D E B F G C A'};
+      ...mk(post, seqWrongs(post, [pre, ino, postOf(t).reverse().join(' '), preOf(t).reverse().join(' ')])),
+      exp:`前序的第一個 ${preOf(t)[0]} 就是根；在中序裡把它左右切開，左半是左子樹、右半是右子樹，` +
+          `再對兩半遞迴做同一件事就能還原整棵樹。後序是「左→右→根」，所以答案是 ${post}。`};
   },
   ()=>{
     return {ch:7, q:'若以陣列存放完全二元樹 (complete binary tree)、根放於索引 1，則索引 i 之左子節點與父節點的索引分別為？',
@@ -1318,10 +1391,14 @@ const GEN = [
       a:1,exp:'BST 的中序走訪（左→根→右）正好依鍵值由小到大輸出，這是 BST 的核心性質之一。'};
   },
   ()=>{
-    return {ch:7, q:'依序插入 50, 30, 70, 20, 40, 60, 80 至原本空的 BST，最終樹的高度（根的高度為 0）為何？',
+    const pool = shuf([10,20,30,40,50,60,70,80,90]).slice(0, rnd(6, 8));
+    const h = bstHeight(pool);
+    return {ch:7, q:`依序插入 ${pool.join(', ')} 至原本空的 BST，最終樹的高度（根的高度為 0）為何？`,
       code:null,
-      opts:['2','3','4','6'],
-      a:0,exp:'插入後：50 為根；30、70 為第 1 層；20、40、60、80 為第 2 層。樹完美平衡，高度為 2'};
+      ...mk(h, [h + 1, h - 1, pool.length - 1, h + 2]),
+      exp:`BST 的高度看插入順序：第一個 ${pool[0]} 成為根，之後每個值比目前節點小就往左、大就往右。` +
+          `照這個順序插完，最深的那條路徑經過 ${h + 1} 個節點，所以高度（邊數）是 ${h}。` +
+          `同一組數字換個順序插，高度可能從 ${Math.ceil(Math.log2(pool.length + 1)) - 1} 一路壞到 ${pool.length - 1}。`};
   },
   ()=>{
     return {ch:7, q:'平衡 BST (例如 AVL) 在搜尋、插入、刪除三種操作的平均時間複雜度為何？',
@@ -1350,18 +1427,28 @@ const GEN = [
       a:0,exp:'雖然每次 sink 為 O(log n)，但越靠葉層的元素越多但需下沉距離越短，加總級數可證明為 O(n)；逐一 insert 才是 O(n log n)。'};
   },
   ()=>{
-    return {ch:7, q:'對原本空的 Max-Heap 依序插入 3, 1, 5, 7, 2, 4，最後堆積的根節點為何？',
+    const vs = shuf(Array.from({length: 12}, (_, i) => i + 1)).slice(0, rnd(5, 7));
+    const heap = heapInsertAll(vs);
+    return {ch:7, q:`對原本空的 Max-Heap 依序插入 ${vs.join(', ')}，最後堆積的根節點為何？`,
       code:null,
-      opts:['3','5','7','4'],
-      a:2,exp:'每次插入後上浮維護 heap 性質，最大值最終位於根。本題最大值為 7。'};
+      ...mk(heap[0], [vs[0], vs[vs.length - 1], Math.min(...vs), heap[1]]),
+      exp:`每插入一個元素就跟父節點比較、比父大就往上換（上浮）。做完之後最大的那個一定被換到根，` +
+          `所以根是 ${heap[0]}。完整堆積為 [${heap.join(', ')}]。`};
   },
 
   /* --- Hash 雜湊 --- */
   ()=>{
-    return {ch:7, q:'雜湊表大小為 10、雜湊函式 h(k) = k mod 10。依序插入 12, 22, 32 並以「線性探測 (linear probing)」處理碰撞，則 22 最終落在哪個索引？',
+    const M = pick([10, 11, 13]);
+    const base = rnd(1, M - 2);
+    const ks = [base, base + M, base + 2 * M];      // 三個同餘的鍵，一定連續碰撞
+    const tbl = new Array(M).fill(null), at = [];
+    for(const k of ks){ let i = k % M; while(tbl[i] !== null) i = (i + 1) % M; tbl[i] = k; at.push(i); }
+    const w = rnd(1, 2);                            // 問第 2 或第 3 個插入的鍵
+    const steps = ks.slice(0, w + 1).map((k, i) => `${k} → 索引 ${at[i]}`).join('；');
+    return {ch:7, q:`雜湊表大小為 ${M}、雜湊函式 h(k) = k mod ${M}。依序插入 ${ks.join(', ')} 並以「線性探測 (linear probing)」處理碰撞，則 ${ks[w]} 最終落在哪個索引？`,
       code:null,
-      opts:['0','2','3','4'],
-      a:2,exp:'12 → 索引 2；22 → 索引 2 已被佔用，往下找到索引 3；故 22 落在 3。32 則再往下找到 4。'};
+      ...mk(at[w], [base, (at[w] + 1) % M, (at[w] + 2) % M, 0, M - 1]),
+      exp:`三個鍵的 h(k) 都是 ${base}，所以會連續碰撞，後來的往下一格找空位：${steps}。`};
   },
   ()=>{
     return {ch:7, q:'在「分離鏈結 (separate chaining)」的雜湊表中，若負載因子 α 不太大且雜湊函式均勻，平均查找的時間複雜度為？',
@@ -1502,10 +1589,14 @@ const GEN = [
       a:1,exp:'DP 必須滿足「重疊子問題」（同一子問題會被求解多次）與「最佳子結構」（局部最佳能組合成整體最佳）。'};
   },
   ()=>{
-    return {ch:7, q:'貨幣面額為 {1, 5, 10, 50, 100}，要找 165 元最少枚數時，貪婪法 (greedy) 求得幾枚？',
+    const coins = [100, 50, 10, 5, 1];
+    const amt = rnd(6, 59) * 5 + pick([0, 1, 2, 3, 4]);
+    let left = amt, n = 0; const used = [];
+    for(const c of coins){ const t = Math.floor(left / c); if(t){ used.push(`${c}×${t}`); n += t; left -= c * t; } }
+    return {ch:7, q:`貨幣面額為 {1, 5, 10, 50, 100}，要找 ${amt} 元最少枚數時，貪婪法 (greedy) 求得幾枚？`,
       code:null,
-      opts:['3','4','5','6'],
-      a:1,exp:'貪婪：100 + 50 + 10 + 5 = 165，共 4 枚。此幣制是「規範性貨幣系統」，貪婪等於 DP 最佳解。'};
+      ...mk(n, [n + 1, n - 1, n + 2, n + 3]),
+      exp:`由大到小一直拿：${used.join(' + ')}，共 ${n} 枚。這組幣制是「規範性貨幣系統」，貪婪的結果剛好等於 DP 的最佳解。`};
   },
   ()=>{
     return {ch:7, q:'0/1 背包問題（n 個物品、背包容量 W）標準二維 DP 的時間複雜度為？',
@@ -1729,18 +1820,42 @@ const GEN = [
       exp:'追蹤堆疊變化（top 為下一個空位）：\n  push 5: stk=[5], top=1\n  push 3: stk=[5,3], top=2\n  讀 \'+\': b=3, a=5, push 5+3=8: stk=[8], top=1\n  push 2: stk=[8,2], top=2\n  讀 \'*\': b=2, a=8, push 8*2=16: stk=[16], top=1\n  最終 stk[0] = 16'};
   },
   ()=>{ // 二元搜尋程式碼追蹤（程式檢測風格）
-    return {ch:7, pyv:{ q:'下列二元搜尋程式碼對串列 <code>[3, 7, 11, 15, 19, 23, 27, 31]</code> 搜尋 23，<code>while</code> 迴圈共執行幾次？' },
-      q:'下列二元搜尋程式碼對陣列 <code>{3, 7, 11, 15, 19, 23, 27, 31}</code> 搜尋 23，<code>while</code> 迴圈共執行幾次？',
-      code:`int a[] = {3, 7, 11, 15, 19, 23, 27, 31};\nint target = 23;\nint lo = 0, hi = 7, mid;\nwhile (lo <= hi) {\n  mid = (lo + hi) / 2;\n  if (a[mid] == target) break;\n  else if (a[mid] < target) lo = mid + 1;\n  else hi = mid - 1;\n}`,
-      opts:['1','2','3','4'], a:1,
-      exp:'追蹤：\n  第1次：lo=0, hi=7, mid=3, a[3]=15 < 23 → lo=4\n  第2次：lo=4, hi=7, mid=5, a[5]=23 == target → break\n  共執行 2 次。\n  N=8 時最壞需要 ⌊log₂8⌋ + 1 = 4 次，本題目標剛好落在第 2 次的 mid。'};
+    const n = pick([8, 8, 9, 10]);
+    const start = rnd(2, 9), step = pick([2, 3, 4, 5]);
+    const arr = Array.from({length: n}, (_, i) => start + i * step);
+    const target = arr[rnd(0, n - 1)];
+    let lo = 0, hi = n - 1, cnt = 0; const trace = [];
+    while(lo <= hi){
+      const mid = (lo + hi) >> 1; cnt++;
+      if(arr[mid] === target){ trace.push(`第${cnt}次：lo=${lo}, hi=${hi}, mid=${mid}, a[${mid}]=${arr[mid]} 命中 → break`); break; }
+      if(arr[mid] < target){ trace.push(`第${cnt}次：lo=${lo}, hi=${hi}, mid=${mid}, a[${mid}]=${arr[mid]} < ${target} → lo=${mid+1}`); lo = mid + 1; }
+      else { trace.push(`第${cnt}次：lo=${lo}, hi=${hi}, mid=${mid}, a[${mid}]=${arr[mid]} > ${target} → hi=${mid-1}`); hi = mid - 1; }
+    }
+    const worst = Math.floor(Math.log2(n)) + 1;
+    return {ch:7,
+      pyv:{ q:`下列二元搜尋程式碼對串列 <code>[${arr.join(', ')}]</code> 搜尋 ${target}，<code>while</code> 迴圈共執行幾次？` },
+      q:`下列二元搜尋程式碼對陣列 <code>{${arr.join(', ')}}</code> 搜尋 ${target}，<code>while</code> 迴圈共執行幾次？`,
+      code:`int a[] = {${arr.join(', ')}};\nint target = ${target};\nint lo = 0, hi = ${n - 1}, mid;\nwhile (lo <= hi) {\n  mid = (lo + hi) / 2;\n  if (a[mid] == target) break;\n  else if (a[mid] < target) lo = mid + 1;\n  else hi = mid - 1;\n}`,
+      ...mk(cnt, [cnt + 1, cnt - 1, worst, n]),
+      exp:`追蹤：\n  ${trace.join('\n  ')}\n  共執行 ${cnt} 次。\n  N=${n} 時最壞要 ⌊log₂${n}⌋ + 1 = ${worst} 次，本題的目標剛好在第 ${cnt} 次就被 mid 命中。`};
   },
   ()=>{ // 氣泡排序 pass 數（程式檢測風格）
-    return {ch:7, pyv:{ q:'下列氣泡排序程式對 <code>[5, 1, 4, 2, 8]</code> 排序。程式執行完畢時，最外層 <code>for</code> 迴圈的本體（一輪 pass）總共被執行了幾次？' },
-      q:'下列氣泡排序程式對 <code>{5, 1, 4, 2, 8}</code> 排序。程式執行完畢時，最外層 <code>for</code> 迴圈的本體（一輪 pass）總共被執行了幾次？',
-      code:`int a[] = {5, 1, 4, 2, 8};\nint n = 5;\nfor (int i = 0; i < n - 1; i++)\n  for (int j = 0; j < n - 1 - i; j++)\n    if (a[j] > a[j+1]) {\n      int t = a[j]; a[j] = a[j+1]; a[j+1] = t;\n    }`,
-      opts:['1','2','3','4'], a:3,
-      exp:'氣泡排序對 n=5 個元素，外層 for 跑 n-1=4 次（i 從 0 到 3），不論資料是否已排序都會跑完全部 4 個 pass。\n  追蹤排序過程：\n    Pass i=0: [1,4,2,5,8]（最大值 8 沉底）\n    Pass i=1: [1,2,4,5,8]（4、5 排好）\n    Pass i=2: [1,2,4,5,8]（已排序但仍跑）\n    Pass i=3: [1,2,4,5,8]\n  共執行 4 次 pass。\n  常見陷阱：資料在第 2 輪後就已排好，但這份程式沒有「本輪無交換就提前結束」的判斷，所以仍會跑滿 n-1 = 4 輪，答案不是 2。'};
+    const n = rnd(4, 7);
+    const arr = shuf(Array.from({length: 9}, (_, i) => i + 1)).slice(0, n);
+    // 模擬，算出資料「其實」第幾輪就排好了——那正是常見的誤答
+    const w = [...arr]; let sortedAt = n - 1;
+    for(let i = 0; i < n - 1; i++){
+      let swapped = false;
+      for(let j = 0; j < n - 1 - i; j++) if(w[j] > w[j+1]){ [w[j], w[j+1]] = [w[j+1], w[j]]; swapped = true; }
+      if(!swapped){ sortedAt = i; break; }
+    }
+    return {ch:7, pyv:{ q:`下列氣泡排序程式對 <code>[${arr.join(', ')}]</code> 排序。程式執行完畢時，最外層 <code>for</code> 迴圈的本體（一輪 pass）總共被執行了幾次？` },
+      q:`下列氣泡排序程式對 <code>{${arr.join(', ')}}</code> 排序。程式執行完畢時，最外層 <code>for</code> 迴圈的本體（一輪 pass）總共被執行了幾次？`,
+      code:`int a[] = {${arr.join(', ')}};\nint n = ${n};\nfor (int i = 0; i < n - 1; i++)\n  for (int j = 0; j < n - 1 - i; j++)\n    if (a[j] > a[j+1]) {\n      int t = a[j]; a[j] = a[j+1]; a[j+1] = t;\n    }`,
+      ...mk(n - 1, [sortedAt + 1, n, n - 2, 1]),
+      exp:`氣泡排序對 n=${n} 個元素，外層 for 跑 n-1=${n - 1} 次（i 從 0 到 ${n - 2}），` +
+          `不管資料有沒有提早排好，都會跑完全部 ${n - 1} 輪。\n  這份程式沒有「本輪沒有發生交換就提前結束」的判斷，` +
+          `所以就算資料在第 ${sortedAt + 1} 輪就已經排好，答案仍然是 ${n - 1}，不是 ${sortedAt + 1}。`};
   },
   ()=>{ // 樹的前序走訪程式碼追蹤
     return {ch:7, q:'下列為某二元樹的前序走訪。陣列 <code>L</code> 是左子節點索引、<code>R</code> 是右子節點索引（-1 表示無子節點）。輸出為何？',
@@ -1749,12 +1864,17 @@ const GEN = [
       exp:'前序走訪：根→左子樹→右子樹。\n  樹結構（節點索引 + 值）：\n    0(10)\n    ├─ L: 1(20)\n    │   ├─ L: 3(40)\n    │   └─ R: 4(50)\n    └─ R: 2(30)\n        ├─ L: 5(60)\n        └─ R: 6(70)\n  前序：10 → 20 → 40 → 50 → 30 → 60 → 70'};
   },
   ()=>{ // 程式碼複雜度估算（程式檢測風格）
-    return {ch:7, q:'下列 C 程式片段，<code>cnt</code> 累計多少次？（給定 n = 8）',
+    const k = rnd(3, 6), n = 2 ** k;
+    const terms = Array.from({length: k}, (_, t) => 2 ** t);
+    const cnt = terms.reduce((a, b) => a + b, 0);       // = n - 1
+    return {ch:7, q:`下列 C 程式片段，<code>cnt</code> 累計多少次？（給定 n = ${n}）`,
       code:`int cnt = 0;\nfor (int i = 1; i < n; i *= 2)\n  for (int j = 0; j < i; j++)\n    cnt++;`,
-      pyv:{ q:'下列 Python 程式片段，<code>cnt</code> 累計多少次？（給定 n = 8）',
+      pyv:{ q:`下列 Python 程式片段，<code>cnt</code> 累計多少次？（給定 n = ${n}）`,
             code:`cnt = 0\ni = 1\nwhile i < n:\n    for j in range(i):\n        cnt += 1\n    i *= 2` },
-      opts:['3','7','8','15'], a:1,
-      exp:'外層 i 從 1 倍增：1, 2, 4（下一輪 i=8 不再進入）\n  內層 j 跑 i 次。\n  總和 = 1 + 2 + 4 = 7\n  一般式：1+2+4+…+2^(k-1) = 2^k - 1，其中 2^k ≥ n。本題 n=8，2^k = 8 → cnt = 8-1 = 7。\n  時間複雜度為 O(n)（幾何級數收斂），常被誤認為 O(n log n)。'};
+      ...mk(cnt, [n, k, n * k, cnt + 1]),
+      exp:`外層 i 從 1 一路倍增：${terms.join(', ')}（下一輪 i=${n} 不再進入迴圈）。\n  內層 j 跑 i 次。\n` +
+          `  總和 = ${terms.join(' + ')} = ${cnt}\n  一般式：1+2+4+…+2^(k-1) = 2^k - 1，其中 2^k ≥ n。` +
+          `本題 n=${n} → cnt = ${n}-1 = ${cnt}。\n  時間複雜度是 O(n)（等比級數），常被誤判成 O(n log n)。`};
   }
 
 ,
@@ -1894,16 +2014,28 @@ const GEN = [
       exp:`父節點公式：⌊子 / 2⌋ = ⌊${c} / 2⌋ = ${correct}（除以 2 後無條件捨去小數）。`
     };
   },
-  ()=>({ ch:7, q:'對下圖二元樹進行<strong>中序走訪 (inorder traversal)</strong>，結果為何？<br><pre style="font-family:monospace;line-height:1.4">          A\n         / \\\n        B   C\n       / \\\n      D   E</pre>',
-    code:null,
-    opts:['A B D E C','D B E A C','A B C D E','D E B A C'], a:1,
-    exp:'中序走訪 = 左 → 根 → 右。\n  visit(A) → visit(B) → visit(D)[葉，印 D] → 印 B → visit(E)[葉，印 E] → 印 A → visit(C)[葉，印 C]\n  輸出：D B E A C'
-  }),
-  ()=>({ ch:7, q:'已知某二元樹的前序走訪為 <code>A B D E C F</code>、中序走訪為 <code>D B E A F C</code>，則後序走訪為何？',
-    code:null,
-    opts:['D E B F C A','A B C D E F','D B E C F A','B D E F C A'], a:0,
-    exp:'從前序第一個字母 A 確認為根；中序中 A 左邊 [D B E] 為左子樹、右邊 [F C] 為右子樹。\n  遞迴重建：根 A、左子樹根 B（左 D、右 E）、右子樹根 C（左 F）。\n  後序走訪 = 左 → 右 → 根：D E B F C A。'
-  }),
+  ()=>{
+    // 形狀固定（方便畫圖），五個標籤隨機指派；走訪結果照樹算
+    const [r, lc, rc, ll, lr] = shuf(['A','B','C','D','E','F','G']).slice(0, 5);
+    const t = { v:r, l:{ v:lc, l:{v:ll,l:null,r:null}, r:{v:lr,l:null,r:null} }, r:{ v:rc, l:null, r:null } };
+    const ino = inOf(t).join(' ');
+    const diagram = `          ${r}\n         / \\\n        ${lc}   ${rc}\n       / \\\n      ${ll}   ${lr}`;
+    return { ch:7, q:`對下圖二元樹進行<strong>中序走訪 (inorder traversal)</strong>，結果為何？<br><pre style="font-family:monospace;line-height:1.4">${diagram}</pre>`,
+      code:null,
+      ...mk(ino, seqWrongs(ino, [preOf(t).join(' '), postOf(t).join(' '), inOf(t).reverse().join(' '), [r,lc,rc,ll,lr].join(' ')])),
+      exp:`中序 = 左 → 根 → 右。從 ${r} 出發先往左子樹 ${lc} 走到底，印 ${ll}，回來印 ${lc}，再印 ${lr}；` +
+          `左子樹走完才印根 ${r}；最後走右子樹印 ${rc}。輸出：${ino}`};
+  },
+  ()=>{
+    const labels = shuf(['A','B','C','D','E','F']);
+    const t = treeFrom(labels);
+    const pre = preOf(t).join(' '), ino = inOf(t).join(' '), post = postOf(t).join(' ');
+    return { ch:7, q:`已知某二元樹的前序走訪為 <code>${pre}</code>、中序走訪為 <code>${ino}</code>，則後序走訪為何？`,
+      code:null,
+      ...mk(post, seqWrongs(post, [pre, ino, postOf(t).reverse().join(' '), inOf(t).reverse().join(' ')])),
+      exp:`前序第一個 ${preOf(t)[0]} 是根；中序裡它左邊那一段是左子樹、右邊那一段是右子樹，兩段再各自遞迴還原。` +
+          `後序是「左→右→根」，所以是 ${post}。`};
+  },
   ()=>({ ch:7, q:'下列關於二元搜尋樹 (BST) 中序走訪的敘述，何者正確？',
     code:null,
     opts:[
@@ -1937,16 +2069,19 @@ const GEN = [
       exp:`Heap 與一般陣列儲存的二元樹相同：父 = ⌊子 / 2⌋ = ⌊${c} / 2⌋ = ${correct}。`
     };
   },
-  ()=>({ ch:7, q:'對 Max-Heap <code>[9, 7, 8, 3, 4, 5, 6]</code> 執行一次 <code>deleteMax()</code> 後，陣列內容為何？',
-    code:null,
-    opts:[
-      '[8, 7, 6, 3, 4, 5]',
-      '[7, 8, 6, 3, 4, 5]',
-      '[8, 7, 5, 3, 4, 6]',
-      '[9, 7, 8, 3, 4, 5]'
-    ], a:0,
-    exp:'deleteMax 步驟：① 取出根節點 9（最大值）。② 將最後一個元素 6 移到根。③ 對 6 進行下移 (sift-down)：與較大子 (7, 8) 比較，與 8 交換 → [8,7,6,3,4,5]。'
-  }),
+  ()=>{
+    const heap = heapInsertAll(shuf(Array.from({length: 12}, (_, i) => i + 1)).slice(0, 7));
+    const after = heapDeleteMax(heap);
+    const fmt = a => '[' + a.join(', ') + ']';
+    const noSift = [heap[heap.length - 1], ...heap.slice(1, -1)];   // 忘記下移
+    const dropLast = heap.slice(0, -1);                              // 誤刪最後一個
+    const keepRoot = heap.slice(0, -1);
+    return { ch:7, q:`對 Max-Heap <code>${fmt(heap)}</code> 執行一次 <code>deleteMax()</code> 後，陣列內容為何？`,
+      code:null,
+      ...mk(fmt(after), seqWrongs(fmt(after), [fmt(noSift), fmt(dropLast), fmt([...after.slice(0, -1), after[0]]), fmt(keepRoot)])),
+      exp:`deleteMax 三步：① 取走根節點 ${heap[0]}（最大值）。② 把最後一個元素 ${heap[heap.length - 1]} 搬到根。` +
+          `③ 對它做下移：跟兩個子節點中較大的那個比，比較小就交換，一路往下到位。結果是 ${fmt(after)}。`};
+  },
 
   /* --- DFS / BFS / Graph --- */
   ()=>({ ch:7, q:'DFS（深度優先搜尋）的底層通常使用何種資料結構？',
@@ -2201,6 +2336,49 @@ const GEN = [
       code:`int sum = 0;\nfor (int i = 1; i <= ${n}; i++) {\n    sum = sum + i;\n}`,
       opts, a:opts.indexOf(String(total)),
       exp:`sum 從 0 開始，每次把 i 加進去。\n${Array.from({length:n},(_,k)=>{const cur=(k+1)*(k+2)/2;const prev=k*(k+1)/2;return`  i=${k+1}：sum = ${prev} + ${k+1} = ${cur}`;}).join('\n')}\n最終 sum = ${total}。`};
+  },
+
+  /* --- 第5章 挑戰：遞迴（Python 也適用，答案一律由模擬算出） --- */
+  ()=>{ // 互遞迴：兩個函式互相呼叫
+    const N = rnd(5, 9), K = rnd(2, 4);
+    const f = n => n <= 0 ? 1 : n + g(n - 1);
+    const g = n => n <= 0 ? 0 : f(Math.floor(n / 2)) * K;
+    const v = f(N);
+    return {ch:5, q:`下列兩個互相呼叫的遞迴函式，<code>f(${N})</code> 的回傳值為何？`,
+      code:`int g(int n);\nint f(int n) {\n  if (n <= 0) return 1;\n  return n + g(n - 1);\n}\nint g(int n) {\n  if (n <= 0) return 0;\n  return f(n / 2) * ${K};\n}\nint main() { printf("%d", f(${N})); }`,
+      pyv:{ q:`下列兩個互相呼叫的遞迴函式，<code>f(${N})</code> 的回傳值為何？`,
+            code:`def f(n):\n    if n <= 0: return 1\n    return n + g(n - 1)\n\ndef g(n):\n    if n <= 0: return 0\n    return f(n // 2) * ${K}\n\nprint(f(${N}))` },
+      ...mk(v, [N + K, v + K, v - K, N * K, v + 1]),
+      exp:`互遞迴要一層一層往下代，不能只看單一個函式。\n  f(${N}) = ${N} + g(${N - 1})\n` +
+          `  g(n) 會再把問題丟回 f(n/2)（整數除法），所以規模是對半縮小的。\n  一路代到 n <= 0 的終止條件再往回算，得到 ${v}。`};
+  },
+  ()=>{ // 遞迴呼叫次數（樸素費氏遞迴為什麼慢）
+    const N = rnd(5, 11);
+    let cnt = 0;
+    const fib = n => { cnt++; return n < 2 ? n : fib(n - 1) + fib(n - 2); };
+    const val = fib(N), calls = cnt;
+    return {ch:5, q:`下列樸素費氏遞迴，呼叫 <code>fib(${N})</code> 的過程中 <code>fib</code> 總共被呼叫幾次（含最外層那一次）？`,
+      code:`int cnt = 0;\nint fib(int n) {\n  cnt++;\n  if (n < 2) return n;\n  return fib(n - 1) + fib(n - 2);\n}\nint main() { fib(${N}); printf("%d", cnt); }`,
+      pyv:{ q:`下列樸素費氏遞迴，呼叫 <code>fib(${N})</code> 的過程中 <code>fib</code> 總共被呼叫幾次（含最外層那一次）？`,
+            code:`cnt = 0\n\ndef fib(n):\n    global cnt\n    cnt += 1\n    if n < 2: return n\n    return fib(n - 1) + fib(n - 2)\n\nfib(${N})\nprint(cnt)` },
+      ...mk(calls, [N, val, 2 * N, calls - 1, calls + 1]),
+      exp:`每一次呼叫都會再長出兩個子呼叫，所以呼叫次數是指數成長，不是 ${N} 次。\n` +
+          `  實際上 fib(${N}) 的回傳值是 ${val}，但 fib 被呼叫了 ${calls} 次——同一個子問題被重算了很多遍。\n` +
+          `  這正是要改用記憶化（memoization）或 DP 的理由：次數會從 ${calls} 降到 ${N + 1} 左右。`};
+  },
+  ()=>{ // 遞迴做進位反轉
+    const B = pick([2, 3, 8]), N = rnd(20, 200);
+    const h = n => n === 0 ? 0 : h(Math.floor(n / B)) * 10 + n % B;
+    const v = h(N);
+    const digits = N.toString(B);
+    return {ch:5, q:`下列遞迴函式中，<code>h(${N})</code> 的回傳值為何？`,
+      code:`int h(int n) {\n  if (n == 0) return 0;\n  return h(n / ${B}) * 10 + n % ${B};\n}\nint main() { printf("%d", h(${N})); }`,
+      pyv:{ q:`下列遞迴函式中，<code>h(${N})</code> 的回傳值為何？`,
+            code:`def h(n):\n    if n == 0: return 0\n    return h(n // ${B}) * 10 + n % ${B}\n\nprint(h(${N}))` },
+      ...mk(v, [N, Number(String(v).split('').reverse().join('')), v * 10, v + 1]),
+      exp:`這個遞迴把 n 一直除以 ${B}、把餘數接在後面，等於把 ${N} 轉成 ${B} 進位之後，` +
+          `用十進位的位數把它「印」出來。\n  ${N} 的 ${B} 進位是 ${digits}，所以回傳 ${v}。\n` +
+          `  注意是先遞迴再乘 10 加餘數，所以位數是從高位排到低位，順序不會反過來。`};
   }
 
 ];
