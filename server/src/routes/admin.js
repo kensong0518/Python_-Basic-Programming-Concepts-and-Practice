@@ -2,6 +2,7 @@ import express from 'express';
 import ExcelJS from 'exceljs';
 import { getPool } from '../db.js';
 import { requireAdmin } from '../auth.js';
+import { buildExam } from '../bank.js';
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -89,6 +90,31 @@ router.post('/students/:id/reset', async (req, res) => {
 });
 
 // 所有學生成績（admin 專用總覽）
+/* ===== 老師出考卷（僅管理員）=====
+   跟學生考試走同一個題庫，但這裡直接把答案與詳解一起回傳，方便印製答案卷。
+   學生端永遠拿不到這個路由（router.use(requireAdmin) 擋在最前面）。 */
+router.get('/paper', (req, res) => {
+  try {
+    const lang = req.query.lang === 'python' ? 'python' : 'cpp';
+    const chapter = req.query.chapter && req.query.chapter !== 'all' ? Number(req.query.chapter) : null;
+    const diff = req.query.diff ? Number(req.query.diff) : null;
+    const count = Math.min(60, Math.max(5, Number(req.query.count) || 25));
+    const built = buildExam({ lang, chapter, count, diff });
+    if (!built) return res.status(400).json({ error: '題庫不足，請改章節或減少題數' });
+    res.json({
+      lang, chapter, diff, count: built.qs.length, relaxed: !!built.relaxed,
+      generatedAt: new Date().toISOString(),
+      qs: built.qs.map((q, i) => ({
+        no: i + 1, ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts,
+        a: q.a, exp: q.exp ?? '', detailedExp: q.detailedExp ?? '',
+      })),
+    });
+  } catch (err) {
+    console.error('[admin/paper]', err.message);
+    res.status(500).json({ error: '出考卷失敗，請稍後再試' });
+  }
+});
+
 router.get('/scores', async (req, res) => {
   const pool = getPool();
   const [rows] = await pool.query(

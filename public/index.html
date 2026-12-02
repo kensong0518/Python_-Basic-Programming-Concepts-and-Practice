@@ -46,6 +46,31 @@ button{cursor:pointer;font-family:inherit}
 .src-pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .src-pill{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)}
 .src-pill.on{border-color:var(--green);background:var(--greenll);color:var(--green)}
+/* 老師出考卷 */
+.paper-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0;font-size:13px;font-weight:700;color:var(--dim)}
+.paper-ctl select,.paper-ctl input[type=text],.paper-ctl input[type=number]{padding:7px 10px;font-size:13px;font-weight:400}
+.paper-sheet{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 30px;margin-top:14px;line-height:1.75}
+.paper-head{text-align:center;border-bottom:2px solid #333;padding-bottom:12px;margin-bottom:18px}
+.paper-head h3{font-size:19px;margin:0 0 6px}
+.paper-meta{font-size:12px;color:var(--dim)}
+.paper-fields{display:flex;gap:26px;font-size:13px;margin:14px 0 20px}
+.paper-q{margin-bottom:17px;break-inside:avoid;page-break-inside:avoid}
+.paper-q .pq{font-weight:600;margin-bottom:6px}
+.paper-q pre{background:#f6f8fa;border:1px solid #e3e6ea;border-radius:6px;padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:12.5px;overflow-x:auto;margin:6px 0}
+.paper-opts{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;font-size:13.5px;margin-left:4px}
+.paper-key{margin-top:26px;border-top:2px dashed #999;padding-top:16px;page-break-before:always}
+.paper-key h4{font-size:16px;margin:0 0 10px}
+.paper-key-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px;font-size:13px;font-family:'JetBrains Mono',monospace}
+.paper-key-grid span{border:1px solid var(--line);border-radius:5px;padding:3px 6px;text-align:center}
+.paper-exp{margin-top:16px;font-size:12.5px;line-height:1.85}
+.paper-exp div{margin-bottom:7px}
+@media print{
+  body *{visibility:hidden}
+  #paper-out,#paper-out *{visibility:visible}
+  #paper-out{position:absolute;left:0;top:0;width:100%}
+  .no-print{display:none !important}
+  .paper-sheet{border:none;padding:0;margin:0}
+}
 #exam-genbar{margin-top:12px;padding:12px 14px;border-radius:11px;background:var(--greenll);color:#1d5c3a;font-size:13px;font-weight:700;text-align:center}
 .guide{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
 .guide>summary{padding:11px 14px;cursor:pointer;font-weight:700;font-size:13px;color:var(--green);list-style:none}
@@ -482,6 +507,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
         <button class="admin-tab on" id="admin-tab-pending" onclick="adminTab('pending')">① 審核申請<span class="cnt" id="admin-pending-count">0</span></button>
         <button class="admin-tab" id="admin-tab-list" onclick="adminTab('list')">② 學生名單</button>
         <button class="admin-tab" id="admin-tab-scores" onclick="adminTab('scores')">③ 成績紀錄</button>
+        <button class="admin-tab" id="admin-tab-paper" onclick="adminTab('paper')">④ 老師出考卷</button>
       </div>
 
       <div class="admin-pane on" id="admin-pane-pending">
@@ -525,6 +551,28 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
             <th>姓名</th><th>學校</th><th>班級</th><th>Gmail</th><th>語言</th><th>章節</th><th>分數</th><th>答對/題數</th><th>繳交時間</th><th>操作</th>
           </tr></thead><tbody id="admin-scores-body"><tr><td colspan="10">載入中…</td></tr></tbody></table></div>
         </div>
+
+      <div class="admin-pane" id="admin-pane-paper">
+        <div class="admin-note">出一份紙本考卷，可直接列印或存成 PDF。題目與學生線上考試用的是同一個題庫，答案卷會另外印一頁。這個功能只有管理員看得到。</div>
+        <div class="paper-ctl no-print">
+          <label>語言
+            <select id="paper-lang"><option value="cpp">C/C++（含指標題）</option><option value="python">Python（略過指標題）</option></select>
+          </label>
+          <label>章節 <select id="paper-ch"></select></label>
+          <label>難度
+            <select id="paper-diff">
+              <option value="">不限</option><option value="1">⭐ 基礎</option>
+              <option value="2">⭐⭐ 進階</option><option value="3">⭐⭐⭐ 挑戰</option>
+            </select>
+          </label>
+          <label>題數 <input id="paper-count" type="number" min="5" max="60" value="25" style="width:72px"></label>
+          <label>卷別 <input id="paper-title" type="text" value="" placeholder="例：第一次段考" style="width:150px"></label>
+          <button class="btn btn-green btn-sm" onclick="makePaper()">產生考卷</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()" id="paper-print" disabled>列印 / 存 PDF</button>
+          <label style="font-weight:400"><input type="checkbox" id="paper-showkey" checked onchange="togglePaperKey()"> 一併印出答案卷</label>
+        </div>
+        <div id="paper-out"></div>
+      </div>
       </div>
     </div>
 
@@ -2955,13 +3003,72 @@ async function loadApcsContent(){
 /* ============ 管理後台 ============ */
 /* 三個分頁各管一件事：① 審核申請（待審）② 學生名單（已審）③ 成績紀錄 */
 function adminTab(name){
-  ['pending','list','scores'].forEach(n => {
+  ['pending','list','scores','paper'].forEach(n => {
     document.getElementById('admin-tab-'+n).classList.toggle('on', n===name);
     document.getElementById('admin-pane-'+n).classList.toggle('on', n===name);
   });
   if(name==='pending') loadAdminPending();
   if(name==='list'){ loadAdminSchools(); loadAdminStudents(); }
   if(name==='scores') loadAdminScores();
+  if(name==='paper') initPaperTab();
+}
+
+/* ④ 老師出考卷（只有管理員看得到這個分頁，後端 /api/admin/paper 也只收管理員） */
+let PAPER = null;
+function initPaperTab(){
+  const sel = document.getElementById('paper-ch');
+  if(sel.options.length) return;
+  sel.innerHTML = '<option value="all">全部章節</option>' +
+    CHS.map(c => `<option value="${c.id}">${escapeHtml(c.icon ? c.icon + ' ' : '')}第${c.id}章 ${escapeHtml(c.name)}</option>`).join('');
+}
+async function makePaper(){
+  const lang = document.getElementById('paper-lang').value;
+  const ch = document.getElementById('paper-ch').value;
+  const diff = document.getElementById('paper-diff').value;
+  const count = document.getElementById('paper-count').value;
+  const out = document.getElementById('paper-out');
+  out.innerHTML = '<div class="admin-note">產生中…</div>';
+  try{
+    const r = await apiFetch(`/api/admin/paper?lang=${lang}&chapter=${ch}&diff=${diff}&count=${count}`);
+    PAPER = r;
+    renderPaper();
+    document.getElementById('paper-print').disabled = false;
+    if(r.relaxed) toast('此難度題目不足，已混入其他難度補滿');
+    if(r.count < Number(count)) toast(`這個章節與難度最多只出得到 ${r.count} 題`);
+  }catch(e){
+    out.innerHTML = `<div class="admin-note" style="color:var(--red)">${escapeHtml(e.message)}</div>`;
+    document.getElementById('paper-print').disabled = true;
+  }
+}
+function togglePaperKey(){ if(PAPER) renderPaper(); }
+function renderPaper(){
+  const r = PAPER, L = 'ABCD';
+  const title = document.getElementById('paper-title').value.trim();
+  const chName = r.chapter ? (CHS.find(c => c.id === r.chapter)||{}).name || ('第'+r.chapter+'章') : '全部章節';
+  const diffName = {1:'基礎',2:'進階',3:'挑戰'}[r.diff] || '不限難度';
+  const showKey = document.getElementById('paper-showkey').checked;
+  const qs = r.qs.map(q => `
+    <div class="paper-q">
+      <div class="pq">${q.no}. ${q.q}</div>
+      ${q.code ? `<pre>${escapeHtml(q.code)}</pre>` : ''}
+      <div class="paper-opts">${q.opts.map((o,i) => `<div>(${L[i]}) ${o}</div>`).join('')}</div>
+    </div>`).join('');
+  const key = `
+    <div class="paper-key">
+      <h4>答案卷　${escapeHtml(title || '')}</h4>
+      <div class="paper-key-grid">${r.qs.map(q => `<span>${q.no}. ${L[q.a]}</span>`).join('')}</div>
+      <div class="paper-exp">${r.qs.map(q => `<div><strong>${q.no}.</strong> (${L[q.a]}) ${q.exp || ''}</div>`).join('')}</div>
+    </div>`;
+  document.getElementById('paper-out').innerHTML = `
+    <div class="paper-sheet">
+      <div class="paper-head">
+        <h3>${escapeHtml(title || '程式能力檢測')}</h3>
+        <div class="paper-meta">${r.lang === 'python' ? 'Python' : 'C/C++'}　${escapeHtml(chName)}　${diffName}　共 ${r.count} 題　每題 ${(100/r.count).toFixed(1)} 分</div>
+      </div>
+      <div class="paper-fields no-print-fields"><span>班級：____________</span><span>座號：________</span><span>姓名：____________________</span><span>分數：________</span></div>
+      ${qs}
+      ${showKey ? key : ''}
+    </div>`;
 }
 
 function adminSetPendingCount(n){
