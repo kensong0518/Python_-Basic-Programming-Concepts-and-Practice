@@ -371,6 +371,7 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
       <button class="ntab on" id="nav-exam" onclick="navTo('exam')">🎯 模擬考</button>
       <button class="ntab" id="nav-stats" onclick="navTo('stats')">📊 成績</button>
       <button class="ntab hidden" id="nav-apcs" onclick="navTo('apcs')">📚 教材</button>
+      <button class="ntab hidden" id="nav-paper" onclick="navTo('paper')">🖨️ 老師出考卷</button>
       <button class="ntab hidden" id="nav-admin" onclick="navTo('admin')">🛠️ 管理後台</button>
     </div>
     <div class="user-wrap" id="user-wrap"></div>
@@ -555,12 +556,12 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 
       <div class="admin-pane" id="admin-pane-paper">
         <div class="admin-note">出一份紙本考卷，可直接列印或存成 PDF，答案卷會另外印一頁。這個功能只有管理員看得到。<br>
-          <strong>題庫來源</strong>二選一：「線上同題庫」是學生線上考試用的那一套，每次數字都不一樣，可以無限出卷；「人工題庫」是 1,514 題固定題目，已逐題去除重複。</div>
+          <strong>題庫來源</strong>二選一：「線上同題庫」是學生線上考試用的那一套，每次數字都不一樣，可以無限出卷；「人工題庫」是 2,100 題固定題目（每章 300 題），已逐題去除重複。</div>
         <div class="paper-ctl no-print">
           <label>題庫
             <select id="paper-source" onchange="onPaperSourceChange()">
               <option value="bank">線上同題庫（每次隨機生成）</option>
-              <option value="qbank2100">人工題庫（1,514 題）</option>
+              <option value="qbank2100">人工題庫（2,100 題）</option>
             </select>
           </label>
           <label>語言
@@ -2908,6 +2909,7 @@ function applyAuthVisibility(){
   const canSeeApcs = !!G.auth && (G.auth.role === 'admin' || G.auth.approval_status === 'approved');
   apcsTab.classList.toggle('hidden', !canSeeApcs);
   adminTab.classList.toggle('hidden', !(G.auth && G.auth.role === 'admin'));
+  document.getElementById('nav-paper').classList.toggle('hidden', !(G.auth && G.auth.role === 'admin'));
 }
 
 function save(){ try{ localStorage.setItem(SK, JSON.stringify({exams:G.exams, lang:G.lang, diff:G.diff})); }catch(e){} }
@@ -2979,14 +2981,17 @@ function escapeHtml(s){
 }
 
 function navTo(p){
+  // 「老師出考卷」沒有自己的頁面，它就是管理後台裡的出考卷分頁，只是提到導覽列方便點
+  const page = (p === 'paper') ? 'admin' : p;
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.ntab').forEach(x=>x.classList.remove('on'));
-  document.getElementById('page-'+p).classList.add('on');
+  document.getElementById('page-'+page).classList.add('on');
   document.getElementById('nav-'+p).classList.add('on');
   if(p==='exam'){ renderExamHome(); renderExamHist(); }
   if(p==='stats') renderStats();
   if(p==='apcs') loadApcsContent();
-  if(p==='admin'){ adminTab('pending'); }
+  if(p==='admin') adminTab('pending');
+  if(p==='paper') adminTab('paper');
 }
 
 /* ============ APCS 教材（需登入＋已核准） ============ */
