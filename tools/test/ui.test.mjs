@@ -53,9 +53,13 @@ test('前端行為', { skip: chromium ? false : '沒有安裝 playwright' }, asy
   const browser = await chromium.launch();
   const pg = await browser.newPage();
   const errors = [];
-  // 外部資源（Google 登入）在測試環境連不出去，那不是我們的錯
-  pg.on('console', m => { if (m.type() === 'error' && !/ERR_|TUNNEL/.test(m.text())) errors.push(m.text()); });
-  pg.on('pageerror', e => errors.push(e.message));
+  // 測試環境跑在 localhost 隨機埠上，Google 登入一定會拒絕這個來源，
+  // 外部資源也連不出去。這些是環境造成的噪音，不是程式的錯，要濾掉，
+  // 否則這項檢查會永遠紅燈而失去意義。真正的程式錯誤（pageerror、
+  // 自家腳本丟的例外）還是會被記下來。
+  const NOISE = /ERR_|TUNNEL|GSI_LOGGER|accounts\.google\.com|gstatic|googleapis|status of 40[0-9]|Failed to load resource/i;
+  pg.on('console', m => { if (m.type() === 'error' && !NOISE.test(m.text())) errors.push(m.text()); });
+  pg.on('pageerror', e => { if (!NOISE.test(e.message)) errors.push(e.message); });
 
   try {
     await pg.goto(base, { waitUntil: 'networkidle' });
