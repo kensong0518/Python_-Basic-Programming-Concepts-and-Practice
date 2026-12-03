@@ -209,3 +209,108 @@ test('前端行為', { skip: chromium ? false : '沒有安裝 playwright' }, asy
     srv.close();
   }
 });
+
+/**
+ * 手機版。國中生多半拿手機或平板考試，而這兩件事在桌機上完全看不出來：
+ *
+ *   1. 頂列原本是不換行的一整排（logo 266 ＋ 導覽 72 ＋ 使用者區 221 ≈ 604px）。
+ *      塞不進 375px 的手機時，瀏覽器會把整頁縮小顯示——量到的版面寬度是 604
+ *      而不是 375，等於全站以六成大小呈現，11px 的字實際只剩 7px。
+ *   2. 切題之後 window.scrollTo({top:0})，在手機上會捲回頁首那張直立的統計卡，
+ *      題目在一千多像素之外。25 題的考卷要手動往下滑 25 次。
+ */
+test('手機版', { skip: chromium ? false : '沒有安裝 playwright' }, async (t) => {
+  const { buildExam } = await import(path.join(ROOT, 'server/src/bank.js'));
+  const qs = buildExam({ lang: 'cpp', chapter: 3, count: 8, diff: 2 }).qs
+    .map(q => ({ id: q.id, ch: q.ch, q: q.q, code: q.code, pyCode: q.pyCode,
+                 opts: q.opts, lang: 'cpp', gen: q.gen }));
+
+  const srv = http.createServer((req, res) => {
+    const u = req.url.split('?')[0];
+    if (u.startsWith('/api/')) {
+      res.setHeader('Content-Type', 'application/json');
+      if (u === '/api/auth/me') return res.end(JSON.stringify({
+        id: '1', email: 's@x.com', name: '陳小明', role: 'student',
+        approval_status: 'approved', school: '興安國中', class_name: '七年一班' }));
+      if (u === '/api/exam/start') return res.end(JSON.stringify({ examId: 'E1', qs, limitMs: 5400000 }));
+      return res.end('[]');
+    }
+    const f = path.join(PUB, u === '/' ? 'index.html' : u);
+    if (!fs.existsSync(f)) { res.statusCode = 404; return res.end('x'); }
+    res.setHeader('Content-Type', MIME[path.extname(f)] || 'text/plain');
+    res.end(fs.readFileSync(f));
+  });
+  await new Promise(r => srv.listen(0, r));
+  const base = `http://localhost:${srv.address().port}/`;
+
+  const browser = await chromium.launch();
+  try {
+    for (const W of [375, 390]) {
+      const pg = await browser.newPage({ viewport: { width: W, height: 667 }, isMobile: true, hasTouch: true });
+      await pg.goto(base, { waitUntil: 'networkidle' });
+      await pg.waitForTimeout(500);
+
+      await t.test(`${W}px：版面不會被瀏覽器縮小`, async () => {
+        const r = await pg.evaluate(() => ({
+          版面寬: window.innerWidth,
+          內容寬: document.documentElement.scrollWidth,
+          頂列內容寬: document.getElementById('topbar-inner').scrollWidth,
+        }));
+        assert.equal(r.版面寬, W,
+          `版面寬度應該等於螢幕寬度 ${W}，量到 ${r.版面寬} 代表整頁被縮小顯示，字會跟著變小`);
+        assert.ok(r.內容寬 <= W + 1, `有東西比螢幕寬：${r.內容寬}px`);
+        assert.ok(r.頂列內容寬 <= W + 1, `頂列塞不下：${r.頂列內容寬}px`);
+      });
+
+      await t.test(`${W}px：登出與狀態徽章都還在`, async () => {
+        // 窄螢幕可以收起學校班級，但「審核中」是學生唯一會看到的提示，不能藏
+        const r = await pg.evaluate(() => ({
+          登出: !!document.querySelector('[data-act="doLogout"]'),
+          徽章: !!document.querySelector('.user-wrap .chip'),
+        }));
+        assert.ok(r.登出, '手機上找不到登出按鈕');
+        assert.ok(r.徽章, '手機上找不到審核狀態徽章');
+      });
+
+      await t.test(`${W}px：切題之後題目要在畫面裡`, async () => {
+        await pg.locator('[data-act="startExam"]').first().click();
+        await pg.waitForTimeout(1200);
+        const look = () => pg.evaluate(() => {
+          const c = document.querySelector('.qcard');
+          const bar = document.getElementById('topbar').getBoundingClientRect().height;
+          const r = c.getBoundingClientRect();
+          return { top: Math.round(r.top), bar: Math.round(bar), vh: window.innerHeight };
+        });
+        let v = await look();
+        assert.ok(v.top >= v.bar - 2, `題目被吸頂列蓋住（top=${v.top}, 吸頂=${v.bar}）`);
+        assert.ok(v.top < v.vh * 0.7, `開始作答後題目不在畫面裡，還要往下滑（top=${v.top}, 畫面高=${v.vh}）`);
+
+        await pg.locator('[data-act="examNav"][data-args="[1]"]').first().click();
+        await pg.waitForTimeout(1200);
+        v = await look();
+        assert.ok(v.top >= v.bar - 2, `按下一題後題目被吸頂列蓋住（top=${v.top}）`);
+        assert.ok(v.top < v.vh * 0.7,
+          `按下一題後題目不在畫面裡（top=${v.top}, 畫面高=${v.vh}）——手機上每切一題都要重新往下滑`);
+      });
+
+      await t.test(`${W}px：可點的東西不會小到按不準`, async () => {
+        const small = await pg.evaluate(() => {
+          const out = [];
+          for (const el of document.querySelectorAll('#nav .ntab, .opt, .rep-btn, [data-act="askSubmit"]')) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 && r.height === 0) continue;
+            if (r.height < 32) out.push(el.tagName.toLowerCase() + '.' +
+              String(el.className).split(/\s+/)[0] + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+          }
+          return out;
+        });
+        assert.deepEqual(small, [], `這些主要操作在手機上高度不到 32px：${small.join('、')}`);
+      });
+
+      await pg.close();
+    }
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+});

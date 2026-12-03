@@ -2384,7 +2384,7 @@ function renderUserWrap(){
         : '<span class="chip status-pending">審核中</span>');
     wrap.innerHTML = `
       ${G.auth.picture ? `<img class="user-avatar" src="${G.auth.picture}" alt="">` : ''}
-      <span style="font-size:13px;font-weight:700;line-height:1.3">${escapeHtml(G.auth.name)}${G.auth.school ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${escapeHtml(G.auth.school)}${G.auth.class_name ? ' ' + escapeHtml(G.auth.class_name) : ''}</span>` : ''}</span>
+      <span class="u-name">${escapeHtml(G.auth.name)}${G.auth.school ? `<br><span class="u-sub">${escapeHtml(G.auth.school)}${G.auth.class_name ? ' ' + escapeHtml(G.auth.class_name) : ''}</span>` : ''}</span>
       ${roleBadge}
       <button class="btn btn-outline btn-sm" data-on="click" data-act="doLogout">登出</button>`;
   } else {
@@ -3721,7 +3721,22 @@ function renderExamQ(){
   if(nextBtn) nextBtn.style.background = (qi === total-1) ? 'var(--dim)' : '';
 
   renderQPalette();
-  window.scrollTo({top:0, behavior:'smooth'});
+  scrollToExam();
+}
+
+/* 切題之後把畫面帶到考試區（計時器 → 題號列 → 題目）。
+   原本是 window.scrollTo({top:0})，在桌機看不出問題，因為題目本來就在上面。
+   但手機上頁首那張統計卡（已完成／最佳／平均）會疊成直的，高度將近兩個螢幕，
+   捲到最頂等於每按一次「下一題」就被丟回統計卡，題目在一千多像素之外。
+   25 題的考卷要這樣手動往下滑 25 次。
+   改成捲到 #exam-run，並扣掉吸頂列的高度，免得第一行被蓋住。 */
+function scrollToExam(){
+  const run = document.getElementById('exam-run');
+  if(!run){ window.scrollTo({top:0, behavior:'smooth'}); return; }
+  const bar = document.getElementById('topbar');
+  const offset = (bar ? bar.getBoundingClientRect().height : 0) + 8;
+  const y = run.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({top: Math.max(0, y), behavior:'smooth'});
 }
 function renderQPalette(){
   const s = G.examState;

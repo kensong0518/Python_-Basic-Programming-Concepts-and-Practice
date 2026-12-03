@@ -19,6 +19,8 @@ button{cursor:pointer;font-family:inherit}
 .chip.status-approved{background:var(--greenll);color:var(--green)}
 .chip.status-rejected{background:var(--redl);color:var(--red)}
 .user-avatar{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.u-name{font-size:13px;font-weight:700;line-height:1.3}
+.u-sub{font-size:11px;font-weight:400;color:var(--muted)}
 .admin-table{width:100%;border-collapse:collapse;font-size:13px}
 .admin-table th,.admin-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 .admin-table th{color:var(--dim);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
@@ -330,3 +332,53 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 .qe-h:hover{background:#f0f0f8}
 .qe-b{padding:14px 16px;border-top:1px solid var(--line)}
 .qe-b.hidden{display:none}
+
+/* ===== 窄螢幕的頂列 =====
+   原本頂列是不換行的一整排：logo 266px ＋ 導覽 72px ＋ 使用者區 221px，
+   加上間距約 604px。塞不進 375px 的手機時，瀏覽器會把整頁縮小顯示——
+   量到的版面寬度是 604px 而不是 375px，等於全站以六成大小呈現，
+   11px 的字實際只剩 7px。學生拿手機考試會看得很吃力。
+
+   另外原本那條 @media(max-width:600px) 在這種情況下根本不會成立
+   （版面寬度已經被撐成 604px），所以它想做的手機調整從來沒有生效過。
+
+   這裡改成：窄螢幕讓頂列換行，第一行放 logo 與使用者，導覽列獨佔第二行
+   並可橫向滑動。版面寬度回到螢幕寬度之後，字就會恢復正常大小。 */
+@media(max-width:700px){
+  #topbar-inner{height:auto;min-height:52px;padding:8px 12px;flex-wrap:wrap;gap:8px 10px}
+  /* flex-basis 要給 0 不能給 auto：給 auto 時 logo 會以完整文字寬度（351px）
+     當基準，一行塞不下就被擠到自己一行，頂列變成三行、吃掉螢幕近兩成。
+     給 0 它才肯被壓縮，跟使用者區共用第一行，放不下就自己截斷。 */
+  .logo{font-size:15px;min-width:0;flex:1 1 0;
+        /* 改成 block：text-overflow 對 flex 容器無效，維持 flex 的話標題會被
+           硬切在半個字上，看起來像壞掉。改 block 之後會正常出現刪節號。
+           內容只有一個文字節點，所以不會動到排版。 */
+        display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .logo-badge{display:none}
+
+  /* 導覽列移到第二行，整排放不下就用滑的，不要再去擠第一行 */
+  #nav{order:3;flex:1 0 100%;gap:4px;flex-wrap:nowrap;overflow-x:auto;
+       scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #nav::-webkit-scrollbar{display:none}
+  /* 比桌機大一點：手指不是滑鼠游標。
+     選擇器要寫成 #nav .ntab 才蓋得過上面那條 @media(max-width:600px)——
+     它用的是 id+class，特異度比單純的 .ntab 高，光靠排在後面是贏不了的。
+     （那一條把手機上的分頁縮成 12px/6px，方向正好相反。） */
+  #nav .ntab{font-size:13px;padding:9px 12px;flex:0 0 auto}
+
+  /* 「這題怪怪的」原本只有 25px 高，手指按不準 */
+  .rep-btn{padding:8px 12px;font-size:13px}
+
+  .user-wrap{gap:6px;flex:0 0 auto;max-width:58%}
+  /* 學校與班級在頂列不是必要資訊，學生自己知道；成績頁與後台都查得到。
+     狀態徽章要留著——「審核中」是學生唯一會看到的提示。 */
+  .u-sub{display:none}
+  .u-name{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+}
+
+/* 更窄的機型（iPhone SE 這類）再讓一步：頭像省略 */
+@media(max-width:380px){
+  .logo{font-size:14px}
+  .user-avatar{display:none}
+  .u-name{max-width:5em}
+}
