@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyGoogleIdToken, findOrCreateUser, issueSessionCookie, clearSessionCookie, updateUserProfile, requireLogin } from '../auth.js';
+import { verifyGoogleIdToken, findOrCreateUser, issueSessionCookie, clearSessionCookie, updateUserProfile, requireLogin, dbUnavailable } from '../auth.js';
 
 const router = express.Router();
 
@@ -30,6 +30,9 @@ router.post('/google', async (req, res) => {
 });
 
 router.get('/me', (req, res) => {
+  // 503 與 401 要分開：前者是系統連不上資料庫，後者才是真的沒登入。
+  // 前端靠這個區別決定要顯示「稍候再試」還是登入畫面。
+  if (req.authUnavailable) return dbUnavailable(req, res);
   if (!req.user) return res.status(401).json({ error: '尚未登入' });
   const { id, email, name, school, class_name, picture, role, approval_status } = req.user;
   res.json({ id, email, name, school: school || null, class_name: class_name || null, picture, role, approval_status });

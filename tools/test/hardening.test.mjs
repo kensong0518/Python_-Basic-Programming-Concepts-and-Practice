@@ -359,3 +359,36 @@ test('意見回饋：分類與長度會被收斂，不信任前端送的值', as
     assert.ok((saved[1][3] || '').length <= 64, '頁面欄位沒有截斷');
   } finally { srv.close(); }
 });
+
+// ------------------------------------------- 資料庫連不上 ≠ 沒登入
+
+test('冷啟動：資料庫連不上時回 503，不要把已登入的人當成沒登入', async () => {
+  /* TiDB 與 Render 的免費方案都會休眠，一早第一個人很容易遇到。
+     以前這種情況會回 401，學生被丟回登入畫面——他明明登入著，
+     再點一次 Google 登入也一樣失敗（那也要資料庫），卡死又沒有說明。 */
+  const jwtLib = req('jsonwebtoken');
+  process.env.JWT_SECRET ||= 'test-secret-not-used-for-anything-real';
+  setPoolForTests({ query: async (sql) => {
+    if (/^(CREATE|ALTER|SELECT COLUMN_NAME)/i.test(String(sql).trim())) return [[]];
+    throw Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' });
+  } });
+  const app = (await import(path.join(ROOT, 'server/src/app.js'))).default;
+  const srv = app.listen(0);
+  try {
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const good = jwtLib.sign({ uid: '1', email: 's@x.com', role: 'student' }, process.env.JWT_SECRET, { expiresIn: 3600 });
+
+    for (const p of ['/api/auth/me', '/api/exam/mine']) {
+      const r = await fetch(base + p, { headers: { Cookie: 'session=' + good } });
+      assert.equal(r.status, 503, `${p} 在資料庫連不上時應該回 503，回了 ${r.status}`);
+      const b = await r.json();
+      assert.match(b.error, /稍候|喚醒/, `${p} 的訊息要讓人知道稍後再試：${b.error}`);
+    }
+
+    // 真的沒登入，或 token 壞掉，仍然要是 401——不能全部變成 503
+    const noCookie = await fetch(base + '/api/auth/me');
+    assert.equal(noCookie.status, 401, '沒有 cookie 應該是 401');
+    const bad = await fetch(base + '/api/auth/me', { headers: { Cookie: 'session=not-a-valid-token' } });
+    assert.equal(bad.status, 401, 'token 無效應該是 401，不是 503');
+  } finally { srv.close(); }
+});

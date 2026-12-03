@@ -2238,6 +2238,11 @@ async function checkSession(){
     G.auth = user;
     G.user = user.name;
   }catch(e){
+    /* 503 代表伺服器連不上資料庫，不是這個人沒登入。
+       以前兩種都當成沒登入，學生會被丟回登入畫面——他明明登入著，
+       再點一次 Google 登入也一樣失敗（那也要資料庫），卡死又沒有說明。
+       TiDB 與 Render 的免費方案都會休眠，一早第一個人很容易遇到。 */
+    if(e.status === 503){ showWaking(); return; }
     G.auth = null;
     G.user = '考生';
   }
@@ -2245,6 +2250,35 @@ async function checkSession(){
   applyAuthVisibility();
   // 封面頁 + 登入才進入主畫面：已有有效 session 就直接跳過封面，否則留在封面頁
   if(G.auth) enterAfterAuth(); else showCover();
+}
+
+/* 系統正在喚醒：說明狀況並自動重試，不要把人丟回登入畫面 */
+let _wakeTries = 0;
+function showWaking(){
+  const el = document.getElementById('waking');
+  if(el) el.classList.remove('hidden');
+  const txt = document.getElementById('waking-txt');
+  _wakeTries++;
+  if(txt) txt.textContent = _wakeTries > 1 ? `還在喚醒中…（第 ${_wakeTries} 次嘗試）` : '';
+  // 免費方案冷啟動大約數十秒，每 5 秒自己試一次，最多兩分鐘
+  if(_wakeTries <= 24) setTimeout(retryWaking, 5000);
+  else if(txt) txt.textContent = '等太久了，請重新整理頁面，或稍後再來。';
+}
+async function retryWaking(){
+  try{
+    const user = await apiFetch('/api/auth/me');
+    G.auth = user; G.user = user.name;
+    _wakeTries = 0;
+    document.getElementById('waking')?.classList.add('hidden');
+    renderUserWrap(); applyAuthVisibility(); enterAfterAuth();
+  }catch(e){
+    if(e.status === 503){ showWaking(); return; }
+    // 不是資料庫問題了，照原本的流程走
+    _wakeTries = 0;
+    document.getElementById('waking')?.classList.add('hidden');
+    G.auth = null; G.user = '考生';
+    renderUserWrap(); applyAuthVisibility(); showCover();
+  }
 }
 
 async function doLogout(){

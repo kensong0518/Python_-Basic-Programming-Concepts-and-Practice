@@ -343,6 +343,19 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<!-- 系統喚醒中：資料庫連不上時顯示，不要把已登入的人丟回登入畫面 -->
+<div id="waking" class="fb-mask hidden">
+  <div class="fb-box" style="max-width:380px;text-align:center">
+    <div style="font-size:34px;line-height:1">☕</div>
+    <h3 style="margin:10px 0 6px">系統正在喚醒中</h3>
+    <p style="color:var(--dim);font-size:14px;margin:0 0 6px;line-height:1.7">
+      這個站用的是免費主機，閒置一陣子會進入休眠。<br>
+      通常幾十秒內會好，這個畫面會自己消失，不用重新整理。
+    </p>
+    <p id="waking-txt" style="color:var(--muted);font-size:12px;margin:0"></p>
+  </div>
+</div>
+
 <!-- 意見回饋：只有登入且審核通過的人看得到，由 applyAuthVisibility 控制 -->
 <button id="fb-fab" class="hidden" title="意見回饋" data-on="click" data-act="openFeedback">💬 意見回饋</button>
 

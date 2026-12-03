@@ -136,8 +136,22 @@ export async function attachUser(req, res, next) {
     }
     return next();
   }
+  /* 兩種失敗要分開，不能都當成「沒登入」。
+     - 簽章錯或過期：這個人真的沒有有效身分，該請他重新登入。
+     - 查資料庫失敗：他有有效的 cookie，是系統連不上資料庫。
+       TiDB 免費層會休眠，Render 免費方案也會，所以一早第一個人很容易遇到。
+       以前兩種都回「未登入」，學生會被丟回登入畫面——而他明明登入著，
+       再點一次 Google 登入也一樣失敗（那也要資料庫），完全卡死又沒有說明。
+       現在標記 authUnavailable，讓上層回 503 並告訴使用者稍後再試。 */
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    req.user = null;
+    return next();               // token 壞了或過期：真的沒登入
+  }
+
+  try {
     req.user = await lookupUserWithRetry(payload.uid);
     // 舊版簽出的 cookie 裡 uid 是失真的數字（BIGINT 被轉成 JS Number），用 id 查不到人；
     // 這時改用同一張已驗證過簽章的 token 裡的 email 找回使用者，舊 cookie 不必重新登入。
@@ -147,11 +161,9 @@ export async function attachUser(req, res, next) {
       if (!req.user) console.warn('[attachUser] token 有效但查不到使用者:', payload.email);
     }
   } catch (err) {
-    // 曾經發生過：Render 免費方案剛從休眠醒來、或 TiDB 免費層連線逾時時，
-    // 這裡會悄悄失敗，讓已登入的使用者（甚至管理員）被當成未登入，
-    // 進而在頁面上看到「請先登入」或「僅限管理員」。印出來方便之後從 log 判斷原因。
-    console.error('[attachUser]', err.message);
+    console.error('[attachUser] 查使用者失敗（是資料庫問題，不是沒登入）:', err.message);
     req.user = null;
+    req.authUnavailable = true;
   }
   next();
 }
@@ -178,6 +190,7 @@ export function requireLogin(req, res, next) {
 
 /** 要求管理員 */
 export function requireAdmin(req, res, next) {
+  if (req.authUnavailable) return dbUnavailable(req, res);
   // 拆成兩種狀況回不同訊息：未登入（含 session 驗證暫時失敗）回 401「請先登入」，
   // 已登入但角色不是 admin 才回 403「僅限管理員」，避免兩種情況混在一起誤導排查方向。
   if (!req.user) return res.status(401).json({ error: '請先登入' });
@@ -186,7 +199,16 @@ export function requireAdmin(req, res, next) {
 }
 
 /** 要求已核准的學生，或管理員（管理員永遠視為有權限） */
+/** 身分查不到是因為資料庫連不上時，回 503 而不是 401——那不是「沒登入」 */
+export function dbUnavailable(req, res) {
+  return res.status(503).json({
+    error: '系統正在喚醒中，請稍候幾秒再試一次',
+    retry: true,
+  });
+}
+
 export function requireApproved(req, res, next) {
+  if (req.authUnavailable) return dbUnavailable(req, res);
   if (!req.user) return res.status(401).json({ error: '請先登入' });
   if (req.user.role === 'admin') return next();
   if (req.user.approval_status !== 'approved') {
