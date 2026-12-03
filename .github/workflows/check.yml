@@ -27,6 +27,12 @@ jobs:
       - run: npm install --prefix server --no-audit --no-fund
       - name: 快速檢查
         run: node tools/check-all.mjs --fast
+      # 前端行為測試要真的開瀏覽器。裝不起來就跳過那一組，不要擋住整個檢查。
+      - name: 安裝瀏覽器
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+        continue-on-error: true
+      - name: 後端與前端測試
+        run: node --test tools/test/*.test.mjs
 
   deep:
     runs-on: ubuntu-latest
