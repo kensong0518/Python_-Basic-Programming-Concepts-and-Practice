@@ -142,21 +142,41 @@ exceljs → uuid   GHSA-w5hq-g745-h8pq（v3/v5/v6 傳 buf 參數時缺少邊界�
 
 ### 部署怎麼觸發
 
-推上 `main` 之後 `.github/workflows/check.yml` 會先跑檢查，通過了
-`.github/workflows/deploy.yml` 才呼叫 Render 的 Deploy Hook，部署完再打
-`/api/health` 比對 commit，確認新版真的上線。
+推上 `main`，Render 收到 GitHub 的 push 通知就自動部署。
 
-需要兩個 Repository secret：
+這件事曾經整整壞掉一段時間，而且壞得很安靜：Render 的 GitHub App 在
+kensong0518 帳號下只被授權看 `yiju` 一個 repo，沒有這一個。Render 仍然
+部署得動（它存著 Git 憑證，拉得到程式碼），但收不到這個 repo 的 push 事件，
+所以推再多次都不會自己部署，服務頁也不會顯示任何錯誤——曾經一天推了 11 個
+commit 一次都沒觸發。排查時的關鍵線索是服務頁 Settings → Update Source
+的 repo 清單只有兩個，搜尋「Python」顯示 No results。
+
+修法（2026-12-03 已完成）：github.com/settings/installations → Render →
+Configure → Repository access → Only select repositories 裡加入
+`Python_-Basic-Programming-Concepts-and-Practice` → Save。
+這一步會要求收信驗證身分，只有帳號本人做得到。
+
+`.github/workflows/check.yml` 仍然會在每次推送時跑檢查，但它和部署
+各走各的，檢查沒過不會擋下 Render 的部署。
+
+#### 備援：用 Deploy Hook 部署
+
+`.github/workflows/deploy.yml` 保留著，但預設不啟用——上面的原生連線修好
+之後就不需要它了。真要用（例如想讓「檢查通過才部署」成立），補兩個
+Repository secret 就會自己啟動：
 
 | Secret | 哪裡拿 |
 | --- | --- |
 | `RENDER_DEPLOY_HOOK` | Render 服務頁 → Settings → Deploy Hook |
 | `SITE_URL` | `https://quiz-app-i9k4.onrender.com` |
 
-沒設這兩個的話 workflow 會直接略過，不會變紅燈，但就得自己到 Render 按
-**Manual Deploy → Deploy latest commit**。手動部署踩過一次坑：按鈕位置會隨
-視窗寬度移動，點擊落空而沒人發現，新版整整沒上線。按完記得打一次
-`/api/health` 看 `commit` 對不對。
+沒設的話 workflow 直接略過，不會變紅燈。
+
+#### 手動部署
+
+Render 服務頁 → **Manual Deploy → Deploy latest commit**。踩過一次坑：
+按鈕位置會隨視窗寬度移動，點擊落空而沒人發現，新版整整沒上線。按完記得
+打一次 `/api/health` 看 `commit` 對不對。
 
 ### 免費方案的兩個限制
 
