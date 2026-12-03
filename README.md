@@ -151,10 +151,19 @@ kensong0518 帳號下只被授權看 `yiju` 一個 repo，沒有這一個。Rend
 commit 一次都沒觸發。排查時的關鍵線索是服務頁 Settings → Update Source
 的 repo 清單只有兩個，搜尋「Python」顯示 No results。
 
-修法（2026-12-03 已完成）：github.com/settings/installations → Render →
+修法（2026-12-03）：github.com/settings/installations → Render →
 Configure → Repository access → Only select repositories 裡加入
 `Python_-Basic-Programming-Concepts-and-Practice` → Save。
 這一步會要求收信驗證身分，只有帳號本人做得到。
+
+授權生效的判斷方式：Render 服務頁 → Settings → Source → Edit，
+repo 清單裡要看得到這個 repo（修好之前是完全找不到）。
+授權之後若 push 仍然沒反應，到同一個 Update Source 對話框重選一次
+repo 再 Deploy，讓 Render 重新訂閱這個 repo 的 push 事件。
+
+要確認自動部署真的通了，看部署紀錄那一筆的 TRIGGER 欄：
+寫 `Manual` 是手動按的，寫 `Commit`／`Deployed by` 之類才是 push 觸發的。
+光看「有部署成功」不算數——手動按也會成功。
 
 `.github/workflows/check.yml` 仍然會在每次推送時跑檢查，但它和部署
 各走各的，檢查沒過不會擋下 Render 的部署。
