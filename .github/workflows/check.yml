@@ -31,8 +31,6 @@ jobs:
       - name: 安裝瀏覽器
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
         continue-on-error: true
-      - name: 後端與前端測試
-        run: node --test tools/test/*.test.mjs
 
   deep:
     runs-on: ubuntu-latest

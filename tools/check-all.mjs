@@ -18,9 +18,10 @@ const has = cmd => spawnSync(process.platform === 'win32' ? 'where' : 'which', [
 const steps = [
   { name: '後端語法', cmd: 'node', args: ['--check', 'server/src/index.js'] },
   { name: '前端 HTML 與事件', cmd: 'node', args: ['tools/check-frontend.mjs'] },
-  { name: '後端測試', cmd: 'node', summary: /^# (?:tests|pass|fail) \d+$/gm,
-    args: ['--test', 'tools/test/exam.test.mjs', 'tools/test/grading.test.mjs',
-           'tools/test/permission.test.mjs', 'tools/test/report.test.mjs'] },
+  // 自動收集 tools/test 底下所有測試檔：寫死檔名的話，新增的測試會悄悄不被執行
+  { name: '測試', cmd: 'node', summary: /^# (?:tests|pass|fail) \d+$/gm,
+    args: ['--test', ...fs.readdirSync(path.join(ROOT, 'tools/test'))
+      .filter(f => f.endsWith('.test.mjs')).sort().map(f => `tools/test/${f}`)] },
   { name: '題庫結構', cmd: 'node', args: ['tools/qbank/structure.mjs'] },
   { name: '盲測基準', cmd: 'node', args: ['tools/qbank/check-blind.mjs'] },
   { name: '獨立重算', cmd: 'python3', args: ['-I', 'tools/qbank/oracle.py'], need: 'python3' },
