@@ -17,6 +17,16 @@ test('出卷：答案與詳解不會跟著題目送到前端', () => {
   }
 });
 
+test('出卷：gen 要跟著送出去，否則交卷後的回報查不到是哪支產生器', () => {
+  // 交卷後考卷 session 就刪了，學生在檢討頁按回報時，伺服器只能採用
+  // 前端送上來的內容。前端手上沒有 gen，後台回報清單那一欄就永遠是空的。
+  const built = buildExam({ lang: 'cpp', chapter: 3, count: 10, diff: 2 });
+  const sent = stripAnswers(built.qs);
+  assert.ok(sent.every(q => q.gen != null), '每一題都要帶 gen');
+  // 帶了 gen 也不能順便把答案帶出去
+  assert.ok(sent.every(q => q.a === undefined && q.exp === undefined));
+});
+
 test('出卷：選項順序與索引對得上（打散後答案要跟著走）', () => {
   for (let i = 0; i < 30; i++) {
     const { qs } = buildExam({ lang: 'cpp', chapter: 2 + (i % 6), count: 5, diff: 1 + (i % 3) }) || { qs: [] };

@@ -91,5 +91,11 @@ export function stripAnswers(qs) {
     id: q.id || ('S' + (i + 1)),
     ch: q.ch, q: q.q, code: q.code ?? null, pyCode: q.pyCode ?? null,
     opts: q.opts, lang: q.lang,
+    // gen 是「這題由哪一支產生器出的」。交卷後學生在檢討頁按回報時，考卷
+    // session 已經刪掉，伺服器只能採用前端送上來的內容——前端手上沒有 gen
+    // 的話，後台回報清單的「產生器」欄永遠是空的，而那正是追系統性錯題
+    // 最有用的線索（同一支產生器出錯，會一次影響所有用它出的題）。
+    // 送出去不會洩題：它只是模板編號，跟答案無關。
+    gen: q.gen ?? null,
   }));
 }
