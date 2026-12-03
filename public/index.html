@@ -675,7 +675,8 @@ const CHS = [
   {id:4, name:'陣列字串', icon:'📦', desc:'一維/二維陣列、字串處理'},
   {id:5, name:'函式範疇', icon:'🧩', desc:'函式、傳值/傳址、範疇'},
   {id:6, name:'指標',     icon:'🎯', desc:'指標、位址、解參考'},
-  {id:7, name:'資料結構與演算法', icon:'🧠', desc:'堆疊/佇列/樹/圖、排序、複雜度、DP'}
+  {id:7, name:'排序與搜尋', icon:'🔍', desc:'排序、搜尋、複雜度、遞迴、DP'},
+  {id:8, name:'資料結構', icon:'🧠', desc:'堆疊/佇列/鏈結串列/樹/堆積/圖'}
 ];
 
 /* ============ DERIVED GENERATORS（衍生題產生器，100+ 種，涵蓋資料結構與演算法）============ */
@@ -1140,6 +1141,7 @@ const GEN = [
       exp:`只交換「指標 p 與 q 指向的位址」，並未交換 a、b 本身。交換後 p 指向 b、q 指向 a，故 *p = ${b}、*q = ${a}`};
   },
 
+
   /* === Ch7 遞迴搜尋 === */
   ()=>{ // 二元搜尋次數
     const k = rnd(8,14);
@@ -1415,7 +1417,7 @@ const GEN = [
     ];
     const p = pick(seqs);
     const opts = shuf([p[1], p[1].split(' ').reverse().join(' '), '1 2 3 4 5', '無法判斷']);
-    return {ch:7, q:`對一個堆疊 (Stack)：${p[0]}，pop 出來的元素依序為何？`,
+    return {ch:8, q:`對一個堆疊 (Stack)：${p[0]}，pop 出來的元素依序為何？`,
       code:null, opts, a:opts.indexOf(p[1]),
       exp:`Stack 是 LIFO（後進先出）：最後 push 的元素最先被 pop。依序模擬可得 pop 順序為「${p[1]}」`};
   },
@@ -1429,12 +1431,12 @@ const GEN = [
     ];
     const p = pick(exprs);
     const o = mk(p[1], [p[1]-1, p[1]+1, p[1]*2]);
-    return {ch:7, q:`下列後序表示式 (postfix) <code>${p[0]}</code> 計算後的值為何？`,
+    return {ch:8, q:`下列後序表示式 (postfix) <code>${p[0]}</code> 計算後的值為何？`,
       code:null, opts:o.opts, a:o.a,
       exp:`後序表示式以堆疊計算：見數字 push，見運算子取出上面兩個（先彈出者為右運算元）再運算後 push 結果。最終結果 = ${p[1]}`};
   },
   ()=>{
-    return {ch:7, q:'將中序運算式 (infix) 轉成後序 (postfix) 時，最常使用下列哪一種資料結構暫存運算子？',
+    return {ch:8, q:'將中序運算式 (infix) 轉成後序 (postfix) 時，最常使用下列哪一種資料結構暫存運算子？',
       code:null,
       opts:['Queue (佇列)','Stack (堆疊)','Linked List','Binary Tree'],
       a:1,exp:'Shunting-yard 演算法使用堆疊暫存運算子，依優先序決定何時彈出輸出。'};
@@ -1449,18 +1451,18 @@ const GEN = [
     ];
     const p = pick(ops);
     const opts = shuf([p[1], p[1].split(' ').reverse().join(' '), '空佇列', '無法判斷']);
-    return {ch:7, q:`對一個佇列 (Queue)：${p[0]} 後，由 front 到 rear 元素依序為何？`,
+    return {ch:8, q:`對一個佇列 (Queue)：${p[0]} 後，由 front 到 rear 元素依序為何？`,
       code:null, opts, a:opts.indexOf(p[1]),
       exp:`Queue 是 FIFO（先進先出）：dequeue 從 front 移除、enqueue 從 rear 加入。模擬後得「${p[1]}」`};
   },
   ()=>{
-    return {ch:7, q:'廣度優先搜尋 (BFS) 為了依「先進先出」順序探索節點，通常使用哪種資料結構？',
+    return {ch:8, q:'廣度優先搜尋 (BFS) 為了依「先進先出」順序探索節點，通常使用哪種資料結構？',
       code:null,
       opts:['Stack','Queue','Heap','Hash Table'],
       a:1,exp:'BFS 利用 Queue 維持「先發現先處理」的層序順序；DFS 則用 Stack（或遞迴）。'};
   },
   ()=>{
-    return {ch:7, q:'若以大小為 N 的陣列實作環形佇列 (circular queue)，使用「保留一格判滿」的傳統作法，最多可儲存幾個元素？',
+    return {ch:8, q:'若以大小為 N 的陣列實作環形佇列 (circular queue)，使用「保留一格判滿」的傳統作法，最多可儲存幾個元素？',
       code:null,
       opts:['N','N - 1','N + 1','N / 2'],
       a:1,exp:'傳統環形佇列保留一格用於區分「空」與「滿」（front==rear 為空、(rear+1)%N==front 為滿），故最多儲存 N-1 個元素。'};
@@ -1471,7 +1473,7 @@ const GEN = [
     const k = rnd(3,6);
     const n = Math.pow(2, k+1) - 1;
     const o = mk(n, [Math.pow(2,k), n-1, 2*k+1]);
-    return {ch:7, q:`一棵高度為 ${k}（根的高度為 0、葉節點高度為 ${k}）的完美二元樹 (perfect binary tree) 共有幾個節點？`,
+    return {ch:8, q:`一棵高度為 ${k}（根的高度為 0、葉節點高度為 ${k}）的完美二元樹 (perfect binary tree) 共有幾個節點？`,
       code:null, opts:o.opts, a:o.a,
       exp:`完美二元樹高度 h 共 2^(h+1) - 1 個節點。h=${k} → 2^${k+1} - 1 = ${n}`};
   },
@@ -1479,7 +1481,7 @@ const GEN = [
     const k = rnd(3,6);
     const leaves = Math.pow(2, k);
     const o = mk(leaves, [leaves-1, leaves/2, Math.pow(2,k+1)-1]);
-    return {ch:7, q:`一棵高度為 ${k}（根的高度為 0）的完美二元樹共有幾個葉節點？`,
+    return {ch:8, q:`一棵高度為 ${k}（根的高度為 0）的完美二元樹共有幾個葉節點？`,
       code:null, opts:o.opts, a:o.a,
       exp:`完美二元樹的葉節點全在最底層（第 ${k} 層），數量為 2^${k} = ${leaves}`};
   },
@@ -1487,14 +1489,14 @@ const GEN = [
     const labels = shuf(['A','B','C','D','E','F','G']);
     const t = treeFrom(labels);
     const pre = preOf(t).join(' '), ino = inOf(t).join(' '), post = postOf(t).join(' ');
-    return {ch:7, q:`已知某二元樹的中序 (inorder) 走訪為 ${ino}、前序 (preorder) 為 ${pre}，則此樹的後序 (postorder) 為？`,
+    return {ch:8, q:`已知某二元樹的中序 (inorder) 走訪為 ${ino}、前序 (preorder) 為 ${pre}，則此樹的後序 (postorder) 為？`,
       code:null,
       ...mk(post, seqWrongs(post, [pre, ino, postOf(t).reverse().join(' '), preOf(t).reverse().join(' ')])),
       exp:`前序的第一個 ${preOf(t)[0]} 就是根；在中序裡把它左右切開，左半是左子樹、右半是右子樹，` +
           `再對兩半遞迴做同一件事就能還原整棵樹。後序是「左→右→根」，所以答案是 ${post}。`};
   },
   ()=>{
-    return {ch:7, q:'若以陣列存放完全二元樹 (complete binary tree)、根放於索引 1，則索引 i 之左子節點與父節點的索引分別為？',
+    return {ch:8, q:'若以陣列存放完全二元樹 (complete binary tree)、根放於索引 1，則索引 i 之左子節點與父節點的索引分別為？',
       code:null,
       opts:['2i 與 ⌊i/2⌋','i+1 與 i-1','2i+1 與 ⌊(i-1)/2⌋','i*2-1 與 ⌊i/2⌋'],
       a:0,exp:'1-indexed 完全二元樹陣列表示法：索引 i 的左子為 2i、右子為 2i+1、父為 ⌊i/2⌋。若 0-indexed 則父為 ⌊(i-1)/2⌋'};
@@ -1502,7 +1504,7 @@ const GEN = [
 
   /* --- BST 二元搜尋樹 --- */
   ()=>{
-    return {ch:7, q:'對一棵正確建立的二元搜尋樹 (BST) 執行下列哪種走訪，可得到「由小到大」排序好的序列？',
+    return {ch:8, q:'對一棵正確建立的二元搜尋樹 (BST) 執行下列哪種走訪，可得到「由小到大」排序好的序列？',
       code:null,
       opts:['前序 Preorder','中序 Inorder','後序 Postorder','層序 Level-order'],
       a:1,exp:'BST 的中序走訪（左→根→右）正好依鍵值由小到大輸出，這是 BST 的核心性質之一。'};
@@ -1510,7 +1512,7 @@ const GEN = [
   ()=>{
     const pool = shuf([10,20,30,40,50,60,70,80,90]).slice(0, rnd(6, 8));
     const h = bstHeight(pool);
-    return {ch:7, q:`依序插入 ${pool.join(', ')} 至原本空的 BST，最終樹的高度（根的高度為 0）為何？`,
+    return {ch:8, q:`依序插入 ${pool.join(', ')} 至原本空的 BST，最終樹的高度（根的高度為 0）為何？`,
       code:null,
       ...mk(h, [h + 1, h - 1, pool.length - 1, h + 2]),
       exp:`BST 的高度看插入順序：第一個 ${pool[0]} 成為根，之後每個值比目前節點小就往左、大就往右。` +
@@ -1518,7 +1520,7 @@ const GEN = [
           `同一組數字換個順序插，高度可能從 ${Math.ceil(Math.log2(pool.length + 1)) - 1} 一路壞到 ${pool.length - 1}。`};
   },
   ()=>{
-    return {ch:7, q:'平衡 BST (例如 AVL) 在搜尋、插入、刪除三種操作的平均時間複雜度為何？',
+    return {ch:8, q:'平衡 BST (例如 AVL) 在搜尋、插入、刪除三種操作的平均時間複雜度為何？',
       code:null,
       opts:['O(1)','O(log n)','O(n)','O(n log n)'],
       a:1,exp:'平衡 BST 高度約 log n，三大操作平均皆 O(log n)；若退化成鏈狀則最壞 O(n)。'};
@@ -1526,19 +1528,19 @@ const GEN = [
 
   /* --- 堆積 Heap --- */
   ()=>{
-    return {ch:7, q:'下列關於最大堆積 (Max-Heap) 的敘述，何者「錯誤」？',
+    return {ch:8, q:'下列關於最大堆積 (Max-Heap) 的敘述，何者「錯誤」？',
       code:null,
       opts:['根節點為整棵樹中最大值','左子樹必大於右子樹','是一棵完全二元樹 (complete binary tree)','以陣列實作時可省去左右子指標'],
       a:1,exp:'Max-Heap 僅要求「每個節點 ≥ 其子節點」，並不規範左右子樹之間的大小關係。其餘三項皆正確。'};
   },
   ()=>{
-    return {ch:7, q:'對 n 個元素的二元堆積，執行一次 insert 與一次 deleteMax 的時間複雜度分別為何？',
+    return {ch:8, q:'對 n 個元素的二元堆積，執行一次 insert 與一次 deleteMax 的時間複雜度分別為何？',
       code:null,
       opts:['O(1), O(1)','O(log n), O(log n)','O(n), O(n)','O(n), O(log n)'],
       a:1,exp:'兩個操作都需沿樹高 (log n) 上浮/下沉：insert 上浮、deleteMax 取根後將末尾元素置頂並下沉，皆 O(log n)。'};
   },
   ()=>{
-    return {ch:7, q:'將 n 個元素「由下而上 heapify」建堆的時間複雜度為？',
+    return {ch:8, q:'將 n 個元素「由下而上 heapify」建堆的時間複雜度為？',
       code:null,
       opts:['O(n)','O(n log n)','O(log n)','O(n²)'],
       a:0,exp:'雖然每次 sink 為 O(log n)，但越靠葉層的元素越多但需下沉距離越短，加總級數可證明為 O(n)；逐一 insert 才是 O(n log n)。'};
@@ -1546,7 +1548,7 @@ const GEN = [
   ()=>{
     const vs = shuf(Array.from({length: 12}, (_, i) => i + 1)).slice(0, rnd(5, 7));
     const heap = heapInsertAll(vs);
-    return {ch:7, q:`對原本空的 Max-Heap 依序插入 ${vs.join(', ')}，最後堆積的根節點為何？`,
+    return {ch:8, q:`對原本空的 Max-Heap 依序插入 ${vs.join(', ')}，最後堆積的根節點為何？`,
       code:null,
       ...mk(heap[0], [vs[0], vs[vs.length - 1], Math.min(...vs), heap[1]]),
       exp:`每插入一個元素就跟父節點比較、比父大就往上換（上浮）。做完之後最大的那個一定被換到根，` +
@@ -1562,13 +1564,13 @@ const GEN = [
     for(const k of ks){ let i = k % M; while(tbl[i] !== null) i = (i + 1) % M; tbl[i] = k; at.push(i); }
     const w = rnd(1, 2);                            // 問第 2 或第 3 個插入的鍵
     const steps = ks.slice(0, w + 1).map((k, i) => `${k} → 索引 ${at[i]}`).join('；');
-    return {ch:7, q:`雜湊表大小為 ${M}、雜湊函式 h(k) = k mod ${M}。依序插入 ${ks.join(', ')} 並以「線性探測 (linear probing)」處理碰撞，則 ${ks[w]} 最終落在哪個索引？`,
+    return {ch:8, q:`雜湊表大小為 ${M}、雜湊函式 h(k) = k mod ${M}。依序插入 ${ks.join(', ')} 並以「線性探測 (linear probing)」處理碰撞，則 ${ks[w]} 最終落在哪個索引？`,
       code:null,
       ...mk(at[w], [base, (at[w] + 1) % M, (at[w] + 2) % M, 0, M - 1]),
       exp:`三個鍵的 h(k) 都是 ${base}，所以會連續碰撞，後來的往下一格找空位：${steps}。`};
   },
   ()=>{
-    return {ch:7, q:'在「分離鏈結 (separate chaining)」的雜湊表中，若負載因子 α 不太大且雜湊函式均勻，平均查找的時間複雜度為？',
+    return {ch:8, q:'在「分離鏈結 (separate chaining)」的雜湊表中，若負載因子 α 不太大且雜湊函式均勻，平均查找的時間複雜度為？',
       code:null,
       opts:['O(1)','O(log n)','O(n)','O(α²)'],
       a:0,exp:'分離鏈結平均鏈長為 α，搜尋平均 O(1 + α)；α 為小常數時即 O(1)。最壞情況（雜湊極不平均）會退化為 O(n)。'};
@@ -1576,19 +1578,19 @@ const GEN = [
 
   /* --- 鏈結串列 --- */
   ()=>{
-    return {ch:7, q:'下列關於單向鏈結串列 (singly linked list) 的敘述，何者正確？',
+    return {ch:8, q:'下列關於單向鏈結串列 (singly linked list) 的敘述，何者正確？',
       code:null,
       opts:['可隨機存取第 k 個節點，時間 O(1)','在「已知尾節點」時，於尾部插入為 O(1)','可直接做二元搜尋','對 n 個節點走訪一遍需 O(log n)'],
       a:1,exp:'鏈結串列無法隨機存取（要從頭走訪 O(n)），故不能直接二元搜尋、走訪一遍為 O(n)；若維護尾指標則尾插入 O(1)，否則 O(n)。'};
   },
   ()=>{
-    return {ch:7, q:'相較於陣列，鏈結串列在下列哪個操作上具有明顯優勢？',
+    return {ch:8, q:'相較於陣列，鏈結串列在下列哪個操作上具有明顯優勢？',
       code:null,
       opts:['隨機讀取第 i 個元素','於已知節點之後插入新節點','二元搜尋','快取友善 (cache-friendly)'],
       a:1,exp:'已知前驅節點時，鏈結串列只需修改 next 指標即可插入/刪除（O(1)），而陣列需平移 O(n)。其它三項皆為陣列的優勢。'};
   },
   ()=>{
-    return {ch:7, q:'雙向鏈結串列 (doubly linked list) 相較於單向，最主要的優勢為？',
+    return {ch:8, q:'雙向鏈結串列 (doubly linked list) 相較於單向，最主要的優勢為？',
       code:null,
       opts:['節省記憶體','從任一已知節點 O(1) 取得其前驅','可二元搜尋','支援更快的中段隨機存取'],
       a:1,exp:'每個節點多存一份「前驅指標」可 O(1) 反向走訪，這是雙向最重要的好處（代價是多一份指標空間）。'};
@@ -1596,25 +1598,25 @@ const GEN = [
 
   /* --- 圖 Graph --- */
   ()=>{
-    return {ch:7, q:'以「鄰接矩陣 (adjacency matrix)」表示 n 個節點的圖，空間複雜度為何？',
+    return {ch:8, q:'以「鄰接矩陣 (adjacency matrix)」表示 n 個節點的圖，空間複雜度為何？',
       code:null,
       opts:['O(n)','O(n + e)','O(n²)','O(e²)'],
       a:2,exp:'鄰接矩陣為 n×n 二維陣列，空間 O(n²)。當邊很稀疏時鄰接串列 O(n+e) 更省空間。'};
   },
   ()=>{
-    return {ch:7, q:'一棵包含 n 個節點的樹 (tree)，其邊 (edge) 數為？',
+    return {ch:8, q:'一棵包含 n 個節點的樹 (tree)，其邊 (edge) 數為？',
       code:null,
       opts:['n - 1','n','n + 1','log n'],
       a:0,exp:'樹的定義性質：n 節點且連通無環，邊數恰為 n - 1。少一條邊則不連通、多一條邊則形成環。'};
   },
   ()=>{
-    return {ch:7, q:'某無向圖以鄰接表表示（鄰居依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 BFS（同一層依鄰接表順序加入佇列），走訪順序為？',
+    return {ch:8, q:'某無向圖以鄰接表表示（鄰居依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 BFS（同一層依鄰接表順序加入佇列），走訪順序為？',
       code:null,
       opts:['0 1 2 3 4','0 1 3 4 2','0 2 1 4 3','0 1 2 4 3'],
       a:0,exp:'BFS 使用佇列：訪問 0 → 加入 1,2 → 拿 1 加入 3,4 → 拿 2（鄰居皆已訪）→ 拿 3 → 拿 4。順序：0 1 2 3 4'};
   },
   ()=>{
-    return {ch:7, q:'某無向圖以鄰接表表示（鄰居依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 DFS（總是先選編號較小且尚未走訪的鄰居），走訪順序為？',
+    return {ch:8, q:'某無向圖以鄰接表表示（鄰居依編號遞增排列）：<br>0: 1, 2<br>1: 0, 3, 4<br>2: 0, 4<br>3: 1<br>4: 1, 2<br>由節點 0 開始 DFS（總是先選編號較小且尚未走訪的鄰居），走訪順序為？',
       code:null,
       opts:['0 1 3 4 2','0 1 2 3 4','0 2 4 1 3','0 1 4 2 3'],
       a:0,exp:'DFS 遞迴：訪 0 → 進入 1 → 進入 3（鄰居 1 已訪、回退）→ 回 1 進入 4 → 進入 2（鄰居皆已訪、回退）→ 全部走完。順序：0 1 3 4 2'};
@@ -1742,13 +1744,13 @@ const GEN = [
       a:2,exp:'八皇后逐列嘗試放皇后，若與既有放置衝突則回退（剪枝），是回溯法的經典範例。'};
   },
   ()=>{
-    return {ch:7, q:'欲求單一起點到所有節點的最短路徑（所有邊權皆為非負），最有效率的演算法為？',
+    return {ch:8, q:'欲求單一起點到所有節點的最短路徑（所有邊權皆為非負），最有效率的演算法為？',
       code:null,
       opts:['Bellman-Ford','Dijkstra','Floyd-Warshall','Kruskal'],
       a:1,exp:'非負邊權單源最短路徑首選 Dijkstra（搭配優先佇列為 O((n+e) log n)）。Bellman-Ford 容許負邊權但較慢；Floyd 是全點對最短路徑；Kruskal 是 MST 演算法。'};
   },
   ()=>{
-    return {ch:7, q:'下列哪些演算法可用於求出無向加權圖的「最小生成樹 (MST)」？',
+    return {ch:8, q:'下列哪些演算法可用於求出無向加權圖的「最小生成樹 (MST)」？',
       code:null,
       opts:['Dijkstra 與 Bellman-Ford','Kruskal 與 Prim','Floyd-Warshall 與 BFS','DFS 與 Topological Sort'],
       a:1,exp:'Kruskal（依邊權遞增、用 Union-Find 避免成環）與 Prim（從一點開始貪婪擴張）是兩大 MST 演算法。Dijkstra/Bellman-Ford 是最短路徑；Floyd 是全點對最短路徑。'};
@@ -1768,7 +1770,7 @@ const GEN = [
       a:0,exp:'線性搜尋平均比較 N/2 次（Big-O 為 O(N)）；二元搜尋每次砍半，O(log N)。'};
   },
   ()=>{
-    return {ch:7, q:'若要支援「平均 O(1) 的查找」但「不需要有序走訪」，最適合的資料結構為？',
+    return {ch:8, q:'若要支援「平均 O(1) 的查找」但「不需要有序走訪」，最適合的資料結構為？',
       code:null,
       opts:['雙向鏈結串列','二元搜尋樹 (BST)','雜湊表 (Hash Table)','堆積 (Heap)'],
       a:2,exp:'Hash Table 查找平均 O(1)，但無法依鍵值順序走訪；BST 雖有序但查找平均 O(log n)；Heap 不支援任意鍵查找。'};
@@ -1925,13 +1927,13 @@ const GEN = [
 
   /* --- Ch7 程式檢測風格（程式碼追蹤資料結構）--- */
   ()=>{ // 陣列模擬 queue（經典題組）
-    return {ch:7, q:'下列 C 程式片段以陣列模擬佇列。執行結束後輸出為何？',
+    return {ch:8, q:'下列 C 程式片段以陣列模擬佇列。執行結束後輸出為何？',
       code:`int Q[30];\nint count = 0, front = 0, back = 0;\nfor (int i = 1; i <= 15; i++) {\n  Q[back] = i;\n  back++;\n}\nwhile (front < back - 1) {\n  int v = Q[front];\n  front++;\n  count++;\n  if (count == 3) {\n    count = 0;\n    Q[back] = v;\n    back++;\n  }\n}\nprintf("%d", Q[front]);`,
       opts:['6','9','12','15'], a:1,
       exp:'初始放入 1..15 至 Q[0..14]，back=15。\n  while 邏輯：每 dequeue 3 個元素，把第 3 個重新 enqueue 到尾端。\n  追蹤新增到 Q 的元素：{3, 6, 9, 12, 15}（第一輪）→ Q[15..19] 為 3,6,9,12,15\n  第二輪 dequeue 5 個（front 從 15 → 20），依規則每 3 個 enqueue 一個：把 9 重新放入 Q[20]\n  最終 front=20、back=21，Q[20]=9，輸出 9。'};
   },
   ()=>{ // 用 stack 計算 postfix（程式追蹤）
-    return {ch:7, cppOnly:true, q:'下列 C 程式以陣列模擬堆疊計算後序表示式 "5 3 + 2 *"，最後 stk[0] 的值為何？',
+    return {ch:8, cppOnly:true, q:'下列 C 程式以陣列模擬堆疊計算後序表示式 "5 3 + 2 *"，最後 stk[0] 的值為何？',
       code:`int stk[10], top = 0;\nchar *expr[] = {"5", "3", "+", "2", "*"};\nfor (int i = 0; i < 5; i++) {\n  char *t = expr[i];\n  if (t[0] >= '0' && t[0] <= '9') {\n    stk[top++] = t[0] - '0';\n  } else {\n    int b = stk[--top];\n    int a = stk[--top];\n    if (t[0] == '+') stk[top++] = a + b;\n    else if (t[0] == '*') stk[top++] = a * b;\n  }\n}\nprintf("%d", stk[0]);`,
       opts:['10','13','16','30'], a:2,
       exp:'追蹤堆疊變化（top 為下一個空位）：\n  push 5: stk=[5], top=1\n  push 3: stk=[5,3], top=2\n  讀 \'+\': b=3, a=5, push 5+3=8: stk=[8], top=1\n  push 2: stk=[8,2], top=2\n  讀 \'*\': b=2, a=8, push 8*2=16: stk=[16], top=1\n  最終 stk[0] = 16'};
@@ -1975,7 +1977,7 @@ const GEN = [
           `所以就算資料在第 ${sortedAt + 1} 輪就已經排好，答案仍然是 ${n - 1}，不是 ${sortedAt + 1}。`};
   },
   ()=>{ // 樹的前序走訪程式碼追蹤
-    return {ch:7, q:'下列為某二元樹的前序走訪。陣列 <code>L</code> 是左子節點索引、<code>R</code> 是右子節點索引（-1 表示無子節點）。輸出為何？',
+    return {ch:8, q:'下列為某二元樹的前序走訪。陣列 <code>L</code> 是左子節點索引、<code>R</code> 是右子節點索引（-1 表示無子節點）。輸出為何？',
       code:`int val[7] = {10, 20, 30, 40, 50, 60, 70};\nint L[7] = {1, 3, 5, -1, -1, -1, -1};\nint R[7] = {2, 4, 6, -1, -1, -1, -1};\nvoid preorder(int u) {\n  if (u == -1) return;\n  printf("%d ", val[u]);\n  preorder(L[u]);\n  preorder(R[u]);\n}\nint main() { preorder(0); }`,
       opts:['10 20 40 50 30 60 70','40 20 50 10 60 30 70','40 50 20 60 70 30 10','10 20 30 40 50 60 70'], a:0,
       exp:'前序走訪：根→左子樹→右子樹。\n  樹結構（節點索引 + 值）：\n    0(10)\n    ├─ L: 1(20)\n    │   ├─ L: 3(40)\n    │   └─ R: 4(50)\n    └─ R: 2(30)\n        ├─ L: 5(60)\n        └─ R: 6(70)\n  前序：10 → 20 → 40 → 50 → 30 → 60 → 70'};
@@ -1999,29 +2001,29 @@ const GEN = [
   /* ============ 資料結構整合題庫（25 題參數化擴充）============ */
 
   /* --- 鏈結串列 --- */
-  ()=>({ ch:7, q:'單向鏈結串列 (Singly Linked List) 中，每個節點包含哪兩個欄位？',
+  ()=>({ ch:8, q:'單向鏈結串列 (Singly Linked List) 中，每個節點包含哪兩個欄位？',
     code:null,
     opts:['資料欄與索引欄','資料欄與指標欄 (next)','鍵值欄與值欄 (key/value)','前指標與後指標 (prev/next)'], a:1,
     exp:'單向鏈結串列節點 = data + next (指向下一個節點的指標)。「前指標與後指標」是雙向鏈結串列 (Doubly Linked List)；「鍵值欄」屬於 hash map。'
   }),
-  ()=>({ ch:7, q:'在 C/C++ 中建立鏈結串列新節點時，若沒有將 next 初始化為 <code>nullptr</code>（或 NULL），最可能會產生什麼問題？',
+  ()=>({ ch:8, q:'在 C/C++ 中建立鏈結串列新節點時，若沒有將 next 初始化為 <code>nullptr</code>（或 NULL），最可能會產生什麼問題？',
     code:null,
     opts:['編譯錯誤','野指標 (dangling/wild pointer)，存取不合法記憶體','迴圈一定會無窮執行','Stack Overflow'], a:1,
     cppOnly:true,
     exp:'未初始化的指標稱為野指標 (wild pointer)，內容是不可預測的隨機位址，後續走訪時誤判 next≠NULL 會解參考到非法記憶體，導致程式崩潰或未定義行為。'
   }),
-  ()=>({ ch:7, q:'下列走訪鏈結串列的程式碼會造成何種錯誤？',
+  ()=>({ ch:8, q:'下列走訪鏈結串列的程式碼會造成何種錯誤？',
     code:'while (current != NULL) {\n    printf("%d ", current->data);\n    // 此處缺漏\n}',
     opts:['少了 current = current->next，造成無窮迴圈','少了 head = NULL，造成記憶體洩漏','少了 malloc 配置記憶體','沒有錯誤'], a:0,
     cppOnly:true,
     exp:'走訪迴圈內必須更新 current = current->next；否則 current 永遠指向同一個節點、while 條件永真，造成無窮迴圈。'
   }),
-  ()=>({ ch:7, q:'環狀鏈結串列 (Circular Linked List) 與單向鏈結串列最大的差異為何？',
+  ()=>({ ch:8, q:'環狀鏈結串列 (Circular Linked List) 與單向鏈結串列最大的差異為何？',
     code:null,
     opts:['節點有前後兩個指標','最後一個節點的 next 指向 head 形成環','head 必為 NULL','每個節點儲存兩個 data'], a:1,
     exp:'環狀串列：最後一個節點的 next 不是空的，而是指回 head，形成一個環。走訪時必須以「又回到 head」作為停止條件，否則會無窮迴圈。'
   }),
-  ()=>({ ch:7, q:'已知 current 指向鏈結串列中某節點，在它「後面」插入新節點 newNode，正確的程式碼為何？',
+  ()=>({ ch:8, q:'已知 current 指向鏈結串列中某節點，在它「後面」插入新節點 newNode，正確的程式碼為何？',
     code:null,
     opts:[
       'newNode->next = current; current = newNode;',
@@ -2034,7 +2036,7 @@ const GEN = [
   }),
 
   /* --- 堆疊 Stack --- */
-  ()=>({ ch:7, q:'以陣列實作堆疊 (Stack)，若規定 <code>top</code> 為「目前頂端元素所在的索引」，則空堆疊時 <code>top</code> 的初始值應設為多少？',
+  ()=>({ ch:8, q:'以陣列實作堆疊 (Stack)，若規定 <code>top</code> 為「目前頂端元素所在的索引」，則空堆疊時 <code>top</code> 的初始值應設為多少？',
     code:null,
     opts:['0','1','-1','MAX_SIZE - 1'], a:2,
     exp:'top 代表頂端元素的索引時，空堆疊沒有任何元素，所以用 -1 表示。第一次 push 先把 top 加 1 變為 0，再寫入 stack[0]，剛好對應陣列的第一格。\n  （另一種作法是讓 top 代表「下一個空位」，那時空堆疊才是 top = 0；本題已指明 top 是頂端元素的索引。）'
@@ -2052,13 +2054,13 @@ const GEN = [
     const correct = topAfter === null ? '堆疊為空' : String(topAfter);
     const opts = shuf([correct, String(wrongs[0]), String(wrongs[1]), String(wrongs[2])]);
     return {
-      ch:7,
+      ch:8,
       q:`依序執行 <code>push(${a[0]}), push(${a[1]}), push(${a[2]})</code> 後再連續 pop ${pops} 次，此時堆疊頂端的元素為何？`,
       code:null, opts, a: opts.indexOf(correct),
       exp:`LIFO（Last In, First Out）：push 順序 ${a[0]}→${a[1]}→${a[2]}（${a[2]} 在最上面）。pop ${pops} 次依序取出${pops===1?` ${a[2]}`:` ${a[2]} 與 ${a[1]}`}，剩餘堆疊由下到上：${remainAfter.join(',') || '(空)'}，頂端 = ${correct}。`
     };
   },
-  ()=>({ ch:7, q:'以陣列實作堆疊，<code>top</code> 為「目前頂端元素」的索引。下列何者是 C/C++ 中正確的 <code>pop()</code> 函式本體（取出並回傳頂端元素）？',
+  ()=>({ ch:8, q:'以陣列實作堆疊，<code>top</code> 為「目前頂端元素」的索引。下列何者是 C/C++ 中正確的 <code>pop()</code> 函式本體（取出並回傳頂端元素）？',
     code:'int stack[100];\nint top;   // top 為目前頂端元素的索引（空堆疊時為 -1）',
     opts:[
       'return stack[++top];',
@@ -2071,7 +2073,7 @@ const GEN = [
   }),
 
   /* --- 佇列 Queue --- */
-  ()=>({ ch:7, q:'下列關於 Stack 與 Queue 的比較，何者「錯誤」？',
+  ()=>({ ch:8, q:'下列關於 Stack 與 Queue 的比較，何者「錯誤」？',
     code:null,
     opts:[
       'Stack 為 LIFO、Queue 為 FIFO',
@@ -2081,12 +2083,12 @@ const GEN = [
     ], a:1,
     exp:'Stack 的 push/pop 都在 top（同一端）；Queue 的 enqueue 在 rear、dequeue 在 front（不同端）。所以「都從同一端操作」是錯誤的。'
   }),
-  ()=>({ ch:7, q:'以陣列實作線性佇列 (Queue)：初始 <code>front = 0</code>、<code>rear = -1</code>，enqueue 時先把 <code>rear</code> 加 1 再放入，dequeue 時取出 <code>Q[front]</code> 後把 <code>front</code> 加 1。當 <code>front &gt; rear</code> 時表示什麼狀態？',
+  ()=>({ ch:8, q:'以陣列實作線性佇列 (Queue)：初始 <code>front = 0</code>、<code>rear = -1</code>，enqueue 時先把 <code>rear</code> 加 1 再放入，dequeue 時取出 <code>Q[front]</code> 後把 <code>front</code> 加 1。當 <code>front &gt; rear</code> 時表示什麼狀態？',
     code:null,
     opts:['佇列已滿 (overflow)','佇列為空 (underflow)','佇列剛初始化','front 和 rear 設定錯誤'], a:1,
     exp:'佇列內的元素是 Q[front] ~ Q[rear]，元素個數 = rear − front + 1。\n  初始 front=0、rear=-1，個數為 0（空）。之後每 dequeue 一次 front 加 1；當所有元素都被取出時 front 會變成 rear + 1，也就是 front > rear，代表佇列為空，此時再 dequeue 就是 underflow。'
   }),
-  ()=>({ ch:7, q:'下列關於佇列 (Queue) 的敘述，何者「正確」？',
+  ()=>({ ch:8, q:'下列關於佇列 (Queue) 的敘述，何者「正確」？',
     code:null,
     opts:[
       'Enqueue 從 front 加入、Dequeue 從 rear 取出',
@@ -2103,7 +2105,7 @@ const GEN = [
     const correct = 2 * p;
     const opts = shuf([String(correct), String(correct+1), String(p+1), String(Math.floor(p/2))]);
     return {
-      ch:7,
+      ch:8,
       q:`在以陣列儲存的二元樹中（index 從 1 開始），若某節點 index 為 <strong>${p}</strong>，其左子節點 index 為何？`,
       code:null, opts, a: opts.indexOf(String(correct)),
       exp:`陣列儲存二元樹（root 從 index 1）的公式：\n  左子節點 = 父 × 2 = ${p} × 2 = ${correct}\n  右子節點 = 父 × 2 + 1 = ${correct+1}\n  父節點 = ⌊子 / 2⌋`
@@ -2114,7 +2116,7 @@ const GEN = [
     const correct = 2 * p + 1;
     const opts = shuf([String(correct), String(2*p), String(2*p+2), String(p+1)]);
     return {
-      ch:7,
+      ch:8,
       q:`在以陣列儲存的二元樹中（index 從 1 開始），若某節點 index 為 <strong>${p}</strong>，其右子節點 index 為何？`,
       code:null, opts, a: opts.indexOf(String(correct)),
       exp:`右子節點公式：父 × 2 + 1 = ${p} × 2 + 1 = ${correct}。`
@@ -2125,7 +2127,7 @@ const GEN = [
     const correct = Math.floor(c / 2);
     const opts = shuf([String(correct), String(c-1), String(2*c), String(2*c+1)]);
     return {
-      ch:7,
+      ch:8,
       q:`在以陣列儲存的二元樹中（index 從 1 開始），若子節點 index 為 <strong>${c}</strong>，其父節點 index 為何？`,
       code:null, opts, a: opts.indexOf(String(correct)),
       exp:`父節點公式：⌊子 / 2⌋ = ⌊${c} / 2⌋ = ${correct}（除以 2 後無條件捨去小數）。`
@@ -2137,7 +2139,7 @@ const GEN = [
     const t = { v:r, l:{ v:lc, l:{v:ll,l:null,r:null}, r:{v:lr,l:null,r:null} }, r:{ v:rc, l:null, r:null } };
     const ino = inOf(t).join(' ');
     const diagram = `          ${r}\n         / \\\n        ${lc}   ${rc}\n       / \\\n      ${ll}   ${lr}`;
-    return { ch:7, q:`對下圖二元樹進行<strong>中序走訪 (inorder traversal)</strong>，結果為何？<br><pre style="font-family:monospace;line-height:1.4">${diagram}</pre>`,
+    return { ch:8, q:`對下圖二元樹進行<strong>中序走訪 (inorder traversal)</strong>，結果為何？<br><pre style="font-family:monospace;line-height:1.4">${diagram}</pre>`,
       code:null,
       ...mk(ino, seqWrongs(ino, [preOf(t).join(' '), postOf(t).join(' '), inOf(t).reverse().join(' '), [r,lc,rc,ll,lr].join(' ')])),
       exp:`中序 = 左 → 根 → 右。從 ${r} 出發先往左子樹 ${lc} 走到底，印 ${ll}，回來印 ${lc}，再印 ${lr}；` +
@@ -2147,13 +2149,13 @@ const GEN = [
     const labels = shuf(['A','B','C','D','E','F']);
     const t = treeFrom(labels);
     const pre = preOf(t).join(' '), ino = inOf(t).join(' '), post = postOf(t).join(' ');
-    return { ch:7, q:`已知某二元樹的前序走訪為 <code>${pre}</code>、中序走訪為 <code>${ino}</code>，則後序走訪為何？`,
+    return { ch:8, q:`已知某二元樹的前序走訪為 <code>${pre}</code>、中序走訪為 <code>${ino}</code>，則後序走訪為何？`,
       code:null,
       ...mk(post, seqWrongs(post, [pre, ino, postOf(t).reverse().join(' '), inOf(t).reverse().join(' ')])),
       exp:`前序第一個 ${preOf(t)[0]} 是根；中序裡它左邊那一段是左子樹、右邊那一段是右子樹，兩段再各自遞迴還原。` +
           `後序是「左→右→根」，所以是 ${post}。`};
   },
-  ()=>({ ch:7, q:'下列關於二元搜尋樹 (BST) 中序走訪的敘述，何者正確？',
+  ()=>({ ch:8, q:'下列關於二元搜尋樹 (BST) 中序走訪的敘述，何者正確？',
     code:null,
     opts:[
       '結果為遞減排列',
@@ -2165,7 +2167,7 @@ const GEN = [
   }),
 
   /* --- 堆積 Heap --- */
-  ()=>({ ch:7, q:'最大堆 (Max-Heap) 一定滿足下列哪一性質？',
+  ()=>({ ch:8, q:'最大堆 (Max-Heap) 一定滿足下列哪一性質？',
     code:null,
     opts:[
       '左子節點 > 右子節點',
@@ -2180,7 +2182,7 @@ const GEN = [
     const correct = Math.floor(c / 2);
     const opts = shuf([String(correct), String(2*c), String(c-1), String(2*c+1)]);
     return {
-      ch:7,
+      ch:8,
       q:`Heap 以陣列儲存且 index 從 1 開始。若某節點 index 為 <strong>${c}</strong>，其父節點的 index 為何？`,
       code:null, opts, a: opts.indexOf(String(correct)),
       exp:`Heap 與一般陣列儲存的二元樹相同：父 = ⌊子 / 2⌋ = ⌊${c} / 2⌋ = ${correct}。`
@@ -2193,7 +2195,7 @@ const GEN = [
     const noSift = [heap[heap.length - 1], ...heap.slice(1, -1)];   // 忘記下移
     const dropLast = heap.slice(0, -1);                              // 誤刪最後一個
     const keepRoot = heap.slice(0, -1);
-    return { ch:7, q:`對 Max-Heap <code>${fmt(heap)}</code> 執行一次 <code>deleteMax()</code> 後，陣列內容為何？`,
+    return { ch:8, q:`對 Max-Heap <code>${fmt(heap)}</code> 執行一次 <code>deleteMax()</code> 後，陣列內容為何？`,
       code:null,
       ...mk(fmt(after), seqWrongs(fmt(after), [fmt(noSift), fmt(dropLast), fmt([...after.slice(0, -1), after[0]]), fmt(keepRoot)])),
       exp:`deleteMax 三步：① 取走根節點 ${heap[0]}（最大值）。② 把最後一個元素 ${heap[heap.length - 1]} 搬到根。` +
@@ -2201,12 +2203,12 @@ const GEN = [
   },
 
   /* --- DFS / BFS / Graph --- */
-  ()=>({ ch:7, q:'DFS（深度優先搜尋）的底層通常使用何種資料結構？',
+  ()=>({ ch:8, q:'DFS（深度優先搜尋）的底層通常使用何種資料結構？',
     code:null,
     opts:['Queue (佇列)','Stack (堆疊) 或遞迴','Heap (堆積)','Hash Table (雜湊表)'], a:1,
     exp:'DFS 用遞迴實作時，呼叫堆疊 (Call Stack) 就是 DFS 的底層 Stack。改寫成迭代版本則需明確用 Stack 模擬。BFS 才用 Queue。'
   }),
-  ()=>({ ch:7, q:'BFS（廣度優先搜尋）在「無權重圖」上找到的路徑有何性質？',
+  ()=>({ ch:8, q:'BFS（廣度優先搜尋）在「無權重圖」上找到的路徑有何性質？',
     code:null,
     opts:[
       '路徑最長',
@@ -2216,7 +2218,7 @@ const GEN = [
     ], a:1,
     exp:'BFS 以「層」為單位向外擴散，第一次到達某頂點時所經過的邊數一定最少。因此在無權重圖中保證找到最短路徑（以邊數計）。加權圖則需 Dijkstra。'
   }),
-  ()=>({ ch:7, q:'在 DFS 或 BFS 的圖形走訪中，<code>visited</code> 陣列的主要作用為何？',
+  ()=>({ ch:8, q:'在 DFS 或 BFS 的圖形走訪中，<code>visited</code> 陣列的主要作用為何？',
     code:null,
     opts:[
       '記錄走訪順序時間戳',
@@ -2226,7 +2228,7 @@ const GEN = [
     ], a:1,
     exp:'圖形可能有環 (cycle)，若不標記已訪問頂點，走訪到環時會無限循環。visited 確保每個頂點只進入一次，演算法才能在 O(V+E) 內完成。'
   }),
-  ()=>({ ch:7, q:'無向圖以鄰接矩陣 (adjacency matrix) 表示時，下列哪一性質一定成立？',
+  ()=>({ ch:8, q:'無向圖以鄰接矩陣 (adjacency matrix) 表示時，下列哪一性質一定成立？',
     code:null,
     opts:[
       '對角線元素全為 1',
@@ -2236,7 +2238,7 @@ const GEN = [
     ], a:1,
     exp:'無向圖中 A-B 與 B-A 是同一條邊，故 matrix[i][j] = matrix[j][i]（對稱）。對角線通常為 0（無自環）。加權圖的元素可為任意數，不限 0/1。'
   }),
-  ()=>({ ch:7, q:'下列關於資料結構的敘述，哪一項「錯誤」？',
+  ()=>({ ch:8, q:'下列關於資料結構的敘述，哪一項「錯誤」？',
     code:null,
     opts:[
       '陣列 (Array) 是靜態線性資料結構',
@@ -2251,20 +2253,20 @@ const GEN = [
     const correct = n * (n - 1) / 2;
     const opts = shuf([String(correct), String(n*n), String(n*(n-1)), String(n+1)]);
     return {
-      ch:7,
+      ch:8,
       q:`一個有 <strong>n = ${n}</strong> 個頂點的「完全無向圖」（每對頂點之間都有邊），共有幾條邊？`,
       code:null, opts, a: opts.indexOf(String(correct)),
       exp:`完全無向圖：每個頂點與其他 n−1 個頂點都相連。\n  總邊數 = n(n−1)/2 = ${n} × ${n-1} / 2 = ${correct}\n  除以 2 是因為無向圖中 A-B 與 B-A 是同一條邊。`
     };
   },
-  ()=>({ ch:7, q:'下列何者「不屬於」線性資料結構？',
+  ()=>({ ch:8, q:'下列何者「不屬於」線性資料結構？',
     code:null,
     opts:['陣列 (Array)','佇列 (Queue)','二元樹 (Binary Tree)','堆疊 (Stack)'], a:2,
     exp:'線性資料結構：元素依序排列，每元素有唯一前驅與後繼，如 Array / Linked List / Stack / Queue。\n  非線性資料結構：有層級或網狀關係，如 Tree（含 BST、Heap）和 Graph。'
   }),
 
   /* --- 鏈結串列操作複雜度 --- */
-  ()=>({ ch:7, q:'下列鏈結串列操作中，哪一項的時間複雜度為 O(1)？',
+  ()=>({ ch:8, q:'下列鏈結串列操作中，哪一項的時間複雜度為 O(1)？',
     code:null,
     opts:[
       '搜尋特定資料值',
@@ -2288,7 +2290,7 @@ const GEN = [
       `${a[0]} ${a[2]} ${a[1]}`
     ]);
     return {
-      ch:7,
+      ch:8,
       q:`執行以下程式片段後，輸出順序為何？`,
       code:`push(${a[0]}); push(${a[1]}); push(${a[2]});\nprintf("%d ", pop());\nprintf("%d ", pop());\nprintf("%d", pop());`,
       opts, a: opts.indexOf(reversed),
@@ -2496,8 +2498,107 @@ const GEN = [
       exp:`這個遞迴把 n 一直除以 ${B}、把餘數接在後面，等於把 ${N} 轉成 ${B} 進位之後，` +
           `用十進位的位數把它「印」出來。\n  ${N} 的 ${B} 進位是 ${digits}，所以回傳 ${v}。\n` +
           `  注意是先遞迴再乘 10 加餘數，所以位數是從高位排到低位，順序不會反過來。`};
-  }
+  },
 
+  /* === Ch6 指標（Python 版）===
+     指標在 Python 不存在，但「名字指向物件」這組觀念是對應的：
+     參照、可變性、淺拷貝、is 與 == 的差別。這些只在 Python 模式出現。 */
+  ()=>{ // 兩個名字指向同一個 list
+    const a = [rnd(1,9), rnd(1,9), rnd(1,9)];
+    const i = rnd(0,2), v = rnd(10,99);
+    const after = [...a]; after[i] = v;
+    const o = mk(`[${after.join(', ')}]`, [`[${a.join(', ')}]`, `[${v}]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`a = [${a.join(', ')}]\nb = a\nb[${i}] = ${v}\nprint(a)`,
+      opts:o.opts, a:o.a,
+      exp:`b = a 不是複製，兩個名字指向同一個 list。改 b[${i}] 等於改 a[${i}]，所以 a 變成 [${after.join(', ')}]。`};
+  },
+  ()=>{ // 切片會產生新的 list
+    const a = [rnd(1,9), rnd(1,9), rnd(1,9)];
+    const i = rnd(0,2), v = rnd(10,99);
+    const o = mk(`[${a.join(', ')}]`, [`[${a.map((x,k)=>k===i?v:x).join(', ')}]`, `[${v}]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`a = [${a.join(', ')}]\nb = a[:]\nb[${i}] = ${v}\nprint(a)`,
+      opts:o.opts, a:o.a,
+      exp:`a[:] 會複製出一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以 a 仍是 [${a.join(', ')}]。`};
+  },
+  ()=>{ // 傳 list 進函式會改到原本的
+    const a = [rnd(1,9), rnd(1,9), rnd(1,9)];
+    const v = rnd(10,99);
+    const o = mk(`[${[...a, v].join(', ')}]`, [`[${a.join(', ')}]`, `[${v}]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`def add(lst):\n    lst.append(${v})\n\na = [${a.join(', ')}]\nadd(a)\nprint(a)`,
+      opts:o.opts, a:o.a,
+      exp:`函式參數拿到的是同一個 list 物件的參照。append 直接改那個物件，所以外面的 a 也跟著變。`};
+  },
+  ()=>{ // 重新綁定不會影響呼叫端
+    const a = [rnd(1,9), rnd(1,9)];
+    const o = mk(`[${a.join(', ')}]`, ['[99]', '[]', 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`def reset(lst):\n    lst = [99]\n\na = [${a.join(', ')}]\nreset(a)\nprint(a)`,
+      opts:o.opts, a:o.a,
+      exp:`lst = [99] 是把參數這個名字重新指到新物件，呼叫端的 a 仍然指著原本的 list，所以沒有改變。\n想改到外面要用 lst[:] = [99] 或 lst.clear() 這種「改物件內容」的寫法。`};
+  },
+  ()=>{ // 不可變物件：整數傳進函式不會被改
+    const n = rnd(2,9);
+    const o = mk(String(n), [String(n+1), String(n*2), 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`def inc(x):\n    x = x + 1\n\nn = ${n}\ninc(n)\nprint(n)`,
+      opts:o.opts, a:o.a,
+      exp:`整數是不可變物件，x = x + 1 產生新的整數並讓 x 指過去，外面的 n 沒有被動到。`};
+  },
+  ()=>{ // 淺拷貝：巢狀 list 的內層仍共用
+    const inner = [rnd(1,9), rnd(1,9)];
+    const v = rnd(10,99);
+    const o = mk(`[[${v}, ${inner[1]}], [${inner.join(', ')}]]`,
+                 [`[[${inner.join(', ')}], [${inner.join(', ')}]]`, `[[${v}, ${inner[1]}]]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`import copy\na = [[${inner.join(', ')}], [${inner.join(', ')}]]\nb = copy.copy(a)\nb[0][0] = ${v}\nprint(a)`,
+      opts:o.opts, a:o.a,
+      exp:`copy.copy 是淺拷貝：外層 list 是新的，但內層的兩個 list 仍與 a 共用。改 b[0][0] 會一起改到 a[0][0]。\n要完全獨立得用 copy.deepcopy。`};
+  },
+  ()=>{ // 深拷貝
+    const inner = [rnd(1,9), rnd(1,9)];
+    const v = rnd(10,99);
+    const o = mk(`[[${inner.join(', ')}], [${inner.join(', ')}]]`,
+                 [`[[${v}, ${inner[1]}], [${inner.join(', ')}]]`, `[[${v}, ${inner[1]}]]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`import copy\na = [[${inner.join(', ')}], [${inner.join(', ')}]]\nb = copy.deepcopy(a)\nb[0][0] = ${v}\nprint(a)`,
+      opts:o.opts, a:o.a,
+      exp:`deepcopy 連內層一起複製，b 與 a 完全獨立，改 b 不會動到 a。`};
+  },
+  ()=>{ // is 與 == 的差別
+    const a = [rnd(1,9), rnd(1,9)];
+    const cases = [
+      {code:`a = [${a.join(', ')}]\nb = [${a.join(', ')}]\nprint(a == b, a is b)`, ans:'True False',
+       exp:`== 比的是內容，兩個 list 內容一樣所以 True；is 比的是不是同一個物件，這裡是兩個分別建立的 list，所以 False。`},
+      {code:`a = [${a.join(', ')}]\nb = a\nprint(a == b, a is b)`, ans:'True True',
+       exp:`b = a 讓兩個名字指向同一個物件，內容當然一樣，也確實是同一個物件，所以兩個都是 True。`},
+    ];
+    const C = pick(cases);
+    const o = mk(C.ans, ['True False','True True','False False','False True'].filter(x=>x!==C.ans));
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？', code:C.code, opts:o.opts, a:o.a, exp:C.exp};
+  },
+  ()=>{ // 可變的預設參數
+    const v = rnd(1,5), w = rnd(6,9);
+    const o = mk(`[${v}, ${w}]`, [`[${w}]`, `[${v}]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`def f(x, lst=[]):\n    lst.append(x)\n    return lst\n\nf(${v})\nprint(f(${w}))`,
+      opts:o.opts, a:o.a,
+      exp:`預設參數只在定義函式時建立一次，之後每次呼叫都共用同一個 list。第一次呼叫放進 ${v}，第二次再放 ${w}，所以得到 [${v}, ${w}]。\n正確寫法是 lst=None，進函式再判斷 if lst is None: lst = []。`};
+  },
+  ()=>{ // 用 * 複製巢狀 list 的陷阱
+    const n = rnd(2,4), v = rnd(10,99);
+    const row = Array(n).fill(0);
+    const bad = Array(n).fill(null).map(()=>[v, ...row.slice(1)]);
+    const o = mk(`[${bad.map(r=>`[${r.join(', ')}]`).join(', ')}]`,
+                 [`[[${v}, ${row.slice(1).join(', ')}], ${Array(n-1).fill(`[${row.join(', ')}]`).join(', ')}]`,
+                  `[${Array(n).fill(`[${row.join(', ')}]`).join(', ')}]`, 'None']);
+    return {ch:6, pyOnly:true, q:'下列 Python 程式輸出為何？',
+      code:`g = [[0] * ${n}] * ${n}\ng[0][0] = ${v}\nprint(g)`,
+      opts:o.opts, a:o.a,
+      exp:`[[0]*${n}] * ${n} 只建立了一個內層 list，再把同一個參照重複 ${n} 次。改 g[0][0] 等於把每一列的第一格都改掉。\n要各自獨立得用 [[0] * ${n} for _ in range(${n})]。`};
+  },
 ];
 
 /* 套用 _setAns 後處理 */
@@ -2647,7 +2748,8 @@ function localizeQuestion(q, lang){
     if(v.q != null) item.q = v.q;
     if(v.opts != null) item.opts = [...v.opts];
     if(v.exp != null) item.exp = v.exp;
-    item.pyCode = q.code ? (v.code != null ? v.code : toPython(q.code)) : null;
+    // pyOnly 的題目本來就是用 Python 寫的，再丟進 C→Python 轉換器會被改壞
+    item.pyCode = q.code ? (v.code != null ? v.code : (q.pyOnly ? q.code : toPython(q.code))) : null;
     const fix = s => String(s)
       .replace(/下列\s*C(?:\+\+)?\s*(程式|函式)/g, '下列 Python $1')
       .replace(/\bprintf\b/g, 'print');
@@ -2674,6 +2776,7 @@ function generateDerived(count, chFilter, lang, diff){
     if(!sample || typeof sample.ch !== 'number') return;
     if(chFilter && sample.ch !== chFilter) return;
     if(lang === 'python' && sample.cppOnly) return;
+    if(lang !== 'python' && sample.pyOnly) return;
     (byCh[sample.ch] = byCh[sample.ch] || []).push({ g, gi });
   });
   const chapters = Object.keys(byCh).map(Number).sort((a,b)=>a-b);
@@ -2688,6 +2791,7 @@ function generateDerived(count, chFilter, lang, diff){
     if(q.ch !== ch) return null;
     if(q.a < 0 || q.a > 3) return null;
     if(lang === 'python' && q.cppOnly) return null;
+    if(lang !== 'python' && q.pyOnly) return null;
     if(diff && difficultyOf(q) !== diff) return null;
     const item = localizeQuestion(q, lang);
     if(lang === 'python' && item.pyCode && hasCResidue(item.pyCode)) return null;
