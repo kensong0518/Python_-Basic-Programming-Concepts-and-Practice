@@ -168,6 +168,10 @@ repo 再 Deploy，讓 Render 重新訂閱這個 repo 的 push 事件。
 `.github/workflows/check.yml` 仍然會在每次推送時跑檢查，但它和部署
 各走各的，檢查沒過不會擋下 Render 的部署。
 
+2026-12-03 的實際狀況：授權生效後又試了重選 Source、把 Auto-Deploy 關掉再開，
+push 仍然沒有在 Render 的 Events 留下任何事件。在原生連線恢復之前，
+實際可用的是下面這條 Deploy Hook 路線（一樣免費）。
+
 #### 備援：用 Deploy Hook 部署
 
 `.github/workflows/deploy.yml` 保留著，但預設不啟用——上面的原生連線修好
