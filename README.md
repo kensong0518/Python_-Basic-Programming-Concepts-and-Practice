@@ -157,6 +157,31 @@ Deploy Hook → 部署完再打 `/api/health` 比對 commit，確認新版真的
 這條路比 Render 原生的自動部署多一層保障：檢查沒過就不會部署，而且部署後
 會主動確認新版真的上線（手動部署曾經點擊落空而沒人發現）。
 
+#### 遇過一次：Render 說部署成功，但線上跑的還是舊版
+
+2026-12-03，commit `de8db51`：
+
+* Render 的部署紀錄寫 **Deploy succeeded / Live**，TRIGGER 是 Deploy Hook
+* 建置日誌確實 `Checking out commit de8db516...`，Build successful
+* 但 `/api/health` 持續回報前一個 commit，`startedAt` 也固定不動，
+  連按「Restart service」都沒讓它改變
+* `/app.css` 還是舊的大小，新加的樣式完全不在
+
+確認過不是快取：回應標頭 `cf-cache-status: DYNAMIC`、`date` 是當下時間，
+是源站的即時回應。
+
+**解法：Manual Deploy → Clear build cache & deploy。** 清掉快取重新部署之後
+立刻就正常了。沒有確切證據指向單一原因——建置日誌顯示快取是在 checkout
+「之後」才解開的（`Checking out commit...` → `Downloaded and extracted 25 MiB
+cache`），有可能舊的 public/ 檔案被蓋回去；但也可能只是免費方案的執行個體
+沒有真的換過去。兩者都沒排除。
+
+**這次是 `deploy.yml` 抓到的**：它在觸發部署後會輪詢 `/api/health` 比對
+commit，等不到就讓 workflow 失敗。那一次 Actions 顯示 `deploy #24 failed`。
+若沒有這一步，Render 綠燈、GitHub 綠燈，只有學生會發現網站沒更新。
+
+所以：**看到 deploy workflow 紅字，先去 Render 清快取重新部署。**
+
 #### Render 原生的自動部署為什麼不用
 
 原生那條（Render 收到 GitHub push 通知自己部署）目前是壞的，而且壞得很安靜。
