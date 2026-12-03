@@ -1,10 +1,10 @@
 import express from 'express';
-import { readFileSync } from 'node:fs';
 import ExcelJS from 'exceljs';
 import { getPool } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { buildExam } from '../bank.js';
 import { csvRow, BOM } from '../csv.js';
+import { qbank2100 } from '../qbank.js';
 import { localStamp, excelDate } from '../localtime.js';
 
 const router = express.Router();
@@ -114,17 +114,9 @@ router.post('/students/:id/reset', async (req, res) => {
    學生端永遠拿不到這個路由（router.use(requireAdmin) 擋在最前面）。 */
 /* 第二套題庫：2100 題人工題庫，已去除重複題幹（2100 → 1514）、
    Python 版程式碼在建檔時就轉好存著，所以不會有兩套轉換器漂移的問題。 */
-let QBANK2100 = null;
 /** '2,3,5' → [2,3,5]；空字串或無效值一律當成「全部」 */
 const parseList = v => String(v || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
 
-function qbank2100() {
-  if (!QBANK2100) {
-    QBANK2100 = JSON.parse(readFileSync(new URL('../qbank2100.json', import.meta.url), 'utf8'));
-    console.log(`[paper] 載入人工題庫 ${QBANK2100.length} 題`);
-  }
-  return QBANK2100;
-}
 
 const shuffle = a => { const b = a.slice();
   for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
