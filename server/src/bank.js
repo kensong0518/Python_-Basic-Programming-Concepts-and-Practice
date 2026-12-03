@@ -1,32 +1,34 @@
 /**
- * 題庫：伺服器端直接沿用 public/index.html 裡那一份產生器。
+ * 題庫：伺服器端直接沿用前端那一份產生器。
  *
  * 不把程式碼複製一份到後端，是為了避免兩邊漂移——題庫只有一個來源。
- * 這裡把網頁裡最大的那段 <script> 取出來，在補上最小 DOM 替身之後求值，
- * 再把出題需要的函式取出來用。產生器本身是純運算，不碰 DOM。
+ * 讀 public/app.js，在補上最小 DOM 替身之後求值，再取出出題需要的函式。
+ * 產生器本身是純運算，不碰 DOM。
+ *
+ * 以前這段程式碼內嵌在 index.html 裡，伺服器要用正規式把它挖出來，
+ * 先是挑最長的一段、後來改成照 id 找，兩種都在「有人改了 HTML」時會壞。
+ * 拆成獨立檔案之後直接讀檔，沒有這個問題。
  */
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const INDEX_HTML = path.join(__dirname, '..', '..', 'public', 'index.html');
+const APP_JS = path.join(__dirname, '..', '..', 'public', 'app.js');
 
 let _bank = null;
 
 export function getBank() {
   if (_bank) return _bank;
 
-  const html = fs.readFileSync(INDEX_HTML, 'utf8');
-  // 照 id 找，不要挑最長的那一段：只要有人在 index.html 加了更長的腳本，
-  // 挑長度就會抓錯段，而且是到啟動時才發現。
-  const tagged = html.match(/<script id="bank-core">([\s\S]*?)<\/script>/);
-  if (!tagged) {
+  let code;
+  try {
+    code = fs.readFileSync(APP_JS, 'utf8');
+  } catch (err) {
     throw new Error(
-      'index.html 裡找不到 <script id="bank-core">。題庫與產生器都在那一段，' +
-      '伺服器靠這個 id 找到它。如果是重構時把 id 弄掉了，加回去即可。');
+      `讀不到 ${APP_JS}：${err.message}。題庫與產生器都在這個檔案裡，` +
+      '網頁用 <script id="bank-core" src="/app.js"> 載入它，伺服器直接讀檔。');
   }
-  const code = tagged[1];
 
   // 最小 DOM 替身：產生器用不到，但同一段程式裡的 UI 程式碼在求值時會參照到。
   // 計時器一律空轉，避免把網頁的輪詢帶進伺服器行程。

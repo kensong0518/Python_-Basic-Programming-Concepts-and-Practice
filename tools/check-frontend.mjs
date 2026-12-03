@@ -13,6 +13,9 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const h = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+// 畫面的標籤在 index.html，函式定義在 app.js：兩邊都要讀，否則「呼叫了但沒定義」
+// 這項檢查會把每一個函式都當成不存在。
+const js = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 const problems = [];
 
 const open = (h.match(/<div\b/g) || []).length, close = (h.match(/<\/div>/g) || []).length;
@@ -22,8 +25,11 @@ const ids = [...h.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
 const dup = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
 if (dup.length) problems.push(`重複的 id：${dup.join(', ')}`);
 
-const defs = new Set([...h.matchAll(/function\s+([A-Za-z_]\w*)\s*\(/g)].map(m => m[1]));
-for (const m of h.matchAll(/(?:const|let|var)\s+([A-Za-z_]\w*)\s*=\s*(?:async\s*)?(?:function|\()/g)) defs.add(m[1]);
+const defs = new Set();
+for (const src of [h, js]) {
+  for (const m of src.matchAll(/function\s+([A-Za-z_]\w*)\s*\(/g)) defs.add(m[1]);
+  for (const m of src.matchAll(/(?:const|let|var)\s+([A-Za-z_]\w*)\s*=\s*(?:async\s*)?(?:function|\()/g)) defs.add(m[1]);
+}
 // 處理常式可能寫成 if(...)fn() 或 a(); b()，所以抓整段屬性內容再挑出所有被呼叫的名字
 const KEYWORD = new Set(['if', 'for', 'while', 'switch', 'return', 'typeof', 'catch', 'function', 'new']);
 const calls = new Set();
@@ -47,8 +53,12 @@ for (const m of h.matchAll(/onclick\s*:\s*['"`]([A-Za-z_]\w*)\s*\(/g)) calls.add
 for (const m of h.matchAll(/addEventListener\(\s*['"][a-z]+['"]\s*,\s*([A-Za-z_]\w*)\s*[,)]/g)) calls.add(m[1]);
 
 // 伺服器靠這個 id 找到題庫與產生器（server/src/bank.js）。拿掉就會啟動失敗。
-if (!/<script id="bank-core">/.test(h))
-  problems.push('找不到 <script id="bank-core">：伺服器靠這個 id 讀題庫，少了它會啟動失敗');
+if (!/<script id="bank-core"[^>]*src="\/app\.js"/.test(h))
+  problems.push('index.html 沒有載入 /app.js：題庫與介面都在那個檔案裡');
+if (!/const CHS\s*=/.test(js))
+  problems.push('app.js 裡找不到 CHS：伺服器讀這個檔取得題庫，內容不對會啟動失敗');
+if (!/<link rel="stylesheet" href="\/app\.css">/.test(h))
+  problems.push('index.html 沒有載入 /app.css：畫面會沒有樣式');
 
 console.log(`前端檢查：${ids.length} 個 id、${calls.size} 種事件呼叫、${defs.size} 個函式定義`);
 if (problems.length) { problems.forEach(p => console.log('  ✗ ' + p)); process.exit(1); }

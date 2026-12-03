@@ -39,7 +39,8 @@ test('後端真的有做淨化（不是只有測試自己做）', () => {
 });
 
 test('後台顯示未受信任的回報時有跳脫', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  // 後台的渲染程式在 app.js（原本內嵌在 index.html，已拆成獨立檔案）
+  const src = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
   assert.match(src, /p\.trusted \? \(p\.q\|\|''\) : escapeHtml/,
     '後台只能對「伺服器取題」的回報原樣渲染題幹');
 });
