@@ -2747,7 +2747,9 @@ function renderPaper(){
       <div class="paper-head">
         <h3>程式能力檢測練習卷${wa ? '（含解析）' : ''}</h3>
         <div class="paper-meta">${r.lang === 'python' ? '🐍 Python' : '🅒 C/C++'}　${escapeHtml(chName)}　${dName}　${mName}　共 ${r.count} 題　每題 ${(100/r.count).toFixed(1)} 分</div>
-        ${r.code ? `<div class="paper-code">考卷代碼 <b>${escapeHtml(r.code)}</b>　（用這組代碼可以把同一份卷調回來補印）</div>` : ''}
+        ${r.code
+          ? `<div class="paper-code">考卷代碼 <b>${escapeHtml(r.code)}</b>　（用這組代碼可以把同一份卷調回來補印）</div>`
+          : `<div class="paper-code">這份考卷沒有存成功，<b>沒有代碼可以補印</b>。需要留底的話請先存成 Excel 或列印成 PDF。</div>`}
       </div>
       <div class="paper-fields no-print-fields"><span>班級：${escapeHtml(cls)}</span><span>座號：________</span><span>姓名：____________________</span><span>分數：________</span></div>
       ${qs}

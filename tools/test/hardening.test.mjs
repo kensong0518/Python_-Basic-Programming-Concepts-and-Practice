@@ -123,3 +123,52 @@ test('設定：會戳資料庫的 /api/health/deep 有限流', () => {
   const line = indexSrc.split('\n').find(l => l.includes("'/api/health/deep'"));
   assert.match(line, /rateLimit\(/, '這條路沒有限流的話，任何人都能一直戳資料庫');
 });
+
+// -------------------------------------------------------------- 老師出考卷的代碼
+
+test('出考卷：存不進資料庫時不可以還給一組假的代碼', async () => {
+  // 代碼會直接印在考卷上，老師日後靠它補印。存檔失敗卻照樣回代碼的話，
+  // 那張卷早就發下去了，事後才發現調不回來。
+  setPoolForTests({ query: async (sql) => {
+    if (/INSERT INTO papers/.test(sql)) throw Object.assign(new Error('連線逾時'), { code: 'ETIMEDOUT' });
+    return [[]];
+  } });
+  process.env.ADMIN_EMAILS = 't@x.com';
+  const adminRoutes = (await import(path.join(ROOT, 'server/src/routes/admin.js'))).default;
+  const app = express();
+  app.use((r, _s, n) => { r.user = { id: '1', email: 't@x.com', role: 'admin' }; n(); });
+  app.use('/api/admin', adminRoutes);
+  const srv = app.listen(0);
+  try {
+    const port = srv.address().port;
+    const r = await fetch(`http://127.0.0.1:${port}/api/admin/paper?lang=cpp&count=5&mode=real`)
+      .then(x => x.json());
+    assert.ok(Array.isArray(r.qs) && r.qs.length === 5, '題目還是要正常出得來');
+    assert.equal(r.code, null, '存檔失敗時 code 必須是 null，不能給一組調不回來的代碼');
+  } finally { srv.close(); }
+});
+
+test('出考卷：代碼撞號會換一組重試，不會整個失敗', async () => {
+  let tries = 0;
+  setPoolForTests({ query: async (sql) => {
+    if (/INSERT INTO papers/.test(sql)) {
+      tries++;
+      if (tries === 1) throw Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' });
+      return [{ affectedRows: 1 }];
+    }
+    return [[]];
+  } });
+  process.env.ADMIN_EMAILS = 't@x.com';
+  const adminRoutes = (await import(path.join(ROOT, 'server/src/routes/admin.js'))).default;
+  const app = express();
+  app.use((r, _s, n) => { r.user = { id: '1', email: 't@x.com', role: 'admin' }; n(); });
+  app.use('/api/admin', adminRoutes);
+  const srv = app.listen(0);
+  try {
+    const port = srv.address().port;
+    const r = await fetch(`http://127.0.0.1:${port}/api/admin/paper?lang=cpp&count=5&mode=real`)
+      .then(x => x.json());
+    assert.equal(tries, 2, '撞號後應該換一組代碼再試一次');
+    assert.match(String(r.code), /^[23456789A-HJ-NP-Z]{6}$/, '重試成功後要給得出代碼');
+  } finally { srv.close(); }
+});

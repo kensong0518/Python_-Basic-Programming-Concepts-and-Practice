@@ -200,7 +200,7 @@ function topUp(qs, { lang, chapters, diffs, count }, from = 'real') {
   return { qs: shuffle(qs.concat(extra)), topped: extra.length };
 }
 
-router.get('/paper', (req, res) => {
+router.get('/paper', async (req, res) => {
   try {
     const lang = req.query.lang === 'python' ? 'python' : 'cpp';
     const count = Math.min(60, Math.max(5, Number(req.query.count) || 25));
@@ -234,10 +234,27 @@ router.get('/paper', (req, res) => {
     // 每份考卷存一個短代碼，老師可以用代碼把同一份調回來補印。
     // 去掉 0/O/1/I 這些印出來會看錯的字。
     const AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const code = Array.from({ length: 6 }, () => AB[Math.floor(Math.random() * AB.length)]).join('');
-    getPool().query('INSERT INTO papers (code, user_id, payload) VALUES (?, ?, ?)',
-      [code, req.user.id, JSON.stringify({ qs: built.qs, lang, mode, chapters, diffs })])
-      .catch(err => console.error('[paper/save]', err.message));
+    const newCode = () => Array.from({ length: 6 }, () => AB[Math.floor(Math.random() * AB.length)]).join('');
+    const payload = JSON.stringify({ qs: built.qs, lang, mode, chapters, diffs });
+
+    // 一定要等存檔的結果出來再回應。
+    // 原本是 fire-and-forget：寫入失敗只留一行 log，代碼照樣回傳、照樣印在
+    // 考卷上，老師日後拿它補印只會得到「找不到這個代碼的考卷」，而那份卷
+    // 早就印出去發下去了。寫不進去就不要給代碼，讓前端明說這份調不回來。
+    let code = null;
+    for (let i = 0; i < 3 && !code; i++) {
+      const c = newCode();
+      try {
+        await getPool().query('INSERT INTO papers (code, user_id, payload) VALUES (?, ?, ?)',
+          [c, req.user.id, payload]);
+        code = c;
+      } catch (err) {
+        if (err.code === 'ER_DUP_ENTRY') continue;   // 撞號就換一組，再試
+        console.error('[paper/save]', err.message);  // 其他錯誤（多半是連線）不重試
+        break;
+      }
+    }
+
     res.json({
       lang, mode, chapters, diffs, count: built.qs.length, relaxed: !!built.relaxed, topped,
       short: Math.max(0, count - built.qs.length), code,
