@@ -31,7 +31,12 @@ app.use((req, res, next) => {
   if (!req.path.startsWith('/api/apcs/content')) {
     res.setHeader('Content-Security-Policy', [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com",
+      // script-src 不含 'unsafe-inline'：畫面上的 66 個行內 on* 屬性已改成
+      // data-act + 事件委派（app.js 底部的 ACTIONS 表），所以不必再開。
+      // 開著的話，萬一哪天有欄位漏了跳脫，注入的腳本就會真的執行。
+      "script-src 'self' https://accounts.google.com https://apis.google.com",
+      // style-src 仍保留 'unsafe-inline'：畫面大量使用 style="..." 屬性，
+      // 而樣式注入的危害遠小於腳本注入，先不動。
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: https:",

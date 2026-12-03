@@ -33,7 +33,8 @@ for (const src of [h, js]) {
 // 處理常式可能寫成 if(...)fn() 或 a(); b()，所以抓整段屬性內容再挑出所有被呼叫的名字
 const KEYWORD = new Set(['if', 'for', 'while', 'switch', 'return', 'typeof', 'catch', 'function', 'new']);
 const calls = new Set();
-for (const m of h.matchAll(/on(?:click|change|input|submit|keyup|keydown)="([^"]*)"/g)) {
+for (const src of [h, js])
+for (const m of src.matchAll(/on(?:click|change|input|submit|keyup|keydown)="([^"]*)"/g)) {
   // 參數可能是 ${...} 代進去的，但函式名本身是靜態的，照樣要檢查。
   // 整個屬性就是一個 ${...} 運算式（例如 onclick="${opts.onclick}"）才跳過。
   const attr = m[1];
@@ -53,6 +54,30 @@ for (const m of h.matchAll(/onclick\s*:\s*['"`]([A-Za-z_]\w*)\s*\(/g)) calls.add
 for (const m of h.matchAll(/addEventListener\(\s*['"][a-z]+['"]\s*,\s*([A-Za-z_]\w*)\s*[,)]/g)) calls.add(m[1]);
 
 // 伺服器靠這個 id 找到題庫與產生器（server/src/bank.js）。拿掉就會啟動失敗。
+// 事件委派：畫面上每個 data-act 都要在 app.js 的 ACTIONS 表裡，否則按了沒反應。
+// 這是行內 onclick 消失後接手的同一道防線。
+const reg = js.match(/const ACTIONS = \{([\s\S]*?)\n\};/);
+if (!reg) {
+  problems.push('app.js 裡找不到 ACTIONS 表：事件委派靠它查動作');
+} else {
+  const registered = new Set(
+    reg[1].split(/[,\n]/).map(x => x.split(':')[0].trim()).filter(Boolean));
+  const used = new Set();
+  for (const src of [h, js])
+    for (const m of src.matchAll(/data-act="([^"]+)"/g)) used.add(m[1]);
+  const missing = [...used].filter(a => !registered.has(a));
+  if (missing.length) problems.push(`data-act 沒有登記在 ACTIONS 表裡：${missing.join(', ')}`);
+  const defined = new Set([...registered].filter(a => defs.has(a)));
+  const ghost = [...registered].filter(a => !defs.has(a));
+  if (ghost.length) problems.push(`ACTIONS 表裡的名字找不到對應函式：${ghost.join(', ')}`);
+  console.log(`事件委派：${used.size} 種動作、${registered.size} 個已登記、${defined.size} 個有定義`);
+}
+// 行內處理常式會逼 CSP 開 unsafe-inline，改成委派之後不該再出現
+for (const [name, src] of [['index.html', h], ['app.js', js]]) {
+  const inline = [...src.matchAll(/on(?:click|change|input|submit|keyup|keydown)="[^"]*"/g)];
+  if (inline.length) problems.push(`${name} 還有 ${inline.length} 個行內處理常式（CSP 會需要 unsafe-inline）：${inline[0][0].slice(0, 50)}`);
+}
+
 if (!/<script id="bank-core"[^>]*src="\/app\.js"/.test(h))
   problems.push('index.html 沒有載入 /app.js：題庫與介面都在那個檔案裡');
 if (!/const CHS\s*=/.test(js))

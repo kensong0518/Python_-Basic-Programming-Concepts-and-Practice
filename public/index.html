@@ -58,10 +58,10 @@
       <input class="linp" id="profile-school" type="text" maxlength="100" placeholder="請填學校全名，例如：新北市立○○高中" autocomplete="organization">
       <label class="llbl" for="profile-class">班級</label>
       <input class="linp" id="profile-class" type="text" maxlength="50" placeholder="例如：一年三班 / 資訊二甲" autocomplete="off">
-      <button class="lgo" id="profile-submit" onclick="submitProfile()">送出審核申請</button>
+      <button class="lgo" id="profile-submit" data-on="click" data-act="submitProfile">送出審核申請</button>
       <div class="cover-note">
-        <a href="javascript:void(0)" id="profile-cancel" class="hidden" onclick="enterAfterAuth()" style="color:#90c8b4">取消</a>
-        <a href="javascript:void(0)" id="profile-logout" onclick="doLogout()" style="color:#90c8b4">改用其他帳號登入</a>
+        <a href="javascript:void(0)" id="profile-cancel" class="hidden" data-on="click" data-act="enterAfterAuth" style="color:#90c8b4">取消</a>
+        <a href="javascript:void(0)" id="profile-logout" data-on="click" data-act="doLogout" style="color:#90c8b4">改用其他帳號登入</a>
       </div>
     </div>
   </div>
@@ -71,11 +71,11 @@
   <div id="topbar"><div id="topbar-inner">
     <div class="logo">⌨️ Python與C++ 程式能力自我檢測</div>
     <div id="nav">
-      <button class="ntab on" id="nav-exam" onclick="navTo('exam')">🎯 模擬考</button>
-      <button class="ntab" id="nav-stats" onclick="navTo('stats')">📊 成績</button>
-      <button class="ntab hidden" id="nav-apcs" onclick="navTo('apcs')">📚 教材</button>
-      <button class="ntab hidden" id="nav-paper" onclick="navTo('paper')">🖨️ 老師出考卷</button>
-      <button class="ntab hidden" id="nav-admin" onclick="navTo('admin')">🛠️ 管理後台</button>
+      <button class="ntab on" id="nav-exam" data-on="click" data-act="navTo" data-args="[&quot;exam&quot;]">🎯 模擬考</button>
+      <button class="ntab" id="nav-stats" data-on="click" data-act="navTo" data-args="[&quot;stats&quot;]">📊 成績</button>
+      <button class="ntab hidden" id="nav-apcs" data-on="click" data-act="navTo" data-args="[&quot;apcs&quot;]">📚 教材</button>
+      <button class="ntab hidden" id="nav-paper" data-on="click" data-act="navTo" data-args="[&quot;paper&quot;]">🖨️ 老師出考卷</button>
+      <button class="ntab hidden" id="nav-admin" data-on="click" data-act="navTo" data-args="[&quot;admin&quot;]">🛠️ 管理後台</button>
     </div>
     <div class="user-wrap" id="user-wrap"></div>
   </div></div>
@@ -96,8 +96,8 @@
           <div style="font-weight:700;margin-bottom:4px">⏸️ 你有一份未完成的考試</div>
           <div id="resume-info" style="font-size:13px;color:var(--dim);margin-bottom:12px"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-green btn-sm" onclick="resumeExam()">繼續作答</button>
-            <button class="btn btn-outline btn-sm" onclick="discardExam()">放棄這份，重新開始</button>
+            <button class="btn btn-green btn-sm" data-on="click" data-act="resumeExam">繼續作答</button>
+            <button class="btn btn-outline btn-sm" data-on="click" data-act="discardExam">放棄這份，重新開始</button>
           </div>
         </div>
         <div class="card" style="text-align:center;padding:2rem;margin-bottom:16px">
@@ -117,12 +117,12 @@
           <div style="margin-bottom:14px;text-align:left">
             <div style="font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">🖥️ 程式語言</div>
             <div class="lang-pills">
-              <button type="button" class="lang-pill on" id="lang-cpp" onclick="pickLang('cpp')">
+              <button type="button" class="lang-pill on" id="lang-cpp" data-on="click" data-act="pickLang" data-args="[&quot;cpp&quot;]">
                 <span style="font-size:18px">⚙️</span>
                 <span style="font-weight:700">C++</span>
                 <span style="font-size:11px;opacity:.7">含指標題</span>
               </button>
-              <button type="button" class="lang-pill" id="lang-py" onclick="pickLang('python')">
+              <button type="button" class="lang-pill" id="lang-py" data-on="click" data-act="pickLang" data-args="[&quot;python&quot;]">
                 <span style="font-size:18px">🐍</span>
                 <span style="font-weight:700">Python</span>
                 <span style="font-size:11px;opacity:.7">略過指標題</span>
@@ -142,24 +142,24 @@
           <div style="margin-bottom:14px;text-align:left">
             <div style="font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">🎯 難度等級</div>
             <div class="diff-pills">
-              <button type="button" class="diff-pill" data-d="1" id="diff-1" onclick="pickDiff(1)">
+              <button type="button" class="diff-pill" data-d="1" id="diff-1" data-on="click" data-act="pickDiff" data-args="[1]">
                 <span style="font-size:18px">⭐</span>
                 <span style="font-weight:700">基礎</span>
                 <span style="font-size:11px;opacity:.7">概念為主</span>
               </button>
-              <button type="button" class="diff-pill on" data-d="2" id="diff-2" onclick="pickDiff(2)">
+              <button type="button" class="diff-pill on" data-d="2" id="diff-2" data-on="click" data-act="pickDiff" data-args="[2]">
                 <span style="font-size:18px">⭐⭐</span>
                 <span style="font-weight:700">進階</span>
                 <span style="font-size:11px;opacity:.7">程式追蹤</span>
               </button>
-              <button type="button" class="diff-pill" data-d="3" id="diff-3" onclick="pickDiff(3)">
+              <button type="button" class="diff-pill" data-d="3" id="diff-3" data-on="click" data-act="pickDiff" data-args="[3]">
                 <span style="font-size:18px">⭐⭐⭐</span>
                 <span style="font-weight:700">挑戰</span>
                 <span style="font-size:11px;opacity:.7">互遞迴/演算法</span>
               </button>
             </div>
           </div>
-          <button class="btn btn-green full" style="font-size:15px;padding:14px" id="exam-start-btn" onclick="startExam()">🚀 開始模擬考試</button>
+          <button class="btn btn-green full" style="font-size:15px;padding:14px" id="exam-start-btn" data-on="click" data-act="startExam">🚀 開始模擬考試</button>
           <div id="exam-genbar" class="hidden"></div>
         </div>
         <div id="exam-hist"></div>
@@ -169,22 +169,22 @@
         <div class="exam-bar" id="exam-bar">
           <div style="display:flex;align-items:center;gap:10px"><div>⏱️</div><div class="timer" id="timer">00:00</div></div>
           <div id="exam-prog-txt" style="font-size:13px;color:var(--dim);font-weight:600">0/25</div>
-          <button class="btn btn-red btn-sm" onclick="askSubmit()">📝 交卷</button>
+          <button class="btn btn-red btn-sm" data-on="click" data-act="askSubmit">📝 交卷</button>
         </div>
         <div class="pbar" style="margin-bottom:10px"><div class="pbar-fill" id="exam-pbar" style="width:0%;background:var(--green)"></div></div>
         <div class="q-palette" id="q-palette"></div>
         <div id="exam-qwrap"></div>
         <div class="exam-nav" style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:12px">
-          <button id="exam-prev" class="btn" style="font-size:14px;padding:12px" onclick="examNav(-1)">← 上一題</button>
-          <button class="btn btn-red" style="font-size:14px;padding:12px 18px" onclick="askSubmit()">📝 交卷</button>
-          <button id="exam-next" class="btn btn-green" style="font-size:14px;padding:12px" onclick="examNav(1)">下一題 →</button>
+          <button id="exam-prev" class="btn" style="font-size:14px;padding:12px" data-on="click" data-act="examNav" data-args="[-1]">← 上一題</button>
+          <button class="btn btn-red" style="font-size:14px;padding:12px 18px" data-on="click" data-act="askSubmit">📝 交卷</button>
+          <button id="exam-next" class="btn btn-green" style="font-size:14px;padding:12px" data-on="click" data-act="examNav" data-args="[1]">下一題 →</button>
         </div>
         <div id="submit-confirm" class="hidden card" style="margin-top:12px;border-left:4px solid var(--red)">
           <div style="font-weight:700;margin-bottom:4px">確定要交卷嗎？</div>
           <div id="submit-confirm-info" style="font-size:13px;color:var(--dim);margin-bottom:12px"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-red btn-sm" onclick="submitExam()">確定交卷</button>
-            <button class="btn btn-outline btn-sm" onclick="document.getElementById('submit-confirm').classList.add('hidden')">繼續作答</button>
+            <button class="btn btn-red btn-sm" data-on="click" data-act="submitExam">確定交卷</button>
+            <button class="btn btn-outline btn-sm" data-on="click" data-act="closeSubmitConfirm">繼續作答</button>
           </div>
         </div>
       </div>
@@ -208,10 +208,10 @@
     <div class="page" id="page-admin">
       <div class="stitle">🛠️ 管理後台</div>
       <div class="admin-tabs">
-        <button class="admin-tab on" id="admin-tab-pending" onclick="adminTab('pending')">① 審核申請<span class="cnt" id="admin-pending-count">0</span></button>
-        <button class="admin-tab" id="admin-tab-list" onclick="adminTab('list')">② 學生名單</button>
-        <button class="admin-tab" id="admin-tab-scores" onclick="adminTab('scores')">③ 成績紀錄</button>
-        <button class="admin-tab" id="admin-tab-reports" onclick="adminTab('reports')">④ 題目回報<span class="cnt" id="admin-reports-count">0</span></button>
+        <button class="admin-tab on" id="admin-tab-pending" data-on="click" data-act="adminTab" data-args="[&quot;pending&quot;]">① 審核申請<span class="cnt" id="admin-pending-count">0</span></button>
+        <button class="admin-tab" id="admin-tab-list" data-on="click" data-act="adminTab" data-args="[&quot;list&quot;]">② 學生名單</button>
+        <button class="admin-tab" id="admin-tab-scores" data-on="click" data-act="adminTab" data-args="[&quot;scores&quot;]">③ 成績紀錄</button>
+        <button class="admin-tab" id="admin-tab-reports" data-on="click" data-act="adminTab" data-args="[&quot;reports&quot;]">④ 題目回報<span class="cnt" id="admin-reports-count">0</span></button>
       </div>
 
       <div class="admin-pane on" id="admin-pane-pending">
@@ -225,14 +225,14 @@
         <div class="card">
           <div class="admin-hint">已審核過的學生。可依狀態、學校、姓名或 Gmail 查詢；需要時可撤銷核准或重新審核。</div>
           <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <select id="admin-status-select" style="width:auto;min-width:120px" onchange="loadAdminStudents()">
+            <select id="admin-status-select" style="width:auto;min-width:120px" data-on="change" data-act="loadAdminStudents">
               <option value="approved">已核准</option><option value="rejected">已拒絕</option><option value="reviewed">全部已審核</option>
             </select>
-            <select id="admin-school-select" style="width:auto;min-width:180px;flex:1" onchange="loadAdminStudents()"><option value="">全部學校</option></select>
-            <input type="text" id="admin-class-input" style="width:auto;flex:1;min-width:140px" placeholder="班級關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
-            <input type="text" id="admin-name-input" style="width:auto;flex:1;min-width:160px" placeholder="姓名或 Gmail 關鍵字" onkeydown="if(event.key==='Enter')loadAdminStudents()">
-            <button class="btn btn-green btn-sm" onclick="loadAdminStudents()">查詢</button>
-            <button class="btn btn-outline btn-sm" onclick="adminClearFilters()">清除</button>
+            <select id="admin-school-select" style="width:auto;min-width:180px;flex:1" data-on="change" data-act="loadAdminStudents"><option value="">全部學校</option></select>
+            <input type="text" id="admin-class-input" style="width:auto;flex:1;min-width:140px" placeholder="班級關鍵字" data-on="keydown" data-act="onStudentFilterKey" data-needs-el="1">
+            <input type="text" id="admin-name-input" style="width:auto;flex:1;min-width:160px" placeholder="姓名或 Gmail 關鍵字" data-on="keydown" data-act="onStudentFilterKey" data-needs-el="1">
+            <button class="btn btn-green btn-sm" data-on="click" data-act="loadAdminStudents">查詢</button>
+            <button class="btn btn-outline btn-sm" data-on="click" data-act="adminClearFilters">清除</button>
             <span id="admin-students-count" style="font-size:12px;color:var(--muted)"></span>
           </div>
           <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
@@ -248,7 +248,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <a class="btn btn-green btn-sm" href="/api/admin/scores.xlsx">📊 匯出 Excel</a>
               <a class="btn btn-outline btn-sm" href="/api/admin/scores.csv" target="_blank">⬇️ 匯出 CSV</a>
-              <button class="btn btn-outline btn-sm" id="scores-clear-btn" onclick="clearAllScores()">🗑️ 清除全部成績</button>
+              <button class="btn btn-outline btn-sm" id="scores-clear-btn" data-on="click" data-act="clearAllScores">🗑️ 清除全部成績</button>
             </div>
           </div>
           <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
@@ -269,9 +269,9 @@
             <div class="t-row">
               <div class="t-lbl">出題模式</div>
               <div class="mode-toggle">
-                <button class="mt-btn on" id="tm-real" onclick="setTeacherMode('real')">📖 真題</button>
-                <button class="mt-btn" id="tm-tpl" onclick="setTeacherMode('tpl')">🎲 模板</button>
-                <button class="mt-btn" id="tm-mix" onclick="setTeacherMode('mix')">🔀 混合</button>
+                <button class="mt-btn on" id="tm-real" data-on="click" data-act="setTeacherMode" data-args="[&quot;real&quot;]">📖 真題</button>
+                <button class="mt-btn" id="tm-tpl" data-on="click" data-act="setTeacherMode" data-args="[&quot;tpl&quot;]">🎲 模板</button>
+                <button class="mt-btn" id="tm-mix" data-on="click" data-act="setTeacherMode" data-args="[&quot;mix&quot;]">🔀 混合</button>
               </div>
               <div id="tm-note" style="font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:400"></div>
             </div>
@@ -279,34 +279,34 @@
               <input type="text" id="t-class" placeholder="例：高一甲班"></div>
             <div class="t-row"><div class="t-lbl">題數：<span id="t-cnt-lbl">10</span> 題</div>
               <input type="range" min="5" max="60" step="5" value="10" id="t-cnt" style="width:100%"
-                     oninput="document.getElementById('t-cnt-lbl').textContent=this.value;refreshAvail()">
+                     data-on="input" data-act="onPaperCountInput" data-needs-el="1">
               <div id="t-avail" style="font-size:11.5px;color:var(--muted);margin-top:6px"></div></div>
             <div class="t-row"><div class="t-lbl">章節（不選 = 全部）</div><div class="chip-row" id="t-ch-row"></div></div>
             <div class="t-row"><div class="t-lbl">難度（不選 = 全部）</div><div class="chip-row" id="t-diff-row"></div></div>
             <div class="t-row"><div class="t-lbl">💻 程式語言</div>
               <div class="t-langbar">
-                <button class="mt-btn on" id="tl-cpp" onclick="setTeacherLang('cpp')">🅒 C / C++</button>
-                <button class="mt-btn" id="tl-py" onclick="setTeacherLang('python')">🐍 Python</button>
+                <button class="mt-btn on" id="tl-cpp" data-on="click" data-act="setTeacherLang" data-args="[&quot;cpp&quot;]">🅒 C / C++</button>
+                <button class="mt-btn" id="tl-py" data-on="click" data-act="setTeacherLang" data-args="[&quot;python&quot;]">🐍 Python</button>
               </div></div>
-            <button class="btn btn-green full" onclick="teacherGen()">🎲 隨機出題</button>
+            <button class="btn btn-green full" data-on="click" data-act="teacherGen">🎲 隨機出題</button>
             <div class="t-recall">
-              <input id="t-code" maxlength="6" placeholder="考卷代碼" oninput="this.value=this.value.toUpperCase().replace(/[^0-9A-Z]/g,'')">
-              <button class="btn-sm" onclick="recallPaper()">調回舊卷</button>
+              <input id="t-code" maxlength="6" placeholder="考卷代碼" data-on="input" data-act="onPaperCodeInput" data-needs-el="1">
+              <button class="btn-sm" data-on="click" data-act="recallPaper">調回舊卷</button>
             </div>
           </div>
           <div class="t-sec">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
               <div class="t-title" style="margin:0">📄 練習卷預覽</div>
               <div class="ver-toggle hidden" id="ver-toggle">
-                <button class="ver-mini-btn on" id="vb-s" onclick="pickVer('student')">📝 純題目</button>
-                <button class="ver-mini-btn" id="vb-t" onclick="pickVer('teacher')">📖 含解析</button>
+                <button class="ver-mini-btn on" id="vb-s" data-on="click" data-act="pickVer" data-args="[&quot;student&quot;]">📝 純題目</button>
+                <button class="ver-mini-btn" id="vb-t" data-on="click" data-act="pickVer" data-args="[&quot;teacher&quot;]">📖 含解析</button>
               </div>
             </div>
             <div class="t-empty" id="t-empty"><div style="font-size:34px;margin-bottom:8px">📄</div>點左邊的「隨機出題」</div>
             <div id="paper-out"></div>
             <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" class="hidden" id="t-actions">
-              <button class="btn btn-outline btn-sm" onclick="printWS()">🖨️ 列印 / 存 PDF</button>
-              <button class="btn btn-outline btn-sm" onclick="dlPaperCSV()">📥 匯出 CSV</button>
+              <button class="btn btn-outline btn-sm" data-on="click" data-act="printWS">🖨️ 列印 / 存 PDF</button>
+              <button class="btn btn-outline btn-sm" data-on="click" data-act="dlPaperCSV">📥 匯出 CSV</button>
             </div>
           </div>
         </div>

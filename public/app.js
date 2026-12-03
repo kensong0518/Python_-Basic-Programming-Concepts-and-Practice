@@ -2287,13 +2287,13 @@ function showPending(){
   if(rejected){
     primary.textContent = '✏️ 重新送出申請';
     primary.onclick = () => openProfileForm('edit');
-    links.innerHTML = `<a href="javascript:void(0)" onclick="refreshApproval()" style="color:#90c8b4">重新整理狀態</a>
-      ・<a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">登出</a>`;
+    links.innerHTML = `<a href="javascript:void(0)" data-on="click" data-act="refreshApproval" style="color:#90c8b4">重新整理狀態</a>
+      ・<a href="javascript:void(0)" data-on="click" data-act="doLogout" style="color:#90c8b4">登出</a>`;
   } else {
     primary.textContent = '🔄 重新整理狀態';
     primary.onclick = refreshApproval;
-    links.innerHTML = `<a href="javascript:void(0)" onclick="openProfileForm('edit')" style="color:#90c8b4">修改資料</a>
-      ・<a href="javascript:void(0)" onclick="doLogout()" style="color:#90c8b4">登出</a>`;
+    links.innerHTML = `<a href="javascript:void(0)" data-on="click" data-act="openProfileForm" data-args='["edit"]' style="color:#90c8b4">修改資料</a>
+      ・<a href="javascript:void(0)" data-on="click" data-act="doLogout" style="color:#90c8b4">登出</a>`;
   }
 }
 
@@ -2386,7 +2386,7 @@ function renderUserWrap(){
       ${G.auth.picture ? `<img class="user-avatar" src="${G.auth.picture}" alt="">` : ''}
       <span style="font-size:13px;font-weight:700;line-height:1.3">${escapeHtml(G.auth.name)}${G.auth.school ? `<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${escapeHtml(G.auth.school)}${G.auth.class_name ? ' ' + escapeHtml(G.auth.class_name) : ''}</span>` : ''}</span>
       ${roleBadge}
-      <button class="btn btn-outline btn-sm" onclick="doLogout()">登出</button>`;
+      <button class="btn btn-outline btn-sm" data-on="click" data-act="doLogout">登出</button>`;
   } else {
     // 未登入：登入按鈕畫在封面頁上，不再需要頂欄的登入按鈕
     const cont = document.getElementById('g_id_signin_cover');
@@ -2583,7 +2583,7 @@ async function loadAdminReports(){
         ${p.exp?`<div style="font-size:13px;color:var(--dim);white-space:pre-wrap">詳解：${escapeHtml(String(p.exp))}</div>`:''}
         <div style="margin-top:10px;text-align:right">
           ${r.resolved?'<span style="color:var(--green);font-size:13px">✅ 已處理</span>'
-                      :`<button class="btn-sm" onclick="resolveReport(${r.id})">標記為已處理</button>`}
+                      :`<button class="btn-sm" data-on="click" data-act="resolveReport" data-args='[${r.id}]'>標記為已處理</button>`}
         </div>
       </div>`;
     }).join('');
@@ -2613,9 +2613,9 @@ const MODE_NOTE = {
 function initPaperTab(){
   const cr = document.getElementById('t-ch-row');
   if(!cr.children.length){
-    cr.innerHTML = TCH.map(c=>`<button class="pchip" data-ch="${c.id}" onclick="toggleChip('ch',${c.id})">${c.icon} 第${c.id}章</button>`).join('');
+    cr.innerHTML = TCH.map(c=>`<button class="pchip" data-ch="${c.id}" data-on="click" data-act="toggleChip" data-args='["ch",${c.id}]'>${c.icon} 第${c.id}章</button>`).join('');
     document.getElementById('t-diff-row').innerHTML =
-      TDIFF.map(d=>`<button class="pchip" data-diff="${d.id}" onclick="toggleChip('diff',${d.id})">${d.name}</button>`).join('');
+      TDIFF.map(d=>`<button class="pchip" data-diff="${d.id}" data-on="click" data-act="toggleChip" data-args='["diff",${d.id}]'>${d.name}</button>`).join('');
   }
   setTeacherMode(TP.mode);
   refreshAvail();
@@ -2851,7 +2851,7 @@ async function loadAdminPending(){
       <div class="school-group">
         <div class="school-group-head">
           <div class="nm">${title}<span>${rows.length} 人待審</span></div>
-          ${school ? `<button class="btn-xs approve" data-ids="${rows.map(r=>r.id).join(',')}" onclick="adminBatch(this.dataset.ids,'approve',${rows.length})">整組通過</button>` : ''}
+          ${school ? `<button class="btn-xs approve" data-ids="${rows.map(r=>r.id).join(',')}" data-on="click" data-act="adminBatchFromEl" data-needs-el="1" data-args='["approve",${rows.length}]'>整組通過</button>` : ''}
         </div>
         <div style="overflow-x:auto"><table class="admin-table"><thead><tr>
           <th>姓名</th><th>Gmail</th><th>申請時間</th><th>操作</th>
@@ -2860,8 +2860,8 @@ async function loadAdminPending(){
           <td>${escapeHtml(s.email)}</td>
           <td>${new Date(s.created_at).toLocaleString('zh-TW')}</td>
           <td style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn-xs approve" onclick="adminSetStatus('${s.id}','approve')">通過</button>
-            <button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">拒絕</button>
+            <button class="btn-xs approve" data-on="click" data-act="adminSetStatus" data-args='["${s.id}","approve"]'>通過</button>
+            <button class="btn-xs reject" data-on="click" data-act="adminSetStatus" data-args='["${s.id}","reject"]'>拒絕</button>
           </td>
         </tr>`).join('')}</tbody></table></div>
       </div>`; }).join('');
@@ -2910,9 +2910,9 @@ async function loadAdminStudents(){
         <td>${ok ? '<span class="chip status-approved">已核准</span>' : '<span class="chip status-rejected">已拒絕</span>'}</td>
         <td>${s.approved_at ? new Date(s.approved_at).toLocaleString('zh-TW') : '—'}</td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">
-          ${ok ? `<button class="btn-xs reject" onclick="adminSetStatus('${s.id}','reject')">撤銷核准</button>`
-               : `<button class="btn-xs approve" onclick="adminSetStatus('${s.id}','approve')">改為通過</button>`}
-          <button class="btn-xs reset" onclick="adminSetStatus('${s.id}','reset')">退回重審</button>
+          ${ok ? `<button class="btn-xs reject" data-on="click" data-act="adminSetStatus" data-args='["${s.id}","reject"]'>撤銷核准</button>`
+               : `<button class="btn-xs approve" data-on="click" data-act="adminSetStatus" data-args='["${s.id}","approve"]'>改為通過</button>`}
+          <button class="btn-xs reset" data-on="click" data-act="adminSetStatus" data-args='["${s.id}","reset"]'>退回重審</button>
         </td>
       </tr>`;
     }).join('');
@@ -2968,7 +2968,7 @@ async function loadAdminScores(){
       <td><strong>${r.score}</strong></td>
       <td>${r.correct_count}/${r.total_questions}</td>
       <td>${new Date(r.submitted_at).toLocaleString('zh-TW')}</td>
-      <td><button class="btn-xs reject" onclick="deleteScore('${r.id}')">刪除</button></td>
+      <td><button class="btn-xs reject" data-on="click" data-act="deleteScore" data-args='["${r.id}"]'>刪除</button></td>
     </tr>`).join('');
   }catch(e){
     tbody.innerHTML = '<tr><td colspan="10">載入失敗：'+escapeHtml(e.message)+'</td></tr>';
@@ -3476,13 +3476,16 @@ function renderQuestion(q, opts){
     } else if(sel===i){
       cls += ' selected';
     }
-    html += `<div class="${cls}" onclick="${opts.onclick?opts.onclick.replace('IDX',i):''}">
+    // 原本是把 'examPick(qi,IDX)' 這串字塞進 onclick 再把 IDX 換掉；
+    // 改成委派之後直接帶題號與選項索引，不再拼字串。
+    const pick = opts.qIdx != null ? ` data-on="click" data-act="examPick" data-args='[${opts.qIdx},${i}]'` : '';
+    html += `<div class="${cls}"${pick}>
       <span class="lt" style="font-weight:700;margin-right:8px">${String.fromCharCode(65+i)}:</span><span>${escapeHtml(o)}</span></div>`;
   });
   html += '</div>';
   if(opts.qIdx != null){
     html += `<div style="margin-top:10px;text-align:right">
-      <button class="rep-btn" onclick="reportQ(${opts.qIdx}, '${q.id}')">⚠️ 這題怪怪的，回報給老師</button>
+      <button class="rep-btn" data-on="click" data-act="reportQ" data-args='[${opts.qIdx},"${q.id}"]'>⚠️ 這題怪怪的，回報給老師</button>
     </div>`;
   }
   if(showAns){
@@ -3695,7 +3698,7 @@ function renderExamQ(){
       <div style="font-size:14px;font-weight:700;color:var(--dim)">第 <strong style="font-size:18px;color:var(--fg)">${qi+1}</strong> / ${total} 題</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${chBadge} ${diffBadge}</div>
     </div>
-    ${renderQuestion(q, {num:qi+1, qIdx:qi, userAns:s.ans[qi], onclick:'examPick('+qi+',IDX)'})}
+    ${renderQuestion(q, {num:qi+1, qIdx:qi, userAns:s.ans[qi]})}
   `;
   document.getElementById('exam-qwrap').innerHTML = html;
 
@@ -3716,7 +3719,7 @@ function renderQPalette(){
   const s = G.examState;
   document.getElementById('q-palette').innerHTML = s.qs.map((q,i)=>{
     const cls = (s.ans[i]>=0?'q-pal-btn done':'q-pal-btn');
-    return `<div class="${cls}" onclick="jumpExam(${i})">${i+1}</div>`;
+    return `<div class="${cls}" data-on="click" data-act="jumpExam" data-args='[${i}]'>${i+1}</div>`;
   }).join('');
 }
 function examPick(qIdx, optIdx){
@@ -3924,7 +3927,7 @@ function renderExamResult(rec){
   rec.qs.forEach((q,i)=>{
     const right = rec.ans[i]===q.a;
     qList += `<div class="qe-item ${right?'ok':'no'}">
-      <div class="qe-h" onclick="toggleQEI(${i})">
+      <div class="qe-h" data-on="click" data-act="toggleQEI" data-args='[${i}]'>
         <div><strong>第 ${i+1} 題</strong> <span class="ch-tag" style="background:#fef3c7;color:#92400e">Ch${q.ch}</span> ${right?'<span style="color:var(--green);font-weight:700">✓ 答對</span>':'<span style="color:var(--red);font-weight:700">✗ 答錯</span>'}</div>
         <div style="font-size:11px;color:var(--dim)">點擊展開 ▼</div>
       </div>
@@ -3944,7 +3947,7 @@ function renderExamResult(rec){
         <div style="font-size:12px;color:#047857;margin-top:2px">所有題目皆已附超詳細解析（含核心觀念、解題步驟、常見陷阱、錯誤選項分析）</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-green btn-sm" onclick="backToExamIntro()">🔄 重新考試</button>
+        <button class="btn btn-green btn-sm" data-on="click" data-act="backToExamIntro">🔄 重新考試</button>
       </div>
     </div>
   </div>
@@ -4066,4 +4069,59 @@ if(document.readyState === 'loading'){
   document.addEventListener('DOMContentLoaded', autoInit);
 }else{
   autoInit();
+}
+
+/* ============ 事件委派 ============
+   原本畫面上有 66 個行內 on* 屬性。行內處理常式要求 CSP 開 script-src 'unsafe-inline'，
+   等於放棄了 CSP 對注入腳本最主要的那一層防護。改成：標籤只留
+   data-act（要呼叫哪個動作）與 data-args（JSON 陣列的參數），
+   由下面這一個委派處理常式查表呼叫，CSP 就能收掉 unsafe-inline。
+
+   查表而不是求值，是刻意的：用 new Function 或 eval 會改成需要 'unsafe-eval'，
+   那跟原本一樣糟。沒登記在 ACTIONS 裡的名字一律不執行。 */
+
+/* 幾個原本寫在屬性裡的小動作，改成具名函式才能進 ACTIONS 表 */
+function closeSubmitConfirm(){
+  document.getElementById('submit-confirm').classList.add('hidden');
+}
+function onStudentFilterKey(el, e){
+  if(e.key === 'Enter') loadAdminStudents();
+}
+function onPaperCountInput(el){
+  document.getElementById('t-cnt-lbl').textContent = el.value;
+  refreshAvail();
+}
+function onPaperCodeInput(el){
+  el.value = el.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
+function adminBatchFromEl(el, action, n){
+  adminBatch(el.dataset.ids, action, n);
+}
+
+const ACTIONS = {
+  submitProfile, enterAfterAuth, doLogout, navTo, resumeExam, discardExam,
+  pickLang, pickDiff, startExam, askSubmit, examNav, submitExam,
+  closeSubmitConfirm, adminTab, loadAdminStudents, onStudentFilterKey,
+  adminClearFilters, clearAllScores, setTeacherMode, onPaperCountInput,
+  setTeacherLang, teacherGen, onPaperCodeInput, recallPaper, pickVer,
+  printWS, dlPaperCSV, refreshApproval, openProfileForm, resolveReport,
+  toggleChip, adminBatchFromEl, adminSetStatus, deleteScore, examPick,
+  reportQ, jumpExam, toggleQEI, backToExamIntro,
+};
+
+for(const type of ['click', 'change', 'input', 'keydown']){
+  document.addEventListener(type, e => {
+    const el = e.target.closest(`[data-act][data-on="${type}"]`);
+    if(!el) return;
+    const fn = ACTIONS[el.dataset.act];
+    if(!fn){ console.warn('[事件委派] 沒有登記的動作：', el.dataset.act); return; }
+    let args = [];
+    if(el.dataset.args){
+      try{ args = JSON.parse(el.dataset.args); }
+      catch(err){ console.warn('[事件委派] data-args 不是合法 JSON：', el.dataset.args); return; }
+    }
+    // 需要元素本身或事件物件的動作，統一收在這裡，其餘只拿自己宣告的參數
+    if(el.dataset.needsEl === '1') fn(el, ...args, e);
+    else fn(...args);
+  });
 }
