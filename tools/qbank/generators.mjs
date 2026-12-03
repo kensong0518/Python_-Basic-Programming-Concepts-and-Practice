@@ -107,6 +107,21 @@ for (const [g, items] of bag) {
 
     if (!q.code) continue;
     s.code++;
+
+    // Python 專屬的題目（例如第 6 章的參照與可變性）本來就是 Python，直接用 python3 跑
+    if (q.pyOnly || (q.pyCode === q.code && /^\s*(?:def |import |[a-z_]+\s*=)/m.test(q.code))) {
+      const out = runPy(q.code);
+      if (out !== null && norm(out)) {
+        const a = norm(out), opts = q.opts.map(o => norm(strip(o)));
+        const idx = opts.findIndex(o => o === a);
+        if (idx >= 0) {
+          s.run++;
+          if (idx !== q.a && runBad.length < 20)
+            runBad.push({ gen: g, got: a.slice(0, 30), should: q.opts[idx], ans: q.opts[q.a], q: strip(q.q).slice(0, 46) });
+        }
+      }
+      continue;
+    }
     if (!hasGpp) continue;
 
     // 實跑：程式本身會輸出的才比得了

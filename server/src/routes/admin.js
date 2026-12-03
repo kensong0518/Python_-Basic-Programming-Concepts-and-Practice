@@ -97,6 +97,9 @@ router.post('/students/:id/reset', async (req, res) => {
 /* 第二套題庫：2100 題人工題庫，已去除重複題幹（2100 → 1514）、
    Python 版程式碼在建檔時就轉好存著，所以不會有兩套轉換器漂移的問題。 */
 let QBANK2100 = null;
+/** '2,3,5' → [2,3,5]；空字串或無效值一律當成「全部」 */
+const parseList = v => String(v || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
+
 function qbank2100() {
   if (!QBANK2100) {
     QBANK2100 = JSON.parse(readFileSync(new URL('../qbank2100.json', import.meta.url), 'utf8'));
@@ -181,7 +184,6 @@ router.get('/paper', (req, res) => {
   try {
     const lang = req.query.lang === 'python' ? 'python' : 'cpp';
     const count = Math.min(60, Math.max(5, Number(req.query.count) || 25));
-    const parseList = v => String(v || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0);
     const chapters = parseList(req.query.chapters);
     const diffs = parseList(req.query.diffs);
     const mode = ['real', 'tpl', 'mix'].includes(req.query.mode) ? req.query.mode : 'real';
@@ -228,6 +230,31 @@ router.get('/paper', (req, res) => {
   } catch (err) {
     console.error('[admin/paper]', err.message);
     res.status(500).json({ error: '出考卷失敗，請稍後再試' });
+  }
+});
+
+/**
+ * 這個條件組合有多少題可出。
+ * 人工題庫各章各難度的題數相差很大（例如第 5 章基礎只有 17 題、第 8 章進階只有 36 題），
+ * 老師選了之後才發現出不滿很惱人，所以設定階段就先算給他看。
+ */
+router.get('/paper/availability', (req, res) => {
+  try {
+    const lang = req.query.lang === 'python' ? 'python' : 'cpp';
+    const chapters = parseList(req.query.chapters);
+    const diffs = parseList(req.query.diffs);
+    const bank = qbank2100();
+    const hit = bank.filter(q =>
+      (!chapters.length || chapters.includes(q.ch)) &&
+      (!diffs.length || diffs.includes(q.diff)) &&
+      (lang !== 'python' || !q.code || q.pyCode));
+    // 模板可出多少不是固定值（產生器即時生成），回報有幾個章節有產生器就好
+    const tplChs = (chapters.length ? chapters : [2, 3, 4, 5, 6, 7, 8])
+      .filter(ch => { const r = buildExam({ lang, chapter: ch, count: 1, diff: null }); return r && r.qs.length; });
+    res.json({ real: hit.length, tplChapters: tplChs, unlimited: tplChs.length > 0 });
+  } catch (err) {
+    console.error('[admin/paper/availability]', err.message);
+    res.status(500).json({ error: '計算失敗' });
   }
 });
 

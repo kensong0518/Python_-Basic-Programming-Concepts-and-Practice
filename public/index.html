@@ -612,7 +612,8 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
               <input type="text" id="t-class" placeholder="例：高一甲班"></div>
             <div class="t-row"><div class="t-lbl">題數：<span id="t-cnt-lbl">10</span> 題</div>
               <input type="range" min="5" max="60" step="5" value="10" id="t-cnt" style="width:100%"
-                     oninput="document.getElementById('t-cnt-lbl').textContent=this.value"></div>
+                     oninput="document.getElementById('t-cnt-lbl').textContent=this.value;refreshAvail()">
+              <div id="t-avail" style="font-size:11.5px;color:var(--muted);margin-top:6px"></div></div>
             <div class="t-row"><div class="t-lbl">章節（不選 = 全部）</div><div class="chip-row" id="t-ch-row"></div></div>
             <div class="t-row"><div class="t-lbl">難度（不選 = 全部）</div><div class="chip-row" id="t-diff-row"></div></div>
             <div class="t-row"><div class="t-lbl">💻 程式語言</div>
@@ -3288,23 +3289,49 @@ function initPaperTab(){
       TDIFF.map(d=>`<button class="pchip" data-diff="${d.id}" onclick="toggleChip('diff',${d.id})">${d.name}</button>`).join('');
   }
   setTeacherMode(TP.mode);
+  refreshAvail();
 }
 function toggleChip(kind, id){
   const arr = kind==='ch' ? TP.chs : TP.diffs;
   const i = arr.indexOf(id);
   if(i>=0) arr.splice(i,1); else arr.push(id);
   document.querySelector(`[data-${kind}="${id}"]`).classList.toggle('on', i<0);
+  refreshAvail();
+}
+
+/* 人工題庫各章各難度的題數相差很大（第 5 章基礎只有 17 題、第 8 章進階只有 36 題），
+   選了才發現出不滿很惱人，所以設定階段就先算給老師看。 */
+let availTimer = null;
+function refreshAvail(){
+  clearTimeout(availTimer);
+  availTimer = setTimeout(async () => {
+    const box = document.getElementById('t-avail');
+    if(!box) return;
+    try{
+      const qs = new URLSearchParams({ lang: TP.lang, chapters: TP.chs.join(','), diffs: TP.diffs.join(',') });
+      const d = await fetch('/api/admin/paper/availability?' + qs).then(r=>r.json());
+      const want = Number(document.getElementById('t-cnt').value) || 10;
+      const parts = [`真題可出 ${d.real} 題`];
+      if(d.unlimited) parts.push('模板不限題數');
+      box.textContent = parts.join('、');
+      box.style.color = (TP.mode === 'real' && d.real < want) ? 'var(--red)' : 'var(--muted)';
+      if(TP.mode === 'real' && d.real < want)
+        box.textContent += `　← 少於你要的 ${want} 題，不足的會用模板補`;
+    }catch(e){ box.textContent = ''; }
+  }, 150);
 }
 function setTeacherMode(m){
   TP.mode = m;
   ['real','tpl','mix'].forEach(x=>document.getElementById('tm-'+x).classList.toggle('on', x===m));
   document.getElementById('tm-note').textContent = MODE_NOTE[m];
+  refreshAvail();
 }
 function setTeacherLang(l){
   TP.lang = l;
   document.getElementById('tl-cpp').classList.toggle('on', l==='cpp');
   document.getElementById('tl-py').classList.toggle('on', l==='python');
   if(PAPER) toast(l==='python' ? '🐍 已切換為 Python，請重新出題' : '🅒 已切換為 C/C++，請重新出題');
+  refreshAvail();
 }
 function pickVer(v){
   TP.ver = v;
