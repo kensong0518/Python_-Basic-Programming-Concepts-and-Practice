@@ -45,6 +45,28 @@ export async function runMigrations() {
   await dropColumn('groq_key_enc');   // 已移除 AI 出題功能，連同存過的金鑰一併刪除
   await createExamSessions();
   await createQuestionReports();
+  startRetentionSweep();
+}
+
+/**
+ * 定期清理只增不減的紀錄表。TiDB 免費方案容量 5 GiB，寫滿會直接拒絕連線，
+ * 與其等爆掉，不如留下夠用的區間：教材存取紀錄 180 天、已處理的回報 90 天。
+ * 每 12 小時掃一次就夠，失敗只記 log，不影響服務。
+ */
+function startRetentionSweep() {
+  const sweep = async () => {
+    try {
+      const db = getPool();
+      const [a] = await db.query('DELETE FROM apcs_access_log WHERE accessed_at < NOW() - INTERVAL 180 DAY');
+      const [b] = await db.query('DELETE FROM question_reports WHERE resolved = 1 AND created_at < NOW() - INTERVAL 90 DAY');
+      if (a.affectedRows || b.affectedRows)
+        console.log(`[retention] 清掉教材紀錄 ${a.affectedRows} 筆、已處理回報 ${b.affectedRows} 筆`);
+    } catch (err) {
+      console.error('[retention] 清理失敗，下次再試：', err.message);
+    }
+  };
+  sweep();
+  setInterval(sweep, 12 * 60 * 60 * 1000).unref();
 }
 
 /**

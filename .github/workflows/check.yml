@@ -1,0 +1,44 @@
+# 每次推上 main 都跑一遍檢查。
+#
+# 這個 workflow 的由來：2026-12-02 有一次改動把學生端的語言與難度按鈕弄壞了
+# （移除 AI 出題時誤刪兩個函式），連續七次部署都沒人發現；同一天還有一次
+# 手動部署點擊落空，新版根本沒上線，是事後打 API 拿到 404 才知道。
+# 推上來就自動檢查，可以擋下第一種；D-1 的自動部署處理第二種。
+#
+# 快速檢查（語法、前端、題庫結構、盲測基準、獨立重算）約 1 分鐘。
+# 實跑與產生器驗證要編譯幾千支程式，只在題庫或產生器真的改動時才跑。
+
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix server --no-audit --no-fund
+      - name: 快速檢查
+        run: node tools/check-all.mjs --fast
+
+  deep:
+    runs-on: ubuntu-latest
+    # 只在題庫或產生器改動時才跑；其他改動不必等十分鐘
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '題庫') || contains(github.event.head_commit.message, 'qbank') || contains(github.event.head_commit.message, '產生器')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix server --no-audit --no-fund
+      - name: 題庫實跑
+        run: node tools/qbank/execute.cjs
+      - name: 產生器驗證
+        run: node tools/verify-bank.mjs 400 1 2

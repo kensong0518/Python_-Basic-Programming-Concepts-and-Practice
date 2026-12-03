@@ -3052,6 +3052,19 @@ function navTo(p){
   if(p==='apcs') loadApcsContent();
   if(p==='admin') adminTab('pending');
   if(p==='paper') adminTab('paper');
+  if(p==='admin' || p==='paper') refreshReportBadge();   // 有新回報時數字要先亮出來
+}
+
+/* 只取未處理回報數更新徽章，不整頁載入 */
+async function refreshReportBadge(){
+  const el = document.getElementById('admin-reports-count');
+  if(!el) return;
+  try{
+    const rows = await fetch('/api/admin/reports').then(r=>r.json());
+    const open = Array.isArray(rows) ? rows.filter(r=>!r.resolved).length : 0;
+    el.textContent = String(open);
+    el.classList.toggle('hot', open > 0);
+  }catch(e){ /* 徽章抓不到不影響後台其他功能 */ }
 }
 
 /* ============ APCS 教材（需登入＋已核准） ============ */
@@ -3098,7 +3111,10 @@ async function loadAdminReports(){
     if(!Array.isArray(rows) || !rows.length){ box.innerHTML = '<p style="color:var(--dim)">目前沒有任何回報。</p>'; 
       document.getElementById('admin-reports-count').textContent = '0'; return; }
     const open = rows.filter(r=>!r.resolved).length;
-    document.getElementById('admin-reports-count').textContent = String(open);
+    const badge = document.getElementById('admin-reports-count');
+    badge.textContent = String(open); badge.classList.toggle('hot', open > 0);
+    // 題幹只有在「伺服器取題」時才原樣渲染（題庫自己的 <code> 標籤要正常顯示）；
+    // 前端提供的一律跳脫，否則學生送來的內容會在這個頁面上被當成 HTML 執行。
     box.innerHTML = rows.map(r => {
       const p = r.payload || {};
       const ans = (p.a != null && p.opts && p.opts[p.a] != null) ? escapeHtml(String(p.opts[p.a])) : '（未知）';
@@ -3109,7 +3125,7 @@ async function loadAdminReports(){
           <span>${p.lang==='python'?'Python':'C/C++'}${r.ch!=null?'・第 '+r.ch+' 章':''}${r.gen!=null?'・產生器 #'+r.gen:''}${p.trusted?'・<span style="color:var(--green)">伺服器取題</span>':'・前端提供'}</span>
         </div>
         ${r.note?`<div style="background:#fff7ed;border-left:3px solid #f59e0b;padding:8px 10px;margin-bottom:8px;font-size:14px">學生說：${escapeHtml(r.note)}</div>`:''}
-        <div style="font-weight:700;margin-bottom:6px">${p.q||''}</div>
+        <div style="font-weight:700;margin-bottom:6px">${p.trusted ? (p.q||'') : escapeHtml(String(p.q||''))}</div>
         ${p.code?`<pre style="background:#f6f8fa;padding:10px;border-radius:8px;overflow:auto;font-size:13px">${escapeHtml(String(p.lang==='python'&&p.pyCode?p.pyCode:p.code))}</pre>`:''}
         <ol type="A" style="margin:8px 0;padding-left:22px;font-size:14px">${opts}</ol>
         ${p.exp?`<div style="font-size:13px;color:var(--dim);white-space:pre-wrap">詳解：${escapeHtml(String(p.exp))}</div>`:''}

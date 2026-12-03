@@ -1,0 +1,52 @@
+# 快速檢查通過後自動部署到 Render，並確認新版真的上線了。
+#
+# 需要兩個 Repository secret：
+#   RENDER_DEPLOY_HOOK  Render 服務頁 Settings → Deploy Hook 的網址
+#   SITE_URL            例如 https://quiz-app-i9k4.onrender.com
+# 兩個都沒設時這個 workflow 會直接跳過，不會變成紅燈。
+#
+# 為什麼要有最後那一步確認：手動部署曾經因為視窗寬度改變導致點擊落空，
+# 新版沒上線而沒人知道。這裡部署後會去打 /api/health，比對回傳的 commit。
+
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 觸發 Render 部署
+        id: hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "沒有設定 RENDER_DEPLOY_HOOK，略過部署"
+            echo "skipped=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fsS "$HOOK" > /dev/null
+          echo "已觸發部署"
+
+      - name: 等待並確認新版上線
+        if: steps.hook.outputs.skipped != '1'
+        env:
+          SITE: ${{ secrets.SITE_URL }}
+          WANT: ${{ github.sha }}
+        run: |
+          if [ -z "$SITE" ]; then echo "沒有設定 SITE_URL，略過確認"; exit 0; fi
+          for i in $(seq 1 40); do
+            sleep 15
+            GOT=$(curl -fsS "$SITE/api/health" 2>/dev/null | sed -n 's/.*"commit":"\([^"]*\)".*/\1/p')
+            echo "第 $i 次：線上 commit = ${GOT:-取不到}"
+            case "$WANT" in "$GOT"*) echo "新版已上線"; exit 0;; esac
+          done
+          echo "等了 10 分鐘仍不是新版，請到 Render 檢查"
+          exit 1

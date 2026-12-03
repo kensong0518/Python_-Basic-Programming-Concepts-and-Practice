@@ -57,3 +57,30 @@ CREATE TABLE IF NOT EXISTS apcs_access_log (
   ip          VARCHAR(64) NULL,
   KEY idx_user_id (user_id)
 );
+
+-- 考卷暫存：出卷時把答案留在伺服器，交卷時由伺服器計分，前端拿不到答案。
+-- 交完或逾時就刪掉；程式每次交卷也會順手清掉 6 小時前的殘留。
+CREATE TABLE IF NOT EXISTS exam_sessions (
+  id         CHAR(36) PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  payload    JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_user (user_id),
+  KEY idx_created (created_at)
+);
+
+-- 題目回報：學生或老師按「這題怪怪的」留下的紀錄。
+-- 考卷還在時由伺服器直接取題與正解（payload.trusted = true），內容不可竄改。
+CREATE TABLE IF NOT EXISTS question_reports (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  lang       VARCHAR(8)  NULL,
+  gen        INT         NULL,
+  ch         INT         NULL,
+  payload    JSON NOT NULL,
+  note       VARCHAR(500) NULL,
+  resolved   TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_created (created_at),
+  KEY idx_resolved (resolved)
+);

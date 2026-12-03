@@ -15,6 +15,8 @@ import apcsRoutes from './routes/apcs.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
+const STARTED_AT = new Date().toISOString();
+
 app.disable('x-powered-by');   // 不必對外宣告用什麼框架
 
 // 安全標頭。沒有裝 helmet，是因為這裡只需要固定這幾個標頭，
@@ -80,7 +82,13 @@ app.use('/api/exam', rateLimit({ windowMs: 60_000, max: 30 }), examRoutes);
 app.use('/api/admin', rateLimit({ windowMs: 60_000, max: 120 }), adminRoutes);
 app.use('/api/apcs', rateLimit({ windowMs: 60_000, max: 20, message: '教材載入太頻繁，請稍候再試' }), apcsRoutes);
 
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+// 回傳目前跑的是哪一版，部署後用它確認新版真的上線了（手動部署曾經點擊落空而沒人發現）。
+// RENDER_GIT_COMMIT 由 Render 自動注入；本機跑沒有這個變數，回 'dev'。
+app.get('/api/health', (req, res) => res.json({
+  ok: true,
+  commit: process.env.RENDER_GIT_COMMIT || 'dev',
+  startedAt: STARTED_AT,
+}));
 
 // 深層健康檢查：連得到資料庫才算健康，供外部監控判斷
 app.get('/api/health/deep', async (req, res) => {

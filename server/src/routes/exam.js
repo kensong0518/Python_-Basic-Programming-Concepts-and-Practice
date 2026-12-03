@@ -119,11 +119,36 @@ router.post('/report', requireApproved, async (req, res) => {
     if (!payload) {
       const c = req.body?.q;
       if (!c || !c.q) return res.status(400).json({ error: '缺少題目內容' });
-      payload = { q: c.q, code: c.code ?? null, pyCode: c.pyCode ?? null, opts: c.opts || [],
-                  a: Number.isInteger(c.a) ? c.a : null, exp: c.exp ?? null,
-                  gen: c.gen ?? null, ch: c.ch ?? null, lang: c.lang ?? null };
+      // 前端送來的內容不可信：一律剝成純文字再存。
+      // 題庫的題幹本來就含 <code> 這類標籤，後台為了正常顯示會直接渲染，
+      // 若原樣存下這裡的輸入，等於讓學生在管理員的瀏覽器裡插入 HTML。
+      const txt = (v, max = 2000) => v == null ? null
+        : String(v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+      payload = { q: txt(c.q), code: txt(c.code, 4000), pyCode: txt(c.pyCode, 4000),
+                  opts: Array.isArray(c.opts) ? c.opts.slice(0, 8).map(o => txt(o, 300)) : [],
+                  a: Number.isInteger(c.a) ? c.a : null, exp: txt(c.exp, 4000),
+                  gen: Number.isInteger(c.gen) ? c.gen : null,
+                  ch: Number.isInteger(c.ch) ? c.ch : null,
+                  lang: c.lang === 'python' ? 'python' : 'cpp' };
     }
     payload.trusted = trusted;
+
+    // 每人每天 30 筆：回報是給老師看的，不是計分資料，共用的速率限制擋不住洗版
+    const [[{ n }]] = await pool.query(
+      'SELECT COUNT(*) AS n FROM question_reports WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY',
+      [req.user.id]);
+    if (n >= 30) return res.status(429).json({ error: '今天回報的題目已達上限，請明天再試' });
+
+    // 同一個人回報同一題只留一筆，重覆按不會把清單洗掉
+    const [dup] = await pool.query(
+      `SELECT id FROM question_reports
+        WHERE user_id = ? AND resolved = 0
+          AND CAST(payload ->> '$.q' AS CHAR(255)) = CAST(? AS CHAR(255)) LIMIT 1`,
+      [req.user.id, String(payload.q ?? '').slice(0, 255)]);
+    if (dup.length) {
+      if (note) await pool.query('UPDATE question_reports SET note = ? WHERE id = ?', [note, dup[0].id]);
+      return res.json({ ok: true, merged: true });
+    }
 
     await pool.query(
       'INSERT INTO question_reports (user_id, lang, gen, ch, payload, note) VALUES (?, ?, ?, ?, ?, ?)',
