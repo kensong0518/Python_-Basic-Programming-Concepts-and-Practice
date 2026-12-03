@@ -5,17 +5,33 @@
 # kensong0518/apcs-transfer-temp，部署時用 APCS_FETCH_TOKEN 抓下來。
 # 那個私有 repo 是建置流程的固定相依，不能刪。
 #
-# 抓不到時不讓建置失敗：網站其他功能照常運作，只有教材路由會回 404。
-# 建置日誌裡搜 APCS_FETCH 就知道這次有沒有抓到。
+# 抓不到就讓建置失敗。
+# 原本是抓不到也照樣部署，想法是「其他功能還能用」，但實際後果是權杖過期那天
+# 網站照常上線、只有教材悄悄變成 404，要等到有人點教材才會發現。
+# 建置當場失敗，Render 會保留上一版繼續服務，而且你立刻就知道要換權杖。
+#
+# 真的想在沒有教材的情況下部署（例如先上線其他修正），把 ALLOW_NO_APCS 設成 1。
 
 set -u
 DEST="$(cd "$(dirname "$0")/.." && pwd)/server/private_content/apcs.html"
 mkdir -p "$(dirname "$DEST")"
 
-if [ -z "${APCS_FETCH_TOKEN:-}" ]; then
-  echo "APCS_FETCH 略過：沒有設定 APCS_FETCH_TOKEN，教材路由會回 404"
-  exit 0
-fi
+fail() {
+  echo "APCS_FETCH 失敗：$1"
+  if [ "${ALLOW_NO_APCS:-0}" = "1" ]; then
+    echo "APCS_FETCH 已設定 ALLOW_NO_APCS=1，照樣繼續建置；教材路由會回 404。"
+    exit 0
+  fi
+  echo
+  echo "建置到此停止，Render 會保留上一版繼續服務。排除方式："
+  echo "  1. 權杖過期 → 到 GitHub 重新產生，更新 Render 的 APCS_FETCH_TOKEN 後重新部署"
+  echo "  2. 權杖權限不足 → 需要私有 repo kensong0518/apcs-transfer-temp 的 Contents 讀取權"
+  echo "  3. 私有 repo 被刪或改名 → 教材要放回去，那個 repo 是建置流程的固定相依"
+  echo "  4. 只是想先上線其他修正 → 暫時設 ALLOW_NO_APCS=1，但記得之後要補回來"
+  exit 1
+}
+
+[ -n "${APCS_FETCH_TOKEN:-}" ] || fail "沒有設定 APCS_FETCH_TOKEN"
 
 URL="https://api.github.com/repos/kensong0518/apcs-transfer-temp/contents/apcs.html"
 CODE=$(curl -sS -w '%{http_code}' -o "$DEST.tmp" \
@@ -23,11 +39,27 @@ CODE=$(curl -sS -w '%{http_code}' -o "$DEST.tmp" \
   -H "Accept: application/vnd.github.raw" \
   "$URL" || echo 000)
 
-if [ "$CODE" = "200" ] && [ -s "$DEST.tmp" ]; then
-  mv "$DEST.tmp" "$DEST"
-  echo "APCS_FETCH http=$CODE bytes=$(wc -c < "$DEST")"
-else
+if [ "$CODE" != "200" ]; then
   rm -f "$DEST.tmp"
-  echo "APCS_FETCH 失敗 http=$CODE —— 權杖可能過期，或私有 repo 不在了。教材路由會回 404。"
+  case "$CODE" in
+    401) fail "http=401，權杖無效或已過期" ;;
+    403) fail "http=403，權杖沒有這個私有 repo 的讀取權，或已達 API 速率上限" ;;
+    404) fail "http=404，找不到 kensong0518/apcs-transfer-temp 的 apcs.html（repo 被刪、改名，或權杖看不到它）" ;;
+    000) fail "連不上 GitHub API" ;;
+    *)   fail "http=$CODE" ;;
+  esac
 fi
-exit 0
+
+BYTES=$(wc -c < "$DEST.tmp")
+# 教材約 3.3 MB。明顯過小代表抓到的是錯誤頁或半截檔案，不要覆蓋上一版。
+if [ "$BYTES" -lt 1000000 ]; then
+  rm -f "$DEST.tmp"
+  fail "只抓到 $BYTES 位元組，教材應該有 3 MB 以上，這多半是錯誤頁或傳輸中斷"
+fi
+if ! grep -qi '</html>' "$DEST.tmp"; then
+  rm -f "$DEST.tmp"
+  fail "抓到的檔案沒有結尾的 </html>，檔案不完整"
+fi
+
+mv "$DEST.tmp" "$DEST"
+echo "APCS_FETCH http=$CODE bytes=$BYTES"

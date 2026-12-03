@@ -35698,5 +35698,2435 @@
   ],
   "a": 0,
   "exp": "堆疊後進先出（LIFO），最後推入的 5 最先被取出。"
+ },
+ {
+  "id": "py6-1",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2, 3]\nb = a\nb.append(4)\nprint(a)",
+  "opts": [
+   "[1, 2, 3, 4, 4]",
+   "[4]",
+   "[1, 2, 3, 4]",
+   "[1, 2, 3]"
+  ],
+  "a": 2,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [1, 2, 3, 4]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-2",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [5, 6]\nb = a\nb.append(7)\nprint(a)",
+  "opts": [
+   "[5, 6, 7]",
+   "[5, 6, 7, 7]",
+   "[5, 6]",
+   "[7]"
+  ],
+  "a": 0,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [5, 6, 7]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-3",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [10, 20, 30, 40]\nb = a\nb.append(50)\nprint(a)",
+  "opts": [
+   "[10, 20, 30, 40, 50, 50]",
+   "[10, 20, 30, 40]",
+   "[50]",
+   "[10, 20, 30, 40, 50]"
+  ],
+  "a": 3,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [10, 20, 30, 40, 50]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-4",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0]\nb = a\nb.append(1)\nprint(a)",
+  "opts": [
+   "[1]",
+   "[0, 1, 1]",
+   "[0, 1]",
+   "[0]"
+  ],
+  "a": 2,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [0, 1]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-5",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2, 4, 6]\nb = a\nb.append(8)\nprint(a)",
+  "opts": [
+   "[2, 4, 6]",
+   "[2, 4, 6, 8]",
+   "[8]",
+   "[2, 4, 6, 8, 8]"
+  ],
+  "a": 1,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [2, 4, 6, 8]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-6",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [9]\nb = a\nb.append(3)\nprint(a)",
+  "opts": [
+   "[3]",
+   "[9, 3]",
+   "[9]",
+   "[9, 3, 3]"
+  ],
+  "a": 1,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [9, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-7",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 1, 2]\nb = a\nb.append(3)\nprint(a)",
+  "opts": [
+   "[1, 1, 2, 3]",
+   "[1, 1, 2]",
+   "[1, 1, 2, 3, 3]",
+   "[3]"
+  ],
+  "a": 0,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [1, 1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-8",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [7, 8, 9]\nb = a\nb.append(10)\nprint(a)",
+  "opts": [
+   "[7, 8, 9, 10]",
+   "[7, 8, 9, 10, 10]",
+   "[10]",
+   "[7, 8, 9]"
+  ],
+  "a": 0,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [7, 8, 9, 10]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-9",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [11, 12]\nb = a\nb.append(13)\nprint(a)",
+  "opts": [
+   "[11, 12, 13, 13]",
+   "[13]",
+   "[11, 12]",
+   "[11, 12, 13]"
+  ],
+  "a": 3,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [11, 12, 13]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-10",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [6]\nb = a\nb.append(6)\nprint(a)",
+  "opts": [
+   "[6, 6, 6]",
+   "None",
+   "[6]",
+   "[6, 6]"
+  ],
+  "a": 3,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [6, 6]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-11",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3, 3, 3]\nb = a\nb.append(4)\nprint(a)",
+  "opts": [
+   "[4]",
+   "[3, 3, 3]",
+   "[3, 3, 3, 4]",
+   "[3, 3, 3, 4, 4]"
+  ],
+  "a": 2,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [3, 3, 3, 4]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-12",
+  "ch": 6,
+  "topic": "別名",
+  "diff": 1,
+  "q": "Python 中 <code>b = a</code> 之後，下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [20, 10]\nb = a\nb.append(30)\nprint(a)",
+  "opts": [
+   "[20, 10, 30]",
+   "[20, 10]",
+   "[20, 10, 30, 30]",
+   "[30]"
+  ],
+  "a": 0,
+  "exp": "<code>b = a</code> 只是讓 b 這個名稱綁到同一個 list 物件，不是複製。透過 b 呼叫 append 改的就是同一個物件，所以 a 看到的也是 [20, 10, 30]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-13",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2, 3]\nb = a[:]\nb.append(9)\nprint(a)",
+  "opts": [
+   "[1, 2, 3]",
+   "[]",
+   "[1, 2, 3, 9]",
+   "[9]"
+  ],
+  "a": 0,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-14",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4, 5]\nb = a[:]\nb.append(6)\nprint(a)",
+  "opts": [
+   "[4, 5, 6]",
+   "[6]",
+   "[4, 5]",
+   "[]"
+  ],
+  "a": 2,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [4, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-15",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [7, 8, 9, 10]\nb = a[:]\nb.append(11)\nprint(a)",
+  "opts": [
+   "[7, 8, 9, 10, 11]",
+   "[11]",
+   "[7, 8, 9, 10]",
+   "[]"
+  ],
+  "a": 2,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [7, 8, 9, 10]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-16",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0, 0]\nb = a[:]\nb.append(1)\nprint(a)",
+  "opts": [
+   "[]",
+   "[0, 0, 1]",
+   "[0, 0]",
+   "[1]"
+  ],
+  "a": 2,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [0, 0]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-17",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3, 1, 4]\nb = a[:]\nb.append(1)\nprint(a)",
+  "opts": [
+   "[3, 1, 4]",
+   "[1]",
+   "[]",
+   "[3, 1, 4, 1]"
+  ],
+  "a": 0,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [3, 1, 4]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-18",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2]\nb = a[:]\nb.append(5)\nprint(a)",
+  "opts": [
+   "[2, 5]",
+   "[2]",
+   "[5]",
+   "[]"
+  ],
+  "a": 1,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [2]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-19",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [8, 9]\nb = a[:]\nb.append(10)\nprint(a)",
+  "opts": [
+   "[8, 9, 10]",
+   "[]",
+   "[10]",
+   "[8, 9]"
+  ],
+  "a": 3,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [8, 9]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-20",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1]\nb = a[:]\nb.append(2)\nprint(a)",
+  "opts": [
+   "[2]",
+   "[1]",
+   "[1, 2]",
+   "[]"
+  ],
+  "a": 1,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [1]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-21",
+  "ch": 6,
+  "topic": "切片複製",
+  "diff": 1,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [5, 5, 5]\nb = a[:]\nb.append(6)\nprint(a)",
+  "opts": [
+   "[5, 5, 5, 6]",
+   "[]",
+   "[6]",
+   "[5, 5, 5]"
+  ],
+  "a": 3,
+  "exp": "<code>a[:]</code> 會產生一個新的 list，b 和 a 是兩個不同的物件。改 b 不影響 a，所以輸出還是 [5, 5, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-22",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2, 3]\nb = [1, 2, 3]\nprint(a == b, a is b)",
+  "opts": [
+   "True False",
+   "False True",
+   "False False",
+   "True True"
+  ],
+  "a": 0,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-23",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4, 5]\nb = [4, 5]\nprint(a == b, a is b)",
+  "opts": [
+   "True True",
+   "False False",
+   "True False",
+   "False True"
+  ],
+  "a": 2,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-24",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0]\nb = [0]\nprint(a == b, a is b)",
+  "opts": [
+   "False False",
+   "True False",
+   "True True",
+   "False True"
+  ],
+  "a": 1,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-25",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [7, 8, 9]\nb = [7, 8, 9]\nprint(a == b, a is b)",
+  "opts": [
+   "True False",
+   "True True",
+   "False False",
+   "False True"
+  ],
+  "a": 0,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-26",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2, 2]\nb = [2, 2]\nprint(a == b, a is b)",
+  "opts": [
+   "False True",
+   "False False",
+   "True False",
+   "True True"
+  ],
+  "a": 2,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-27",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [10]\nb = [10]\nprint(a == b, a is b)",
+  "opts": [
+   "True True",
+   "False True",
+   "False False",
+   "True False"
+  ],
+  "a": 3,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-28",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3, 6, 9]\nb = [3, 6, 9]\nprint(a == b, a is b)",
+  "opts": [
+   "True False",
+   "False True",
+   "False False",
+   "True True"
+  ],
+  "a": 0,
+  "exp": "<code>==</code> 比的是內容，兩個 list 內容一樣所以是 True；<code>is</code> 比的是不是同一個物件，這裡是分別建立的兩個 list，所以是 False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-29",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2]\nb = a\nprint(a == b, a is b)",
+  "opts": [
+   "False False",
+   "True True",
+   "False True",
+   "True False"
+  ],
+  "a": 1,
+  "exp": "<code>b = a</code> 讓兩個名稱綁到同一個物件，所以內容相同（==）而且是同一個物件（is）。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-30",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3]\nb = a\nprint(a == b, a is b)",
+  "opts": [
+   "False True",
+   "True True",
+   "False False",
+   "True False"
+  ],
+  "a": 1,
+  "exp": "<code>b = a</code> 讓兩個名稱綁到同一個物件，所以內容相同（==）而且是同一個物件（is）。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-31",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4, 5, 6]\nb = a\nprint(a == b, a is b)",
+  "opts": [
+   "False True",
+   "False False",
+   "True True",
+   "True False"
+  ],
+  "a": 2,
+  "exp": "<code>b = a</code> 讓兩個名稱綁到同一個物件，所以內容相同（==）而且是同一個物件（is）。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-32",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0, 0]\nb = a\nprint(a == b, a is b)",
+  "opts": [
+   "False True",
+   "True False",
+   "True True",
+   "False False"
+  ],
+  "a": 2,
+  "exp": "<code>b = a</code> 讓兩個名稱綁到同一個物件，所以內容相同（==）而且是同一個物件（is）。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-33",
+  "ch": 6,
+  "topic": "is 與 ==",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [8]\nb = a\nprint(a == b, a is b)",
+  "opts": [
+   "True True",
+   "True False",
+   "False True",
+   "False False"
+  ],
+  "a": 0,
+  "exp": "<code>b = a</code> 讓兩個名稱綁到同一個物件，所以內容相同（==）而且是同一個物件（is）。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-34",
+  "ch": 6,
+  "topic": "淺拷貝",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[1, 2], [3]]\nb = copy.copy(a)\nb[0].append(9)\nprint(a)",
+  "opts": [
+   "[[1, 2, 9], [3]]",
+   "[9]",
+   "[[1, 2], [3]]",
+   "None"
+  ],
+  "a": 0,
+  "exp": "淺拷貝只複製最外層的 list，裡面的子 list 還是共用同一個物件，所以改 b 的子 list 會反映到 a，輸出 [[1, 2, 9], [3]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-35",
+  "ch": 6,
+  "topic": "深拷貝",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[1, 2], [3]]\nb = copy.deepcopy(a)\nb[0].append(9)\nprint(a)",
+  "opts": [
+   "[[1, 2], [3]]",
+   "[9]",
+   "None",
+   "[[1, 2, 9], [3]]"
+  ],
+  "a": 0,
+  "exp": "深拷貝把每一層都複製一份，a 和 b 完全獨立，所以 a 不變，輸出 [[1, 2], [3]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-36",
+  "ch": 6,
+  "topic": "淺拷貝",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[4], [5, 6]]\nb = copy.copy(a)\nb[1].append(7)\nprint(a)",
+  "opts": [
+   "None",
+   "[[4], [5, 6, 7]]",
+   "[7]",
+   "[[4], [5, 6]]"
+  ],
+  "a": 1,
+  "exp": "淺拷貝只複製最外層的 list，裡面的子 list 還是共用同一個物件，所以改 b 的子 list 會反映到 a，輸出 [[4], [5, 6, 7]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-37",
+  "ch": 6,
+  "topic": "深拷貝",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[4], [5, 6]]\nb = copy.deepcopy(a)\nb[1].append(7)\nprint(a)",
+  "opts": [
+   "None",
+   "[[4], [5, 6, 7]]",
+   "[7]",
+   "[[4], [5, 6]]"
+  ],
+  "a": 3,
+  "exp": "深拷貝把每一層都複製一份，a 和 b 完全獨立，所以 a 不變，輸出 [[4], [5, 6]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-38",
+  "ch": 6,
+  "topic": "淺拷貝",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[0, 0], [1]]\nb = copy.copy(a)\nb[0].append(8)\nprint(a)",
+  "opts": [
+   "[[0, 0], [1]]",
+   "[8]",
+   "None",
+   "[[0, 0, 8], [1]]"
+  ],
+  "a": 3,
+  "exp": "淺拷貝只複製最外層的 list，裡面的子 list 還是共用同一個物件，所以改 b 的子 list 會反映到 a，輸出 [[0, 0, 8], [1]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-39",
+  "ch": 6,
+  "topic": "深拷貝",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[0, 0], [1]]\nb = copy.deepcopy(a)\nb[0].append(8)\nprint(a)",
+  "opts": [
+   "None",
+   "[[0, 0, 8], [1]]",
+   "[[0, 0], [1]]",
+   "[8]"
+  ],
+  "a": 2,
+  "exp": "深拷貝把每一層都複製一份，a 和 b 完全獨立，所以 a 不變，輸出 [[0, 0], [1]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-40",
+  "ch": 6,
+  "topic": "淺拷貝",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[2], [3], [4]]\nb = copy.copy(a)\nb[2].append(5)\nprint(a)",
+  "opts": [
+   "[[2], [3], [4]]",
+   "[5]",
+   "None",
+   "[[2], [3], [4, 5]]"
+  ],
+  "a": 3,
+  "exp": "淺拷貝只複製最外層的 list，裡面的子 list 還是共用同一個物件，所以改 b 的子 list 會反映到 a，輸出 [[2], [3], [4, 5]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-41",
+  "ch": 6,
+  "topic": "深拷貝",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[2], [3], [4]]\nb = copy.deepcopy(a)\nb[2].append(5)\nprint(a)",
+  "opts": [
+   "[[2], [3], [4]]",
+   "None",
+   "[[2], [3], [4, 5]]",
+   "[5]"
+  ],
+  "a": 0,
+  "exp": "深拷貝把每一層都複製一份，a 和 b 完全獨立，所以 a 不變，輸出 [[2], [3], [4]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-42",
+  "ch": 6,
+  "topic": "淺拷貝",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[7], [8, 9]]\nb = copy.copy(a)\nb[0].append(1)\nprint(a)",
+  "opts": [
+   "None",
+   "[[7, 1], [8, 9]]",
+   "[[7], [8, 9]]",
+   "[1]"
+  ],
+  "a": 1,
+  "exp": "淺拷貝只複製最外層的 list，裡面的子 list 還是共用同一個物件，所以改 b 的子 list 會反映到 a，輸出 [[7, 1], [8, 9]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-43",
+  "ch": 6,
+  "topic": "深拷貝",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[7], [8, 9]]\nb = copy.deepcopy(a)\nb[0].append(1)\nprint(a)",
+  "opts": [
+   "None",
+   "[[7], [8, 9]]",
+   "[1]",
+   "[[7, 1], [8, 9]]"
+  ],
+  "a": 1,
+  "exp": "深拷貝把每一層都複製一份，a 和 b 完全獨立，所以 a 不變，輸出 [[7], [8, 9]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-44",
+  "ch": 6,
+  "topic": "淺拷貝",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[1], [2], [3]]\nb = copy.copy(a)\nb[1].append(6)\nprint(a)",
+  "opts": [
+   "[6]",
+   "None",
+   "[[1], [2, 6], [3]]",
+   "[[1], [2], [3]]"
+  ],
+  "a": 2,
+  "exp": "淺拷貝只複製最外層的 list，裡面的子 list 還是共用同一個物件，所以改 b 的子 list 會反映到 a，輸出 [[1], [2, 6], [3]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-45",
+  "ch": 6,
+  "topic": "深拷貝",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "import copy\na = [[1], [2], [3]]\nb = copy.deepcopy(a)\nb[1].append(6)\nprint(a)",
+  "opts": [
+   "[6]",
+   "None",
+   "[[1], [2, 6], [3]]",
+   "[[1], [2], [3]]"
+  ],
+  "a": 3,
+  "exp": "深拷貝把每一層都複製一份，a 和 b 完全獨立，所以 a 不變，輸出 [[1], [2], [3]]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-46",
+  "ch": 6,
+  "topic": "傳參與可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst.append(3)\n\na = [1, 2]\nf(a)\nprint(a)",
+  "opts": [
+   "[1, 2]",
+   "[1, 2, 3]",
+   "None",
+   "[3]"
+  ],
+  "a": 1,
+  "exp": "函式參數拿到的是同一個 list 物件。<code>append</code> 是原地修改，所以呼叫端看得到變化，輸出 [1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-47",
+  "ch": 6,
+  "topic": "傳參與可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst.append(6)\n\na = [5]\nf(a)\nprint(a)",
+  "opts": [
+   "None",
+   "[6]",
+   "[5, 6]",
+   "[5]"
+  ],
+  "a": 2,
+  "exp": "函式參數拿到的是同一個 list 物件。<code>append</code> 是原地修改，所以呼叫端看得到變化，輸出 [5, 6]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-48",
+  "ch": 6,
+  "topic": "傳參與可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst.append(1)\n\na = [0, 0, 0]\nf(a)\nprint(a)",
+  "opts": [
+   "[0, 0, 0, 1]",
+   "[1]",
+   "[0, 0, 0]",
+   "None"
+  ],
+  "a": 0,
+  "exp": "函式參數拿到的是同一個 list 物件。<code>append</code> 是原地修改，所以呼叫端看得到變化，輸出 [0, 0, 0, 1]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-49",
+  "ch": 6,
+  "topic": "傳參與可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst.append(7)\n\na = [9, 8]\nf(a)\nprint(a)",
+  "opts": [
+   "None",
+   "[9, 8]",
+   "[7]",
+   "[9, 8, 7]"
+  ],
+  "a": 3,
+  "exp": "函式參數拿到的是同一個 list 物件。<code>append</code> 是原地修改，所以呼叫端看得到變化，輸出 [9, 8, 7]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-50",
+  "ch": 6,
+  "topic": "傳參與可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst.append(5)\n\na = [4]\nf(a)\nprint(a)",
+  "opts": [
+   "[4, 5]",
+   "None",
+   "[5]",
+   "[4]"
+  ],
+  "a": 0,
+  "exp": "函式參數拿到的是同一個 list 物件。<code>append</code> 是原地修改，所以呼叫端看得到變化，輸出 [4, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-51",
+  "ch": 6,
+  "topic": "傳參與可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst.append(1)\n\na = [2, 2]\nf(a)\nprint(a)",
+  "opts": [
+   "[1]",
+   "[2, 2, 1]",
+   "[2, 2]",
+   "None"
+  ],
+  "a": 1,
+  "exp": "函式參數拿到的是同一個 list 物件。<code>append</code> 是原地修改，所以呼叫端看得到變化，輸出 [2, 2, 1]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-52",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 5\nf(x)\nprint(x)",
+  "opts": [
+   "5",
+   "6",
+   "None",
+   "4"
+  ],
+  "a": 0,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 5。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-53",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 10\nf(x)\nprint(x)",
+  "opts": [
+   "None",
+   "9",
+   "11",
+   "10"
+  ],
+  "a": 3,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 10。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-54",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 0\nf(x)\nprint(x)",
+  "opts": [
+   "-1",
+   "None",
+   "1",
+   "0"
+  ],
+  "a": 3,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 0。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-55",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 7\nf(x)\nprint(x)",
+  "opts": [
+   "None",
+   "7",
+   "8",
+   "6"
+  ],
+  "a": 1,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 7。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-56",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 3\nf(x)\nprint(x)",
+  "opts": [
+   "2",
+   "3",
+   "4",
+   "None"
+  ],
+  "a": 1,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 3。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-57",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 12\nf(x)\nprint(x)",
+  "opts": [
+   "12",
+   "None",
+   "13",
+   "11"
+  ],
+  "a": 0,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 12。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-58",
+  "ch": 6,
+  "topic": "傳參與不可變物件",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(n):\n    n += 1\n\nx = 1\nf(x)\nprint(x)",
+  "opts": [
+   "2",
+   "0",
+   "1",
+   "None"
+  ],
+  "a": 2,
+  "exp": "整數是不可變物件。<code>n += 1</code> 是把 n 這個名稱重新綁到新的整數，呼叫端的 x 沒有被動到，輸出 1。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-59",
+  "ch": 6,
+  "topic": "重新綁定",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst = [9]\n\na = [1, 2, 3]\nf(a)\nprint(a)",
+  "opts": [
+   "[9]",
+   "None",
+   "[]",
+   "[1, 2, 3]"
+  ],
+  "a": 3,
+  "exp": "<code>lst = [9]</code> 只是把函式內的 lst 這個名稱改綁到新的 list，原本那個 list 沒有被改，所以 a 還是 [1, 2, 3]。想原地改要用 <code>lst[:] = [...]</code> 或 append 之類的方法。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-60",
+  "ch": 6,
+  "topic": "原地修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst[0] = 9\n\na = [1, 2, 3]\nf(a)\nprint(a)",
+  "opts": [
+   "None",
+   "[1, 2, 3]",
+   "[9, 2, 3]",
+   "[9]"
+  ],
+  "a": 2,
+  "exp": "<code>lst[0] = 9</code> 是對同一個 list 物件做原地修改，呼叫端看得到，輸出 [9, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-61",
+  "ch": 6,
+  "topic": "重新綁定",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst = [8]\n\na = [4, 5]\nf(a)\nprint(a)",
+  "opts": [
+   "[4, 5]",
+   "[8]",
+   "None",
+   "[]"
+  ],
+  "a": 0,
+  "exp": "<code>lst = [8]</code> 只是把函式內的 lst 這個名稱改綁到新的 list，原本那個 list 沒有被改，所以 a 還是 [4, 5]。想原地改要用 <code>lst[:] = [...]</code> 或 append 之類的方法。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-62",
+  "ch": 6,
+  "topic": "原地修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst[0] = 8\n\na = [4, 5]\nf(a)\nprint(a)",
+  "opts": [
+   "[8]",
+   "[4, 5]",
+   "None",
+   "[8, 5]"
+  ],
+  "a": 3,
+  "exp": "<code>lst[0] = 8</code> 是對同一個 list 物件做原地修改，呼叫端看得到，輸出 [8, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-63",
+  "ch": 6,
+  "topic": "重新綁定",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst = [7]\n\na = [0]\nf(a)\nprint(a)",
+  "opts": [
+   "[7]",
+   "[0]",
+   "None",
+   "[]"
+  ],
+  "a": 1,
+  "exp": "<code>lst = [7]</code> 只是把函式內的 lst 這個名稱改綁到新的 list，原本那個 list 沒有被改，所以 a 還是 [0]。想原地改要用 <code>lst[:] = [...]</code> 或 append 之類的方法。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-64",
+  "ch": 6,
+  "topic": "原地修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst[0] = 7\n\na = [0]\nf(a)\nprint(a)",
+  "opts": [
+   "[7]",
+   "[0]",
+   "[]",
+   "None"
+  ],
+  "a": 0,
+  "exp": "<code>lst[0] = 7</code> 是對同一個 list 物件做原地修改，呼叫端看得到，輸出 [7]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-65",
+  "ch": 6,
+  "topic": "重新綁定",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst = [2]\n\na = [6, 6]\nf(a)\nprint(a)",
+  "opts": [
+   "[6, 6]",
+   "[2]",
+   "None",
+   "[]"
+  ],
+  "a": 0,
+  "exp": "<code>lst = [2]</code> 只是把函式內的 lst 這個名稱改綁到新的 list，原本那個 list 沒有被改，所以 a 還是 [6, 6]。想原地改要用 <code>lst[:] = [...]</code> 或 append 之類的方法。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-66",
+  "ch": 6,
+  "topic": "原地修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst[0] = 2\n\na = [6, 6]\nf(a)\nprint(a)",
+  "opts": [
+   "[6, 6]",
+   "None",
+   "[2]",
+   "[2, 6]"
+  ],
+  "a": 3,
+  "exp": "<code>lst[0] = 2</code> 是對同一個 list 物件做原地修改，呼叫端看得到，輸出 [2, 6]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-67",
+  "ch": 6,
+  "topic": "重新綁定",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst = [4]\n\na = [1]\nf(a)\nprint(a)",
+  "opts": [
+   "[4]",
+   "[1]",
+   "[]",
+   "None"
+  ],
+  "a": 1,
+  "exp": "<code>lst = [4]</code> 只是把函式內的 lst 這個名稱改綁到新的 list，原本那個 list 沒有被改，所以 a 還是 [1]。想原地改要用 <code>lst[:] = [...]</code> 或 append 之類的方法。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-68",
+  "ch": 6,
+  "topic": "原地修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    lst[0] = 4\n\na = [1]\nf(a)\nprint(a)",
+  "opts": [
+   "None",
+   "[4]",
+   "[]",
+   "[1]"
+  ],
+  "a": 1,
+  "exp": "<code>lst[0] = 4</code> 是對同一個 list 物件做原地修改，呼叫端看得到，輸出 [4]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-69",
+  "ch": 6,
+  "topic": "可變預設參數",
+  "diff": 3,
+  "q": "下列程式依序輸出什麼？（每行一個結果，用空白分隔）",
+  "code": null,
+  "pyCode": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(1))\nprint(f(1))",
+  "opts": [
+   "[1]",
+   "None",
+   "[1] [1, 1]",
+   "[1] [1]"
+  ],
+  "a": 2,
+  "exp": "預設值 <code>acc=[]</code> 只在定義函式時建立一次，之後每次呼叫共用同一個 list，所以會愈累積愈多，輸出 [1] [1, 1]。正確寫法是預設給 None，進函式再建新的 list。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-70",
+  "ch": 6,
+  "topic": "可變預設參數",
+  "diff": 3,
+  "q": "下列程式依序輸出什麼？（每行一個結果，用空白分隔）",
+  "code": null,
+  "pyCode": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(5))\nprint(f(5))\nprint(f(5))",
+  "opts": [
+   "[5]",
+   "[5] [5, 5] [5, 5, 5]",
+   "None",
+   "[5] [5] [5]"
+  ],
+  "a": 1,
+  "exp": "預設值 <code>acc=[]</code> 只在定義函式時建立一次，之後每次呼叫共用同一個 list，所以會愈累積愈多，輸出 [5] [5, 5] [5, 5, 5]。正確寫法是預設給 None，進函式再建新的 list。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-71",
+  "ch": 6,
+  "topic": "可變預設參數",
+  "diff": 3,
+  "q": "下列程式依序輸出什麼？（每行一個結果，用空白分隔）",
+  "code": null,
+  "pyCode": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(0))\nprint(f(0))",
+  "opts": [
+   "None",
+   "[0] [0]",
+   "[0]",
+   "[0] [0, 0]"
+  ],
+  "a": 3,
+  "exp": "預設值 <code>acc=[]</code> 只在定義函式時建立一次，之後每次呼叫共用同一個 list，所以會愈累積愈多，輸出 [0] [0, 0]。正確寫法是預設給 None，進函式再建新的 list。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-72",
+  "ch": 6,
+  "topic": "可變預設參數",
+  "diff": 3,
+  "q": "下列程式依序輸出什麼？（每行一個結果，用空白分隔）",
+  "code": null,
+  "pyCode": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(7))\nprint(f(7))\nprint(f(7))\nprint(f(7))",
+  "opts": [
+   "[7]",
+   "None",
+   "[7] [7] [7] [7]",
+   "[7] [7, 7] [7, 7, 7] [7, 7, 7, 7]"
+  ],
+  "a": 3,
+  "exp": "預設值 <code>acc=[]</code> 只在定義函式時建立一次，之後每次呼叫共用同一個 list，所以會愈累積愈多，輸出 [7] [7, 7] [7, 7, 7] [7, 7, 7, 7]。正確寫法是預設給 None，進函式再建新的 list。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-73",
+  "ch": 6,
+  "topic": "可變預設參數",
+  "diff": 3,
+  "q": "下列程式依序輸出什麼？（每行一個結果，用空白分隔）",
+  "code": null,
+  "pyCode": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(2))\nprint(f(2))\nprint(f(2))",
+  "opts": [
+   "None",
+   "[2] [2, 2] [2, 2, 2]",
+   "[2]",
+   "[2] [2] [2]"
+  ],
+  "a": 1,
+  "exp": "預設值 <code>acc=[]</code> 只在定義函式時建立一次，之後每次呼叫共用同一個 list，所以會愈累積愈多，輸出 [2] [2, 2] [2, 2, 2]。正確寫法是預設給 None，進函式再建新的 list。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-74",
+  "ch": 6,
+  "topic": "可變預設參數",
+  "diff": 3,
+  "q": "下列程式依序輸出什麼？（每行一個結果，用空白分隔）",
+  "code": null,
+  "pyCode": "def f(x, acc=[]):\n    acc.append(x)\n    return acc\n\nprint(f(9))\nprint(f(9))",
+  "opts": [
+   "[9]",
+   "[9] [9, 9]",
+   "None",
+   "[9] [9]"
+  ],
+  "a": 1,
+  "exp": "預設值 <code>acc=[]</code> 只在定義函式時建立一次，之後每次呼叫共用同一個 list，所以會愈累積愈多，輸出 [9] [9, 9]。正確寫法是預設給 None，進函式再建新的 list。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-75",
+  "ch": 6,
+  "topic": "不可變容器內的可變物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "t = (1, [2])\nt[1].append(3)\nprint(t)",
+  "opts": [
+   "(1, [2, 3])",
+   "(1, [2])",
+   "TypeError",
+   "None"
+  ],
+  "a": 0,
+  "exp": "tuple 不可變指的是不能換掉它裝的是哪些物件，但裡面那個 list 本身還是可變的，所以 append 成功，輸出 (1, [2, 3])。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-76",
+  "ch": 6,
+  "topic": "不可變容器內的可變物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "t = (1, [5, 6])\nt[1].append(7)\nprint(t)",
+  "opts": [
+   "TypeError",
+   "(1, [5, 6])",
+   "None",
+   "(1, [5, 6, 7])"
+  ],
+  "a": 3,
+  "exp": "tuple 不可變指的是不能換掉它裝的是哪些物件，但裡面那個 list 本身還是可變的，所以 append 成功，輸出 (1, [5, 6, 7])。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-77",
+  "ch": 6,
+  "topic": "不可變容器內的可變物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "t = (1, [0])\nt[1].append(1)\nprint(t)",
+  "opts": [
+   "(1, [0])",
+   "TypeError",
+   "(1, [0, 1])",
+   "None"
+  ],
+  "a": 2,
+  "exp": "tuple 不可變指的是不能換掉它裝的是哪些物件，但裡面那個 list 本身還是可變的，所以 append 成功，輸出 (1, [0, 1])。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-78",
+  "ch": 6,
+  "topic": "不可變容器內的可變物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "t = (1, [9])\nt[1].append(4)\nprint(t)",
+  "opts": [
+   "None",
+   "(1, [9])",
+   "(1, [9, 4])",
+   "TypeError"
+  ],
+  "a": 2,
+  "exp": "tuple 不可變指的是不能換掉它裝的是哪些物件，但裡面那個 list 本身還是可變的，所以 append 成功，輸出 (1, [9, 4])。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-79",
+  "ch": 6,
+  "topic": "不可變容器內的可變物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "t = (1, [1, 1])\nt[1].append(2)\nprint(t)",
+  "opts": [
+   "(1, [1, 1, 2])",
+   "TypeError",
+   "(1, [1, 1])",
+   "None"
+  ],
+  "a": 0,
+  "exp": "tuple 不可變指的是不能換掉它裝的是哪些物件，但裡面那個 list 本身還是可變的，所以 append 成功，輸出 (1, [1, 1, 2])。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-80",
+  "ch": 6,
+  "topic": "乘法複製陷阱",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [[0] * 3] * 2\na[0][0] = 1\nprint(a)",
+  "opts": [
+   "[[1, 0, 0], [0, 0, 0]]",
+   "[[1, 0, 0], [1, 0, 0]]",
+   "[[1]]",
+   "IndexError"
+  ],
+  "a": 1,
+  "exp": "<code>[[0] * 3] * 2</code> 只建立一個內層 list，再把同一個參考重複 2 次，所以改其中一列等於每一列都改，輸出 [[1, 0, 0], [1, 0, 0]]。要各自獨立請用 <code>[[0] * 3 for _ in range(2)]</code>。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-81",
+  "ch": 6,
+  "topic": "乘法複製陷阱",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [[0] * 2] * 3\na[0][0] = 1\nprint(a)",
+  "opts": [
+   "IndexError",
+   "[[1, 0], [1, 0], [1, 0]]",
+   "[[1, 0], [0, 0], [0, 0]]",
+   "[[1]]"
+  ],
+  "a": 1,
+  "exp": "<code>[[0] * 2] * 3</code> 只建立一個內層 list，再把同一個參考重複 3 次，所以改其中一列等於每一列都改，輸出 [[1, 0], [1, 0], [1, 0]]。要各自獨立請用 <code>[[0] * 2 for _ in range(3)]</code>。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-82",
+  "ch": 6,
+  "topic": "乘法複製陷阱",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [[0] * 2] * 2\na[0][0] = 1\nprint(a)",
+  "opts": [
+   "[[1, 0], [0, 0]]",
+   "[[1]]",
+   "IndexError",
+   "[[1, 0], [1, 0]]"
+  ],
+  "a": 3,
+  "exp": "<code>[[0] * 2] * 2</code> 只建立一個內層 list，再把同一個參考重複 2 次，所以改其中一列等於每一列都改，輸出 [[1, 0], [1, 0]]。要各自獨立請用 <code>[[0] * 2 for _ in range(2)]</code>。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-83",
+  "ch": 6,
+  "topic": "乘法複製陷阱",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [[0] * 2] * 4\na[0][0] = 1\nprint(a)",
+  "opts": [
+   "[[1]]",
+   "IndexError",
+   "[[1, 0], [0, 0], [0, 0], [0, 0]]",
+   "[[1, 0], [1, 0], [1, 0], [1, 0]]"
+  ],
+  "a": 3,
+  "exp": "<code>[[0] * 2] * 4</code> 只建立一個內層 list，再把同一個參考重複 4 次，所以改其中一列等於每一列都改，輸出 [[1, 0], [1, 0], [1, 0], [1, 0]]。要各自獨立請用 <code>[[0] * 2 for _ in range(4)]</code>。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-84",
+  "ch": 6,
+  "topic": "乘法複製陷阱",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [[0] * 3] * 3\na[0][0] = 1\nprint(a)",
+  "opts": [
+   "[[1, 0, 0], [0, 0, 0], [0, 0, 0]]",
+   "IndexError",
+   "[[1]]",
+   "[[1, 0, 0], [1, 0, 0], [1, 0, 0]]"
+  ],
+  "a": 3,
+  "exp": "<code>[[0] * 3] * 3</code> 只建立一個內層 list，再把同一個參考重複 3 次，所以改其中一列等於每一列都改，輸出 [[1, 0, 0], [1, 0, 0], [1, 0, 0]]。要各自獨立請用 <code>[[0] * 3 for _ in range(3)]</code>。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-85",
+  "ch": 6,
+  "topic": "乘法複製陷阱",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [[0] * 4] * 2\na[0][0] = 1\nprint(a)",
+  "opts": [
+   "[[1]]",
+   "IndexError",
+   "[[1, 0, 0, 0], [1, 0, 0, 0]]",
+   "[[1, 0, 0, 0], [0, 0, 0, 0]]"
+  ],
+  "a": 2,
+  "exp": "<code>[[0] * 4] * 2</code> 只建立一個內層 list，再把同一個參考重複 2 次，所以改其中一列等於每一列都改，輸出 [[1, 0, 0, 0], [1, 0, 0, 0]]。要各自獨立請用 <code>[[0] * 4 for _ in range(2)]</code>。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-86",
+  "ch": 6,
+  "topic": "字串不可變",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "s = \"abc\"\nt = s\ns += \"d\"\nprint(t)",
+  "opts": [
+   "abc",
+   "None",
+   "abcd",
+   "d"
+  ],
+  "a": 0,
+  "exp": "字串是不可變物件。<code>s += \"d\"</code> 建立了新字串並讓 s 改綁過去，t 還指著原本那個字串，所以輸出 abc。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-87",
+  "ch": 6,
+  "topic": "字串不可變",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "s = \"hi\"\nt = s\ns += \"!\"\nprint(t)",
+  "opts": [
+   "!",
+   "hi!",
+   "None",
+   "hi"
+  ],
+  "a": 3,
+  "exp": "字串是不可變物件。<code>s += \"!\"</code> 建立了新字串並讓 s 改綁過去，t 還指著原本那個字串，所以輸出 hi。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-88",
+  "ch": 6,
+  "topic": "字串不可變",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "s = \"xy\"\nt = s\ns += \"z\"\nprint(t)",
+  "opts": [
+   "None",
+   "xyz",
+   "xy",
+   "z"
+  ],
+  "a": 2,
+  "exp": "字串是不可變物件。<code>s += \"z\"</code> 建立了新字串並讓 s 改綁過去，t 還指著原本那個字串，所以輸出 xy。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-89",
+  "ch": 6,
+  "topic": "字串不可變",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "s = \"go\"\nt = s\ns += \"od\"\nprint(t)",
+  "opts": [
+   "od",
+   "go",
+   "good",
+   "None"
+  ],
+  "a": 1,
+  "exp": "字串是不可變物件。<code>s += \"od\"</code> 建立了新字串並讓 s 改綁過去，t 還指著原本那個字串，所以輸出 go。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-90",
+  "ch": 6,
+  "topic": "字串不可變",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "s = \"a\"\nt = s\ns += \"b\"\nprint(t)",
+  "opts": [
+   "a",
+   "b",
+   "ab",
+   "None"
+  ],
+  "a": 0,
+  "exp": "字串是不可變物件。<code>s += \"b\"</code> 建立了新字串並讓 s 改綁過去，t 還指著原本那個字串，所以輸出 a。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-91",
+  "ch": 6,
+  "topic": "字典別名",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "d1 = {'a': 1}\nd2 = d1\nd2[\"b\"] = 2\nprint(d1)",
+  "opts": [
+   "{'a': 1}",
+   "{'a': 1, 'b': 2}",
+   "None",
+   "{'b': 2}"
+  ],
+  "a": 1,
+  "exp": "<code>d2 = d1</code> 沒有複製字典，兩個名稱指同一個物件，所以透過 d2 新增的鍵 d1 也看得到，輸出 {'a': 1, 'b': 2}。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-92",
+  "ch": 6,
+  "topic": "字典別名",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "d1 = {'x': 9}\nd2 = d1\nd2[\"y\"] = 8\nprint(d1)",
+  "opts": [
+   "{'x': 9, 'y': 8}",
+   "None",
+   "{'x': 9}",
+   "{'y': 8}"
+  ],
+  "a": 0,
+  "exp": "<code>d2 = d1</code> 沒有複製字典，兩個名稱指同一個物件，所以透過 d2 新增的鍵 d1 也看得到，輸出 {'x': 9, 'y': 8}。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-93",
+  "ch": 6,
+  "topic": "字典別名",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "d1 = {'k': 0}\nd2 = d1\nd2[\"j\"] = 1\nprint(d1)",
+  "opts": [
+   "{'k': 0}",
+   "None",
+   "{'k': 0, 'j': 1}",
+   "{'j': 1}"
+  ],
+  "a": 2,
+  "exp": "<code>d2 = d1</code> 沒有複製字典，兩個名稱指同一個物件，所以透過 d2 新增的鍵 d1 也看得到，輸出 {'k': 0, 'j': 1}。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-94",
+  "ch": 6,
+  "topic": "字典別名",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "d1 = {'m': 3}\nd2 = d1\nd2[\"n\"] = 4\nprint(d1)",
+  "opts": [
+   "{'n': 4}",
+   "{'m': 3, 'n': 4}",
+   "None",
+   "{'m': 3}"
+  ],
+  "a": 1,
+  "exp": "<code>d2 = d1</code> 沒有複製字典，兩個名稱指同一個物件，所以透過 d2 新增的鍵 d1 也看得到，輸出 {'m': 3, 'n': 4}。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-95",
+  "ch": 6,
+  "topic": "字典別名",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "d1 = {'p': 7}\nd2 = d1\nd2[\"q\"] = 5\nprint(d1)",
+  "opts": [
+   "{'p': 7}",
+   "{'q': 5}",
+   "None",
+   "{'p': 7, 'q': 5}"
+  ],
+  "a": 3,
+  "exp": "<code>d2 = d1</code> 沒有複製字典，兩個名稱指同一個物件，所以透過 d2 新增的鍵 d1 也看得到，輸出 {'p': 7, 'q': 5}。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-96",
+  "ch": 6,
+  "topic": "複製方法",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2]\nb = list(a)\nb.append(3)\nprint(a, b)",
+  "opts": [
+   "[1, 2] [1, 2, 3]",
+   "[1, 2] [1, 2]",
+   "None None",
+   "[1, 2, 3] [1, 2, 3]"
+  ],
+  "a": 0,
+  "exp": "<code>list(a)</code> 會產生新的 list，兩者獨立，所以只有 b 多了元素，輸出 [1, 2] [1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-97",
+  "ch": 6,
+  "topic": "複製方法",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4, 5, 6]\nb = a.copy()\nb.append(7)\nprint(a, b)",
+  "opts": [
+   "[4, 5, 6] [4, 5, 6, 7]",
+   "[4, 5, 6, 7] [4, 5, 6, 7]",
+   "[4, 5, 6] [4, 5, 6]",
+   "None None"
+  ],
+  "a": 0,
+  "exp": "<code>a.copy()</code> 會產生新的 list，兩者獨立，所以只有 b 多了元素，輸出 [4, 5, 6] [4, 5, 6, 7]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-98",
+  "ch": 6,
+  "topic": "複製方法",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0]\nb = list(a)\nb.append(9)\nprint(a, b)",
+  "opts": [
+   "None None",
+   "[0] [0]",
+   "[0, 9] [0, 9]",
+   "[0] [0, 9]"
+  ],
+  "a": 3,
+  "exp": "<code>list(a)</code> 會產生新的 list，兩者獨立，所以只有 b 多了元素，輸出 [0] [0, 9]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-99",
+  "ch": 6,
+  "topic": "複製方法",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [8, 8]\nb = a.copy()\nb.append(1)\nprint(a, b)",
+  "opts": [
+   "[8, 8] [8, 8]",
+   "None None",
+   "[8, 8] [8, 8, 1]",
+   "[8, 8, 1] [8, 8, 1]"
+  ],
+  "a": 2,
+  "exp": "<code>a.copy()</code> 會產生新的 list，兩者獨立，所以只有 b 多了元素，輸出 [8, 8] [8, 8, 1]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-100",
+  "ch": 6,
+  "topic": "複製方法",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3, 4]\nb = list(a)\nb.append(5)\nprint(a, b)",
+  "opts": [
+   "None None",
+   "[3, 4, 5] [3, 4, 5]",
+   "[3, 4] [3, 4]",
+   "[3, 4] [3, 4, 5]"
+  ],
+  "a": 3,
+  "exp": "<code>list(a)</code> 會產生新的 list，兩者獨立，所以只有 b 多了元素，輸出 [3, 4] [3, 4, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-101",
+  "ch": 6,
+  "topic": "複製方法",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [6]\nb = a.copy()\nb.append(2)\nprint(a, b)",
+  "opts": [
+   "[6] [6, 2]",
+   "[6] [6]",
+   "None None",
+   "[6, 2] [6, 2]"
+  ],
+  "a": 0,
+  "exp": "<code>a.copy()</code> 會產生新的 list，兩者獨立，所以只有 b 多了元素，輸出 [6] [6, 2]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-102",
+  "ch": 6,
+  "topic": "物件識別",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2]\nb = a\nc = a[:]\nprint(id(a) == id(b), id(a) == id(c))",
+  "opts": [
+   "True True",
+   "False False",
+   "True False",
+   "False True"
+  ],
+  "a": 2,
+  "exp": "b 是 a 的別名，兩者 id 相同；c 是切片產生的新 list，id 不同。所以輸出 True False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-103",
+  "ch": 6,
+  "topic": "物件識別",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3]\nb = a\nc = a[:]\nprint(id(a) == id(b), id(a) == id(c))",
+  "opts": [
+   "False False",
+   "False True",
+   "True True",
+   "True False"
+  ],
+  "a": 3,
+  "exp": "b 是 a 的別名，兩者 id 相同；c 是切片產生的新 list，id 不同。所以輸出 True False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-104",
+  "ch": 6,
+  "topic": "物件識別",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4, 5, 6]\nb = a\nc = a[:]\nprint(id(a) == id(b), id(a) == id(c))",
+  "opts": [
+   "False False",
+   "False True",
+   "True False",
+   "True True"
+  ],
+  "a": 2,
+  "exp": "b 是 a 的別名，兩者 id 相同；c 是切片產生的新 list，id 不同。所以輸出 True False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-105",
+  "ch": 6,
+  "topic": "物件識別",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [7, 8]\nb = a\nc = a[:]\nprint(id(a) == id(b), id(a) == id(c))",
+  "opts": [
+   "False True",
+   "True False",
+   "True True",
+   "False False"
+  ],
+  "a": 1,
+  "exp": "b 是 a 的別名，兩者 id 相同；c 是切片產生的新 list，id 不同。所以輸出 True False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-106",
+  "ch": 6,
+  "topic": "物件識別",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0]\nb = a\nc = a[:]\nprint(id(a) == id(b), id(a) == id(c))",
+  "opts": [
+   "True True",
+   "True False",
+   "False False",
+   "False True"
+  ],
+  "a": 1,
+  "exp": "b 是 a 的別名，兩者 id 相同；c 是切片產生的新 list，id 不同。所以輸出 True False。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-107",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3, 1, 2]\nb = sorted(a)\nprint(a, b)",
+  "opts": [
+   "[3, 1, 2] [1, 2, 3]",
+   "[1, 2, 3] None",
+   "[3, 1, 2] [3, 1, 2]",
+   "[1, 2, 3] [1, 2, 3]"
+  ],
+  "a": 0,
+  "exp": "<code>sorted()</code> 回傳一個新的 list，原本的 a 不會被排序，輸出 [3, 1, 2] [1, 2, 3]。若要原地排序請用 <code>a.sort()</code>，它回傳 None。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-108",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [3, 1, 2]\nb = a.sort()\nprint(a, b)",
+  "opts": [
+   "[1, 2, 3] [1, 2, 3]",
+   "[3, 1, 2] [1, 2, 3]",
+   "[1, 2, 3] None",
+   "[3, 1, 2] None"
+  ],
+  "a": 2,
+  "exp": "<code>a.sort()</code> 是原地排序，回傳 None，所以 b 是 None、a 變成 [1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-109",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [5, 4]\nb = sorted(a)\nprint(a, b)",
+  "opts": [
+   "[4, 5] None",
+   "[4, 5] [4, 5]",
+   "[5, 4] [5, 4]",
+   "[5, 4] [4, 5]"
+  ],
+  "a": 3,
+  "exp": "<code>sorted()</code> 回傳一個新的 list，原本的 a 不會被排序，輸出 [5, 4] [4, 5]。若要原地排序請用 <code>a.sort()</code>，它回傳 None。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-110",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [5, 4]\nb = a.sort()\nprint(a, b)",
+  "opts": [
+   "[5, 4] [4, 5]",
+   "[5, 4] None",
+   "[4, 5] None",
+   "[4, 5] [4, 5]"
+  ],
+  "a": 2,
+  "exp": "<code>a.sort()</code> 是原地排序，回傳 None，所以 b 是 None、a 變成 [4, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-111",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [9, 7, 8]\nb = sorted(a)\nprint(a, b)",
+  "opts": [
+   "[7, 8, 9] [7, 8, 9]",
+   "[9, 7, 8] [7, 8, 9]",
+   "[7, 8, 9] None",
+   "[9, 7, 8] [9, 7, 8]"
+  ],
+  "a": 1,
+  "exp": "<code>sorted()</code> 回傳一個新的 list，原本的 a 不會被排序，輸出 [9, 7, 8] [7, 8, 9]。若要原地排序請用 <code>a.sort()</code>，它回傳 None。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-112",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [9, 7, 8]\nb = a.sort()\nprint(a, b)",
+  "opts": [
+   "[7, 8, 9] [7, 8, 9]",
+   "[9, 7, 8] [7, 8, 9]",
+   "[9, 7, 8] None",
+   "[7, 8, 9] None"
+  ],
+  "a": 3,
+  "exp": "<code>a.sort()</code> 是原地排序，回傳 None，所以 b 是 None、a 變成 [7, 8, 9]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-113",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2, 1]\nb = sorted(a)\nprint(a, b)",
+  "opts": [
+   "[1, 2] [1, 2]",
+   "[2, 1] [2, 1]",
+   "[1, 2] None",
+   "[2, 1] [1, 2]"
+  ],
+  "a": 3,
+  "exp": "<code>sorted()</code> 回傳一個新的 list，原本的 a 不會被排序，輸出 [2, 1] [1, 2]。若要原地排序請用 <code>a.sort()</code>，它回傳 None。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-114",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2, 1]\nb = a.sort()\nprint(a, b)",
+  "opts": [
+   "[1, 2] None",
+   "[2, 1] None",
+   "[1, 2] [1, 2]",
+   "[2, 1] [1, 2]"
+  ],
+  "a": 0,
+  "exp": "<code>a.sort()</code> 是原地排序，回傳 None，所以 b 是 None、a 變成 [1, 2]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-115",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [6, 3, 9, 1]\nb = sorted(a)\nprint(a, b)",
+  "opts": [
+   "[6, 3, 9, 1] [1, 3, 6, 9]",
+   "[6, 3, 9, 1] [6, 3, 9, 1]",
+   "[1, 3, 6, 9] None",
+   "[1, 3, 6, 9] [1, 3, 6, 9]"
+  ],
+  "a": 0,
+  "exp": "<code>sorted()</code> 回傳一個新的 list，原本的 a 不會被排序，輸出 [6, 3, 9, 1] [1, 3, 6, 9]。若要原地排序請用 <code>a.sort()</code>，它回傳 None。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-116",
+  "ch": 6,
+  "topic": "sorted 與 sort",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [6, 3, 9, 1]\nb = a.sort()\nprint(a, b)",
+  "opts": [
+   "[1, 3, 6, 9] [1, 3, 6, 9]",
+   "[6, 3, 9, 1] None",
+   "[6, 3, 9, 1] [1, 3, 6, 9]",
+   "[1, 3, 6, 9] None"
+  ],
+  "a": 3,
+  "exp": "<code>a.sort()</code> 是原地排序，回傳 None，所以 b 是 None、a 變成 [1, 3, 6, 9]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-117",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2]\nb = a\na += [3]\nprint(b)",
+  "opts": [
+   "None",
+   "[1, 2]",
+   "[3]",
+   "[1, 2, 3]"
+  ],
+  "a": 3,
+  "exp": "list 的 <code>+=</code> 是原地延伸（等同 extend），a 和 b 還是同一個物件，所以 b 也跟著變成 [1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-118",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2]\nb = a\na = a + [3]\nprint(b)",
+  "opts": [
+   "[3]",
+   "[1, 2, 3]",
+   "None",
+   "[1, 2]"
+  ],
+  "a": 3,
+  "exp": "<code>a = a + [3]</code> 建立新的 list 再讓 a 改綁過去，b 還指著原本那個，所以輸出 [1, 2]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-119",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4]\nb = a\na += [5, 6]\nprint(b)",
+  "opts": [
+   "[4]",
+   "[5, 6]",
+   "[4, 5, 6]",
+   "None"
+  ],
+  "a": 2,
+  "exp": "list 的 <code>+=</code> 是原地延伸（等同 extend），a 和 b 還是同一個物件，所以 b 也跟著變成 [4, 5, 6]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-120",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4]\nb = a\na = a + [5, 6]\nprint(b)",
+  "opts": [
+   "[5, 6]",
+   "[4, 5, 6]",
+   "None",
+   "[4]"
+  ],
+  "a": 3,
+  "exp": "<code>a = a + [5, 6]</code> 建立新的 list 再讓 a 改綁過去，b 還指著原本那個，所以輸出 [4]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-121",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0, 0]\nb = a\na += [1]\nprint(b)",
+  "opts": [
+   "None",
+   "[1]",
+   "[0, 0, 1]",
+   "[0, 0]"
+  ],
+  "a": 2,
+  "exp": "list 的 <code>+=</code> 是原地延伸（等同 extend），a 和 b 還是同一個物件，所以 b 也跟著變成 [0, 0, 1]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-122",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0, 0]\nb = a\na = a + [1]\nprint(b)",
+  "opts": [
+   "[1]",
+   "[0, 0]",
+   "None",
+   "[0, 0, 1]"
+  ],
+  "a": 1,
+  "exp": "<code>a = a + [1]</code> 建立新的 list 再讓 a 改綁過去，b 還指著原本那個，所以輸出 [0, 0]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-123",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [7]\nb = a\na += [8]\nprint(b)",
+  "opts": [
+   "[7, 8]",
+   "[7]",
+   "None",
+   "[8]"
+  ],
+  "a": 0,
+  "exp": "list 的 <code>+=</code> 是原地延伸（等同 extend），a 和 b 還是同一個物件，所以 b 也跟著變成 [7, 8]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-124",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [7]\nb = a\na = a + [8]\nprint(b)",
+  "opts": [
+   "[7]",
+   "[7, 8]",
+   "[8]",
+   "None"
+  ],
+  "a": 0,
+  "exp": "<code>a = a + [8]</code> 建立新的 list 再讓 a 改綁過去，b 還指著原本那個，所以輸出 [7]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-125",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2, 3]\nb = a\na += [4, 5]\nprint(b)",
+  "opts": [
+   "[2, 3]",
+   "[2, 3, 4, 5]",
+   "None",
+   "[4, 5]"
+  ],
+  "a": 1,
+  "exp": "list 的 <code>+=</code> 是原地延伸（等同 extend），a 和 b 還是同一個物件，所以 b 也跟著變成 [2, 3, 4, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-126",
+  "ch": 6,
+  "topic": "加等於與加號",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [2, 3]\nb = a\na = a + [4, 5]\nprint(b)",
+  "opts": [
+   "[2, 3, 4, 5]",
+   "None",
+   "[2, 3]",
+   "[4, 5]"
+  ],
+  "a": 2,
+  "exp": "<code>a = a + [4, 5]</code> 建立新的 list 再讓 a 改綁過去，b 還指著原本那個，所以輸出 [2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-127",
+  "ch": 6,
+  "topic": "回傳同一物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    return lst\n\na = [1, 2]\nb = f(a)\nb.append(3)\nprint(a, a is b)",
+  "opts": [
+   "[1, 2] True",
+   "[1, 2, 3] False",
+   "[1, 2, 3] True",
+   "[1, 2] False"
+  ],
+  "a": 2,
+  "exp": "函式直接回傳參數本身，沒有複製，所以 a 和 b 是同一個物件，改 b 等於改 a，輸出 [1, 2, 3] True。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-128",
+  "ch": 6,
+  "topic": "回傳同一物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    return lst\n\na = [4]\nb = f(a)\nb.append(5)\nprint(a, a is b)",
+  "opts": [
+   "[4] False",
+   "[4] True",
+   "[4, 5] False",
+   "[4, 5] True"
+  ],
+  "a": 3,
+  "exp": "函式直接回傳參數本身，沒有複製，所以 a 和 b 是同一個物件，改 b 等於改 a，輸出 [4, 5] True。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-129",
+  "ch": 6,
+  "topic": "回傳同一物件",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "def f(lst):\n    return lst\n\na = [0, 0]\nb = f(a)\nb.append(9)\nprint(a, a is b)",
+  "opts": [
+   "[0, 0] False",
+   "[0, 0, 9] True",
+   "[0, 0] True",
+   "[0, 0, 9] False"
+  ],
+  "a": 1,
+  "exp": "函式直接回傳參數本身，沒有複製，所以 a 和 b 是同一個物件，改 b 等於改 a，輸出 [0, 0, 9] True。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-130",
+  "ch": 6,
+  "topic": "del 與名稱",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2, 3]\nb = a\ndel a\nprint(b)",
+  "opts": [
+   "NameError",
+   "[1, 2, 3]",
+   "None",
+   "[]"
+  ],
+  "a": 1,
+  "exp": "<code>del a</code> 只是把 a 這個名稱解除綁定，物件本身還有 b 指著，不會被回收，所以輸出 [1, 2, 3]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-131",
+  "ch": 6,
+  "topic": "del 與名稱",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [4, 5]\nb = a\ndel a\nprint(b)",
+  "opts": [
+   "None",
+   "[]",
+   "[4, 5]",
+   "NameError"
+  ],
+  "a": 2,
+  "exp": "<code>del a</code> 只是把 a 這個名稱解除綁定，物件本身還有 b 指著，不會被回收，所以輸出 [4, 5]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-132",
+  "ch": 6,
+  "topic": "del 與名稱",
+  "diff": 2,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0]\nb = a\ndel a\nprint(b)",
+  "opts": [
+   "None",
+   "[0]",
+   "[]",
+   "NameError"
+  ],
+  "a": 1,
+  "exp": "<code>del a</code> 只是把 a 這個名稱解除綁定，物件本身還有 b 指著，不會被回收，所以輸出 [0]。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-133",
+  "ch": 6,
+  "topic": "走訪時修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [1, 2, 3, 4]\nfor x in a[:]:\n    a.append(x)\nprint(len(a))",
+  "opts": [
+   "RuntimeError",
+   "12",
+   "8",
+   "4"
+  ],
+  "a": 2,
+  "exp": "<code>a[:]</code> 先複製一份來走訪，所以只跑原本的 4 個元素，append 4 次後長度變成 8。若直接寫 <code>for x in a</code> 則會邊走邊長，變成無窮迴圈。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-134",
+  "ch": 6,
+  "topic": "走訪時修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [5, 6, 7]\nfor x in a[:]:\n    a.append(x)\nprint(len(a))",
+  "opts": [
+   "3",
+   "6",
+   "9",
+   "RuntimeError"
+  ],
+  "a": 1,
+  "exp": "<code>a[:]</code> 先複製一份來走訪，所以只跑原本的 3 個元素，append 3 次後長度變成 6。若直接寫 <code>for x in a</code> 則會邊走邊長，變成無窮迴圈。",
+  "pyOnly": true
+ },
+ {
+  "id": "py6-135",
+  "ch": 6,
+  "topic": "走訪時修改",
+  "diff": 3,
+  "q": "下列程式輸出為何？",
+  "code": null,
+  "pyCode": "a = [0, 1, 2, 3]\nfor x in a[:]:\n    a.append(x)\nprint(len(a))",
+  "opts": [
+   "RuntimeError",
+   "12",
+   "8",
+   "4"
+  ],
+  "a": 2,
+  "exp": "<code>a[:]</code> 先複製一份來走訪，所以只跑原本的 4 個元素，append 4 次後長度變成 8。若直接寫 <code>for x in a</code> 則會邊走邊長，變成無窮迴圈。",
+  "pyOnly": true
  }
 ]

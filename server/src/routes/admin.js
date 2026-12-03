@@ -115,7 +115,10 @@ const shuffle = a => { const b = a.slice();
 /** 真題：從人工題庫抽；章節與難度都可複選，不選就是全部 */
 function pickReal({ lang, chapters, diffs, count }) {
   let pool = qbank2100();
-  if (lang === 'python') pool = pool.filter(q => !q.code || q.pyCode);   // 指標題轉不了 Python
+  // 第 6 章在 C 是指標、在 Python 是參考語意，兩邊教的不是同一件事，
+  // 所以有一批題目標了 pyOnly：只在 Python 模式出，C 模式看不到。
+  if (lang === 'python') pool = pool.filter(q => !q.cppOnly && (!q.code || q.pyCode));
+  else                   pool = pool.filter(q => !q.pyOnly);
   if (chapters.length) pool = pool.filter(q => chapters.includes(q.ch));
   let relaxed = false;
   if (diffs.length) {

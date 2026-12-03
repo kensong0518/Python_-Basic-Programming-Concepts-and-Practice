@@ -29,7 +29,9 @@ for (const q of Q) {
   if (!q.exp) hit(hard, '缺詳解', q);
   if (![1, 2, 3].includes(q.diff)) hit(hard, '難度不是 1~3', q);
   if (/承上|同上|上題|前題|接上題|如上題|依上題/.test(s)) hit(hard, '依賴上一題', q);
-  const k = (s + '|' + String(q.code ?? '')).replace(/\s+/g, '');
+  // 用顯示出來的程式碼當識別：Python 專屬題沒有 code 欄位，只有 pyCode，
+  // 只看 code 的話整批同題幹的題目會被誤判成重複。
+  const k = (s + '|' + String(q.code ?? q.pyCode ?? '')).replace(/\s+/g, '');
   if (seen.has(k)) hit(hard, '整題重複', q);
   seen.set(k, q.id);
 
@@ -40,15 +42,16 @@ for (const q of Q) {
 
 const byCh = {};
 for (const q of Q) {
-  byCh[q.ch] = byCh[q.ch] || { n: 0, 1: 0, 2: 0, 3: 0, py: 0 };
+  byCh[q.ch] = byCh[q.ch] || { n: 0, 1: 0, 2: 0, 3: 0, cpp: 0, py: 0 };
   byCh[q.ch].n++; byCh[q.ch][q.diff]++;
-  if (!q.code || q.pyCode) byCh[q.ch].py++;
+  if (!q.pyOnly) byCh[q.ch].cpp++;
+  if (!q.cppOnly && (!q.code || q.pyCode)) byCh[q.ch].py++;
 }
 console.log(`題庫 ${Q.length} 題`);
-console.log('章  總數  基礎  進階  挑戰  Python可用');
+console.log('章  總數  基礎  進階  挑戰  C++可用  Python可用');
 for (const ch of Object.keys(byCh).sort()) {
   const c = byCh[ch];
-  console.log(`${ch}  ${String(c.n).padStart(4)}  ${String(c[1]).padStart(4)}  ${String(c[2]).padStart(4)}  ${String(c[3]).padStart(4)}  ${String(c.py).padStart(6)}`);
+  console.log(`${ch}  ${String(c.n).padStart(4)}  ${String(c[1]).padStart(4)}  ${String(c[2]).padStart(4)}  ${String(c[3]).padStart(4)}  ${String(c.cpp).padStart(6)}  ${String(c.py).padStart(8)}`);
 }
 const show = (bag, label) => {
   const keys = Object.keys(bag);
