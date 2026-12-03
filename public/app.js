@@ -3854,12 +3854,19 @@ window.addEventListener('keydown', e => {
   if(e.key === 'ArrowRight'){ e.preventDefault(); examNav(1); }
 });
 
+/* 同一時間只准有一次交卷在進行中。
+   沒有這道鎖的話，自動交卷與學生自己按下交卷會同時打出去，
+   第二次必定收到 404（第一次已經把 exam_session 刪掉），畫面會跳出誤導的錯誤。 */
+let _submitting = false;
+
 async function submitExam(){
+  if(_submitting) return;
   document.getElementById('submit-confirm').classList.add('hidden');
-  clearExamProgress();
   clearInterval(_timerInt);
   const s = G.examState;
   if(!s || s.result) return;
+  _submitting = true;
+  try{
 
   // 由伺服器計分：答案本來就不在前端，前端算不出也改不了分數
   if(s.examId){
@@ -3871,11 +3878,29 @@ async function submitExam(){
         if(!s.qs[i]) return;
         s.qs[i].a = k.a; s.qs[i].exp = k.exp; s.qs[i].detailedExp = k.detailedExp;
       });
-      finishExam(r.correctCount, Math.round(r.score));
+      finishExam(r.correctCount, Math.round(r.score));   // 成功了才清掉進度
       return;
     }catch(e){
-      toast('交卷失敗：' + e.message);
-      startTimer();                       // 讓學生可以重試，不要把作答丟掉
+      // 伺服器說這份考卷不存在（404）或已逾時（410）：再按幾次都一樣，
+      // 留著進度只會讓學生一直重試一直失敗。
+      if(e.status === 404 || e.status === 410){
+        clearExamProgress();
+        G.examState = null;
+        toast('這份考卷已經逾時或不存在，成績無法登記，請重新考一次。');
+        document.getElementById('exam-run').classList.add('hidden');
+        document.getElementById('exam-intro').classList.remove('hidden');
+        checkResumable();
+        return;
+      }
+      // 其他失敗（最常見的是網路斷線）：作答一定要寫回瀏覽器。
+      // 原本在函式最上面就先 clearExamProgress()，記憶體裡的作答雖然還在，
+      // 但只要學生這時候關掉分頁或手機把分頁回收，90 分鐘就真的沒了。
+      toast('交卷失敗：' + e.message + '。作答已保留，請稍後再按一次交卷。');
+      saveExamProgress();
+      // 只有還有時間才繼續倒數。時間已經到了還重啟計時器的話，
+      // 0.5 秒後又會判定「時間到，自動交卷」→ 又失敗 → 又重啟，
+      // 變成每半秒一次的無限迴圈，一直跳提示也一直打伺服器。
+      if(s.limit - (Date.now() - s.startTs) > 0) startTimer();
       return;
     }
   }
@@ -3895,10 +3920,13 @@ async function submitExam(){
   let ok = 0;
   s.qs.forEach((q,i)=>{ if(s.ans[i]===q.a) ok++; });
   finishExam(ok, Math.round(ok/s.qs.length*100));
+
+  } finally { _submitting = false; }
 }
 
 function finishExam(ok, score){
   const s = G.examState;
+  clearExamProgress();        // 到這裡才算真的考完，可以把暫存的進度丟掉
   if(s.offline) toast('這是離線練習，成績沒有登記到後台');
   const chStat = {};
   s.qs.forEach((q,i)=>{

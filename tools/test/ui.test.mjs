@@ -31,6 +31,9 @@ test('前端行為', { skip: chromium ? false : '沒有安裝 playwright' }, asy
     .map(q => ({ id: q.id, ch: q.ch, q: q.q, code: q.code, pyCode: q.pyCode,
                  opts: q.opts, lang: 'cpp', gen: q.gen }));
 
+  // 交卷端點可以被測試切成「失敗」，並記錄被打了幾次
+  let submitMode = 'ok', submitHits = 0;
+
   const srv = http.createServer((req, res) => {
     const u = req.url.split('?')[0];
     if (u.startsWith('/api/')) {
@@ -40,6 +43,12 @@ test('前端行為', { skip: chromium ? false : '沒有安裝 playwright' }, asy
         approval_status: 'approved', school: 'S', class_name: 'C' }));
       if (u === '/api/exam/start') return res.end(JSON.stringify({ examId: 'E1', qs, limitMs: 5400000 }));
       if (u === '/api/exam/report') return res.end('{"ok":true}');
+      if (u === '/api/exam/submit') {
+        submitHits++;
+        if (submitMode === 'fail500') { res.statusCode = 500; return res.end('{"error":"伺服器內部錯誤"}'); }
+        return res.end(JSON.stringify({ ok: true, score: 80, correctCount: 4, total: qs.length,
+          key: qs.map(() => ({ a: 0, exp: '', detailedExp: '' })) }));
+      }
       return res.end('[]');
     }
     const f = path.join(PUB, u === '/' ? 'index.html' : u);
@@ -155,6 +164,41 @@ test('前端行為', { skip: chromium ? false : '沒有安裝 playwright' }, asy
       await pg.waitForTimeout(200);
       assert.ok(await pg.evaluate(() => document.getElementById('submit-confirm').classList.contains('hidden')),
         '交卷確認關不掉');
+    });
+
+    await t.test('交卷失敗時，作答不可以從瀏覽器裡消失', async () => {
+      // 原本 submitExam() 第一行就 clearExamProgress()，網路一斷作答只剩記憶體一份，
+      // 學生這時關掉分頁或手機把分頁回收，90 分鐘就真的沒了。
+      submitMode = 'fail500';
+      await pg.evaluate(() => { G.examState.startTs = Date.now(); });   // 確保還有時間
+      await pg.evaluate(() => submitExam());
+      await pg.waitForTimeout(600);
+      const saved = await pg.evaluate(() => localStorage.getItem('hs_prog_exam_v1'));
+      assert.ok(saved, '交卷失敗後，瀏覽器裡的作答進度不見了');
+      const d = JSON.parse(saved);
+      assert.ok(Array.isArray(d.ans) && d.ans.some(x => x >= 0), '存回去的進度裡沒有任何作答');
+      assert.ok(await pg.evaluate(() => !!G.examState), '記憶體裡的作答也要留著讓學生重試');
+    });
+
+    await t.test('時間到又交卷失敗，不可以每半秒自動重試一次', async () => {
+      // 時間到會自動交卷；失敗的分支若無條件重啟計時器，
+      // 0.5 秒後又判定時間到 → 又交卷 → 又失敗，變成無限迴圈打伺服器。
+      submitMode = 'fail500';
+      await pg.evaluate(() => { G.examState.startTs = Date.now() - G.examState.limit - 1000; });
+      submitHits = 0;
+      await pg.evaluate(() => submitExam());
+      await pg.waitForTimeout(2500);
+      assert.ok(submitHits <= 1, `2.5 秒內打了 ${submitHits} 次交卷，應該只有 1 次`);
+      submitMode = 'ok';
+    });
+
+    await t.test('交卷成功之後才清掉暫存的進度', async () => {
+      submitMode = 'ok';
+      await pg.evaluate(() => { G.examState.startTs = Date.now(); G.examState.result = null; });
+      await pg.evaluate(() => submitExam());
+      await pg.waitForTimeout(600);
+      assert.equal(await pg.evaluate(() => localStorage.getItem('hs_prog_exam_v1')), null,
+        '考完了還留著續考用的進度，下次進來會跳出「要不要接著考」');
     });
 
     await t.test('整段操作沒有丟出任何執行期錯誤', () => {
