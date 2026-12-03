@@ -5,6 +5,7 @@ import { getPool } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { buildExam } from '../bank.js';
 import { csvRow, BOM } from '../csv.js';
+import { localStamp, excelDate } from '../localtime.js';
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -386,7 +387,7 @@ router.get('/scores.csv', async (req, res) => {
   for (const r of rows) {
     lines.push(csvRow([r.name, r.school ?? '', r.class_name ?? '', r.email, r.lang, r.chapter ?? '混合',
       r.total_questions, r.correct_count, r.score, r.duration_sec ?? '',
-      r.submitted_at.toISOString?.() ?? r.submitted_at]));
+      localStamp(r.submitted_at)]));
   }
   const csv = BOM + lines.join('\r\n'); // BOM 讓 Excel 正確顯示中文
 
@@ -451,7 +452,7 @@ router.get('/scores.xlsx', async (req, res) => {
         chapter: r.chapter ? ('第' + r.chapter + '章') : '混合',
         total: r.total_questions, ok: r.correct_count, score: Number(r.score),
         mins: r.duration_sec == null ? '' : Math.round(r.duration_sec / 60),
-        at: new Date(r.submitted_at),
+        at: excelDate(r.submitted_at),
       });
     }
     s1.getColumn('at').numFmt = 'yyyy/mm/dd hh:mm';
@@ -465,7 +466,7 @@ router.get('/scores.xlsx', async (req, res) => {
       const u = byUser.get(k);
       u.scores.push(Number(r.score));
       const t = new Date(r.submitted_at);
-      if (!u.last || t > u.last) u.last = t;
+      if (!u.last || t > u.last) u.last = t;   // 比大小用真正的時刻，寫進 Excel 時才平移
     }
     const s2 = wb.addWorksheet('學生統整');
     head(s2, [
@@ -486,7 +487,7 @@ router.get('/scores.xlsx', async (req, res) => {
         max: Math.max(...u.scores),
         avg: Math.round((u.scores.reduce((a, b) => a + b, 0) / u.scores.length) * 100) / 100,
         min: Math.min(...u.scores),
-        last: u.last,
+        last: excelDate(u.last),
       });
     }
     s2.getColumn('last').numFmt = 'yyyy/mm/dd hh:mm';
@@ -520,7 +521,7 @@ router.get('/scores.xlsx', async (req, res) => {
     }
     ['avg', 'max'].forEach(c => { s3.getColumn(c).numFmt = '0.00'; });
 
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = localStamp(new Date()).slice(0, 10);   // 當地日期，不然台灣早上匯出會標成前一天
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="scores-${stamp}.xlsx"`);
     await wb.xlsx.write(res);

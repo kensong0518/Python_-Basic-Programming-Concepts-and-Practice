@@ -19,6 +19,7 @@ import fs from 'fs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const req = createRequire(path.join(ROOT, 'server', 'package.json'));
 const express = req('express');
+const ExcelJS = req('exceljs');
 process.env.JWT_SECRET ||= 'test-secret-not-used-for-anything-real';
 
 const { csvCell, csvRow } = await import(path.join(ROOT, 'server/src/csv.js'));
@@ -170,5 +171,64 @@ test('出考卷：代碼撞號會換一組重試，不會整個失敗', async ()
       .then(x => x.json());
     assert.equal(tries, 2, '撞號後應該換一組代碼再試一次');
     assert.match(String(r.code), /^[23456789A-HJ-NP-Z]{6}$/, '重試成功後要給得出代碼');
+  } finally { srv.close(); }
+});
+
+// ------------------------------------------------------------------ 匯出的時區
+
+const { localStamp, excelDate } = await import(path.join(ROOT, 'server/src/localtime.js'));
+
+test('時區：CSV 的時間是台灣當地時間，不是 UTC', () => {
+  // 2026-12-03T06:06:19Z 就是台灣時間 14:06:19
+  assert.equal(localStamp(new Date('2026-12-03T06:06:19Z')), '2026-12-03 14:06:19');
+});
+
+test('時區：靠近午夜時日期也要對（原本會差一天）', () => {
+  // 台灣 12/3 早上 7:30 的考試，UTC 是 12/2 23:30。
+  // 用 UTC 匯出的話，老師想看「12/3 誰考過」會整批抓錯。
+  assert.equal(localStamp(new Date('2026-12-02T23:30:00Z')), '2026-12-03 07:30:00');
+  // 另一邊：台灣 12/3 凌晨 0:05
+  assert.equal(localStamp(new Date('2026-12-02T16:05:00Z')), '2026-12-03 00:05:00');
+});
+
+test('時區：Excel 的日期格會平移成當地鐘面', () => {
+  // Excel 的日期格沒有時區，存的是鐘面序列值；ExcelJS 由 JS Date 的 UTC
+  // 時刻換算序列（本次已由解開 xlsx 讀原始序列值確認）。所以要讓 Excel
+  // 顯示台灣時間，送進去的 Date 其 UTC 鐘面就必須等於台灣鐘面。
+  const shifted = excelDate(new Date('2026-12-03T06:06:19Z'));
+  assert.equal(shifted.toISOString(), '2026-12-03T14:06:19.000Z');
+  assert.equal(excelDate(null), null);
+  assert.equal(excelDate('不是日期'), null);
+});
+
+test('時區：匯出整條路徑都用當地時間（跑真的路由）', async () => {
+  const when = new Date('2026-12-02T23:30:00Z');       // 台灣 12/3 早上 7:30
+  setPoolForTests({ query: async () => [[{
+    id: '1', user_id: '1', name: '王小明', school: '興安國中', class_name: '七年一班',
+    email: 'a@x.com', lang: 'cpp', chapter: '3', total_questions: 25,
+    correct_count: 20, score: 80, duration_sec: 600, submitted_at: when,
+  }]] });
+  process.env.ADMIN_EMAILS = 't@x.com';
+  const adminRoutes = (await import(path.join(ROOT, 'server/src/routes/admin.js'))).default;
+  const app = express();
+  app.use((r, _s, n) => { r.user = { id: '1', email: 't@x.com', role: 'admin' }; n(); });
+  app.use('/api/admin', adminRoutes);
+  const srv = app.listen(0);
+  try {
+    const port = srv.address().port;
+
+    const csv = await fetch(`http://127.0.0.1:${port}/api/admin/scores.csv`).then(r => r.text());
+    assert.match(csv, /2026-12-03 07:30:00/, 'CSV 應該寫台灣時間 12/3 07:30');
+    assert.doesNotMatch(csv, /2026-12-02T23:30/, 'CSV 不該再出現 UTC 的 12/2 23:30');
+
+    const res = await fetch(`http://127.0.0.1:${port}/api/admin/scores.xlsx`);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(Buffer.from(await res.arrayBuffer()));
+    const cell = wb.getWorksheet('成績明細').getRow(2).getCell(11);
+    assert.equal(cell.type, ExcelJS.ValueType.Date, '繳交時間要是真正的日期格，老師才能在 Excel 裡排序');
+    assert.equal(cell.value.toISOString(), '2026-12-03T07:30:00.000Z',
+      'Excel 鐘面應該是台灣時間 12/3 07:30');
+    // 檔名也要用當地日期
+    assert.match(res.headers.get('content-disposition'), /scores-2026-12-\d\d\.xlsx/);
   } finally { srv.close(); }
 });
