@@ -125,6 +125,21 @@ Google Cloud Console 那邊要把 `https://quiz-app-i9k4.onrender.com` 加進 OA
 | --- | --- | --- |
 | 待填 | 待填 | 目前這組權杖的換發與到期日尚未記錄，下次換發時補上 |
 
+### 相依套件的已知通報
+
+`npm audit` 會回報兩個中度風險，都來自同一條鏈：
+
+```
+exceljs → uuid   GHSA-w5hq-g745-h8pq（v3/v5/v6 傳 buf 參數時缺少邊界檢查）
+```
+
+**本站走不到這條路徑。** exceljs 只在 `lib/xlsx/xform/sheet/cf-ext/cf-rule-ext-xform.js`
+用 `uuid.v4()`，沒有傳 `buf`，而通報針對的是 v3/v5/v6 帶 `buf` 的呼叫。
+本站只用 exceljs 匯出成績 Excel（`server/src/routes/admin.js`）。
+
+`npm audit fix --force` 會把 exceljs 降到 3.4.0，那是破壞性變更，不要跑。
+等 exceljs 上游換掉 uuid 版本再升即可。
+
 ### 部署怎麼觸發
 
 推上 `main` 之後 `.github/workflows/check.yml` 會先跑檢查，通過了
