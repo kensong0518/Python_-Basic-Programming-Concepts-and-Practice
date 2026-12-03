@@ -18,9 +18,15 @@ export function getBank() {
   if (_bank) return _bank;
 
   const html = fs.readFileSync(INDEX_HTML, 'utf8');
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-  if (!scripts.length) throw new Error('index.html 裡找不到可用的 <script>');
-  const code = scripts.sort((a, b) => b.length - a.length)[0];
+  // 照 id 找，不要挑最長的那一段：只要有人在 index.html 加了更長的腳本，
+  // 挑長度就會抓錯段，而且是到啟動時才發現。
+  const tagged = html.match(/<script id="bank-core">([\s\S]*?)<\/script>/);
+  if (!tagged) {
+    throw new Error(
+      'index.html 裡找不到 <script id="bank-core">。題庫與產生器都在那一段，' +
+      '伺服器靠這個 id 找到它。如果是重構時把 id 弄掉了，加回去即可。');
+  }
+  const code = tagged[1];
 
   // 最小 DOM 替身：產生器用不到，但同一段程式裡的 UI 程式碼在求值時會參照到。
   // 計時器一律空轉，避免把網頁的輪詢帶進伺服器行程。

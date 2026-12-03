@@ -46,6 +46,10 @@ for (const m of h.matchAll(/onclick\s*:\s*['"`]([A-Za-z_]\w*)\s*\(/g)) calls.add
 // 以及 addEventListener('click', fnName)
 for (const m of h.matchAll(/addEventListener\(\s*['"][a-z]+['"]\s*,\s*([A-Za-z_]\w*)\s*[,)]/g)) calls.add(m[1]);
 
+// 伺服器靠這個 id 找到題庫與產生器（server/src/bank.js）。拿掉就會啟動失敗。
+if (!/<script id="bank-core">/.test(h))
+  problems.push('找不到 <script id="bank-core">：伺服器靠這個 id 讀題庫，少了它會啟動失敗');
+
 console.log(`前端檢查：${ids.length} 個 id、${calls.size} 種事件呼叫、${defs.size} 個函式定義`);
 if (problems.length) { problems.forEach(p => console.log('  ✗ ' + p)); process.exit(1); }
 console.log('  ✓ 沒有問題');
