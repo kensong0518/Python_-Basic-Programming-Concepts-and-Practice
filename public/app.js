@@ -3483,9 +3483,13 @@ function renderQuestion(q, opts){
       <span class="lt" style="font-weight:700;margin-right:8px">${String.fromCharCode(65+i)}:</span><span>${escapeHtml(o)}</span></div>`;
   });
   html += '</div>';
-  if(opts.qIdx != null){
+  // 作答中與交卷後的檢討都要能回報。檢討時學生才看得到正解，
+  // 「我選的明明是對的」通常是那一刻才發現，所以那裡比作答中更需要這個按鈕。
+  // 檢討沒有 qIdx（那是作答用的題號），改用 canReport 另外標，index 傳 -1。
+  if(opts.qIdx != null || opts.canReport){
+    const ri = opts.qIdx != null ? opts.qIdx : -1;
     html += `<div style="margin-top:10px;text-align:right">
-      <button class="rep-btn" data-on="click" data-act="reportQ" data-args='[${opts.qIdx},"${q.id}"]'>⚠️ 這題怪怪的，回報給老師</button>
+      <button class="rep-btn" data-on="click" data-act="reportQ" data-args='[${ri},"${q.id}"]'>⚠️ 這題怪怪的，回報給老師</button>
     </div>`;
   }
   if(showAns){
@@ -3654,7 +3658,9 @@ function reportQ(qIdx, qid){
     if(picked >= 0) parts.push(REPORT_REASONS[picked]);
     if(note.value.trim()) parts.push(note.value.trim());
     const body = {
-      examId: (G.examState && G.examState.examId) || '',
+      // 作答中帶 examId 與題號，伺服器自己從考卷撈題目與正解，內容不會被竄改；
+      // 檢討時考卷已交、session 也刪了，qIdx 是 -1，伺服器改用前端送的內容。
+      examId: (qIdx >= 0 && G.examState && G.examState.examId) || '',
       index: qIdx,
       note: parts.join('：'),
       q: { q:q.q, code:q.code ?? null, pyCode:q.pyCode ?? null, opts:q.opts,
@@ -3931,7 +3937,7 @@ function renderExamResult(rec){
         <div><strong>第 ${i+1} 題</strong> <span class="ch-tag" style="background:#fef3c7;color:#92400e">Ch${q.ch}</span> ${right?'<span style="color:var(--green);font-weight:700">✓ 答對</span>':'<span style="color:var(--red);font-weight:700">✗ 答錯</span>'}</div>
         <div style="font-size:11px;color:var(--dim)">點擊展開 ▼</div>
       </div>
-      <div class="qe-b hidden" id="qei-${i}">${renderQuestion(q, {userAns:rec.ans[i], showAns:true})}</div>
+      <div class="qe-b hidden" id="qei-${i}">${renderQuestion(q, {userAns:rec.ans[i], showAns:true, canReport:true})}</div>
     </div>`;
   });
   r.innerHTML = `<div class="result-hero">

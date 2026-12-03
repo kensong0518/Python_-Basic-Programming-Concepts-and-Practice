@@ -134,6 +134,18 @@ test('前端行為', { skip: chromium ? false : '沒有安裝 playwright' }, asy
       await pg.evaluate(() => document.getElementById('rep-panel')?.remove());
     });
 
+    await t.test('檢討頁也要有回報按鈕', async () => {
+      // 學生是在看到正解的那一刻才發現「我選的明明是對的」，
+      // 回報按鈕只放在作答中等於錯過最可能被按的時機。
+      const html = await pg.evaluate(() =>
+        renderQuestion(G.examState.qs[0], { userAns: 0, showAns: true, canReport: true }));
+      assert.match(html, /data-act="reportQ"/, '檢討用的 renderQuestion 沒有產生回報按鈕');
+      assert.match(html, /data-args='\[-1,/, '檢討時題號應該是 -1（考卷已交，伺服器改用前端內容）');
+      const exam = await pg.evaluate(() =>
+        renderQuestion(G.examState.qs[0], { qIdx: 3, userAns: 0 }));
+      assert.match(exam, /data-args='\[3,/, '作答中應該帶真正的題號');
+    });
+
     await t.test('交卷確認視窗開得起來也關得掉', async () => {
       await pg.locator('[data-act="askSubmit"]').first().click();
       await pg.waitForTimeout(200);
