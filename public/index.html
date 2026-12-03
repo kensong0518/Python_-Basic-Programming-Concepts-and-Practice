@@ -273,6 +273,17 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
 .rep-btn{background:none;border:none;color:var(--dim);font-size:12px;cursor:pointer;padding:4px 8px;border-radius:6px;text-decoration:underline}
 .rep-btn:hover{background:#fef2f2;color:var(--red);text-decoration:none}
 .rep-btn.sent{color:var(--green);text-decoration:none;cursor:default}
+.rep-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px}
+.rep-box{background:#fff;border-radius:14px;padding:20px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.rep-title{font-weight:800;font-size:17px;margin-bottom:4px}
+.rep-sub{font-size:13px;color:var(--dim);margin-bottom:12px}
+.rep-reasons{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rep-chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font-size:13px;cursor:pointer}
+.rep-chip:hover{border-color:var(--green)}
+.rep-chip.on{background:var(--greenll);border-color:var(--green);color:var(--green);font-weight:700}
+.rep-note{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;font-size:14px;font-family:inherit;resize:vertical;box-sizing:border-box}
+.rep-act{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.btn-primary{background:var(--green);color:#fff;border-color:var(--green)}
 .ai-text{font-size:13px;color:var(--ink);line-height:2;white-space:pre-wrap}
 .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px}
 .stat-c{background:#fff;border-radius:13px;box-shadow:var(--shadow);padding:16px;text-align:center}
@@ -4108,25 +4119,64 @@ async function startExam(){
   renderExamQ();
   renderQPalette();
 }
-/* 回報一題有問題：考卷還在就讓伺服器自己抓題目與正解，學生改不了內容 */
-async function reportQ(qIdx, qid){
+/* 回報一題有問題。
+   不用 prompt()：部分 App 內建瀏覽器（例如從 LINE 開連結）不顯示那個視窗，
+   學生按了會以為壞掉。改成頁面內的小面板，並給常見原因的快選。 */
+const REPORT_REASONS = ['答案好像不對', '選項有問題（重複或都不對）', '題目看不懂', '程式碼怪怪的'];
+
+function reportQ(qIdx, qid){
   const q = window._qmap[qid];
   if(!q) return;
-  const note = prompt('哪裡怪怪的？（可留空直接送出）\n例如：答案好像不對、選項重複、程式碼看不懂', '') ;
-  if(note === null) return;   // 按取消就不送
-  const body = {
-    examId: (G.examState && G.examState.examId) || '',
-    index: qIdx,
-    note,
-    q: { q:q.q, code:q.code ?? null, pyCode:q.pyCode ?? null, opts:q.opts,
-         a: (q.a != null ? q.a : null), exp:q.exp ?? null, gen:q.gen ?? null, ch:q.ch, lang:q.lang || G.lang },
+  if(document.getElementById('rep-panel')) return;      // 已經開著就不重複開
+  const wrap = document.createElement('div');
+  wrap.id = 'rep-panel';
+  wrap.className = 'rep-mask';
+  wrap.innerHTML = `
+    <div class="rep-box" role="dialog" aria-label="回報這一題">
+      <div class="rep-title">這題怪怪的？</div>
+      <div class="rep-sub">選一個最接近的原因，老師會看到這一題的完整內容。</div>
+      <div class="rep-reasons">
+        ${REPORT_REASONS.map((r,i)=>`<button type="button" class="rep-chip" data-i="${i}">${escapeHtml(r)}</button>`).join('')}
+      </div>
+      <textarea id="rep-note" class="rep-note" rows="2" placeholder="想多說幾句？（可留空）" maxlength="300"></textarea>
+      <div class="rep-act">
+        <button type="button" class="btn-sm" id="rep-cancel">取消</button>
+        <button type="button" class="btn-sm btn-primary" id="rep-send">送出</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  const note = wrap.querySelector('#rep-note');
+  let picked = -1;
+  wrap.querySelectorAll('.rep-chip').forEach(b => b.onclick = () => {
+    picked = Number(b.dataset.i);
+    wrap.querySelectorAll('.rep-chip').forEach(x => x.classList.toggle('on', x === b));
+  });
+  const close = () => wrap.remove();
+  wrap.querySelector('#rep-cancel').onclick = close;
+  wrap.onclick = e => { if(e.target === wrap) close(); };
+  wrap.querySelector('#rep-send').onclick = async () => {
+    const parts = [];
+    if(picked >= 0) parts.push(REPORT_REASONS[picked]);
+    if(note.value.trim()) parts.push(note.value.trim());
+    const body = {
+      examId: (G.examState && G.examState.examId) || '',
+      index: qIdx,
+      note: parts.join('：'),
+      q: { q:q.q, code:q.code ?? null, pyCode:q.pyCode ?? null, opts:q.opts,
+           a: (q.a != null ? q.a : null), exp:q.exp ?? null, gen:q.gen ?? null, ch:q.ch, lang:q.lang || G.lang },
+    };
+    try{
+      const r = await fetch('/api/exam/report', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.error || '回報失敗');
+      close();
+      document.querySelectorAll(`#qc-${qid} .rep-btn`).forEach(b=>{
+        b.textContent = d.merged ? '✅ 這題你已經回報過了' : '✅ 已回報，謝謝';
+        b.classList.add('sent'); b.onclick = null;
+      });
+      toast(d.merged ? '這題先前已回報過，備註已更新' : '已回報，老師會看到這一題');
+    }catch(e){ toast(e.message || '回報失敗，請稍後再試'); }
   };
-  try{
-    const r = await fetch('/api/exam/report', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
-    if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error || '回報失敗');
-    document.querySelectorAll(`#qc-${qid} .rep-btn`).forEach(b=>{ b.textContent='✅ 已回報，謝謝'; b.classList.add('sent'); b.onclick=null; });
-    toast('已回報，老師會看到這一題');
-  }catch(e){ toast(e.message || '回報失敗，請稍後再試'); }
 }
 
 function renderExamQ(){

@@ -78,25 +78,65 @@ npm start
 
 ## 部署到正式環境，取得一個實際能跑的網址
 
-我試過用 Replit 直接幫你把這個網站架起來，但你的 Replit 帳號目前沒有有效訂閱（Replit 回報 `requires_active_subscription`），所以沒辦法由我這邊直接產生網址——這不是程式碼的問題，是帳號權限問題。
+## 部署
 
-我手上能做、而且已經做的事：**把完整程式碼推上你原本那個 GitHub repo**（`kensong0518/Python_-Basic-Programming-Concepts-and-Practice`），這樣任何支援「連 GitHub 自動部署」的平台都能直接接手。接下來這一步需要你自己的帳號登入／授權，我沒辦法代替你做（這涉及你個人的登入憑證）。我推薦 **Render.com**（免費方案、不需要信用卡），步驟如下，大約 10 分鐘：
+網站跑在 Render.com 的免費方案上，網址是 `https://quiz-app-i9k4.onrender.com`。
+原始碼放在 GitHub repo `kensong0518/Python_-Basic-Programming-Concepts-and-Practice`。
 
-1. 到 https://render.com 用 GitHub 帳號登入（免費）。
-2. 右上角 **New +** → **Web Service**，選擇 repo `kensong0518/Python_-Basic-Programming-Concepts-and-Practice`。
-3. 設定：
-   - **Root Directory**：`server`
-   - **Build Command**：`npm install`
-   - **Start Command**：`npm start`
-   - **Instance Type**：Free
-4. 在 **Environment Variables** 區塊，把 `server/.env.example` 裡的每一項都加進去（填你自己申請到的 TiDB／Google OAuth 實際值；`PORT` 可以不用填，Render 會自動指定）。
-5. 按 **Create Web Service**，等它跑完 build（第一次大約 1-2 分鐘），Render 會給你一個固定網址，例如 `https://xxx.onrender.com`，這就是你要的實際能跑的網址。
-6. 回到 Google Cloud Console，把這個 `https://xxx.onrender.com` 加進 OAuth 用戶端的「已授權的 JavaScript 來源」。
-7. 把 `apcs.html`（你的 APCS 教材原始檔，**不在這個公開 repo 裡**，見上一節說明）上傳到 Render 的
-   **Environment → Secret Files**，檔名就填 `apcs.html`（Render 的 Secret Files 不支援子目錄，會掛載在 `/etc/secrets/apcs.html`，程式會自動優先讀這個路徑）。
-   教材更新時要回到這裡重新上傳覆蓋，它不會隨著 git push 一起部署。
+### Render 的設定
 
-完成以上，這個網址就是正式可用、同學可以直接打開來用的網站。
+| 項目 | 值 |
+| --- | --- |
+| Root Directory | `server` |
+| Build Command | `npm install && bash ../scripts/fetch-apcs.sh` |
+| Start Command | `npm start` |
+| Instance Type | Free |
+
+環境變數除了 `server/.env.example` 裡那幾項（TiDB 連線、Google OAuth、`JWT_SECRET`、
+`ADMIN_EMAILS`）之外，還需要 `APCS_FETCH_TOKEN`，說明見下一節。
+
+Google Cloud Console 那邊要把 `https://quiz-app-i9k4.onrender.com` 加進 OAuth
+用戶端的「已授權的 JavaScript 來源」。
+
+### 教材 apcs.html 怎麼上去的
+
+教材是有版權的教學素材，**不在這個公開 repo 裡**，也不是 Render 的 Secret File。
+它存在另一個**私有** repo `kensong0518/apcs-transfer-temp`，由建置指令在部署時用
+`APCS_FETCH_TOKEN` 這個權杖抓下來，放進 `server/private_content/apcs.html`。
+
+這表示三件事：
+
+1. **那個私有 repo 不能刪。** 刪掉之後每一次部署都會抓不到教材。
+2. **權杖會過期。** 過期後建置不會失敗，但教材路由會回 404。換發新權杖後要回
+   Render 的 Environment 更新 `APCS_FETCH_TOKEN`。
+3. **教材更新**是推到那個私有 repo，然後重新部署，不是上傳到 Render。
+
+建置日誌裡會有 `APCS_FETCH http=200 bytes=…` 這一行，看到它就表示抓成功了。
+
+### 部署怎麼觸發
+
+推上 `main` 之後 `.github/workflows/check.yml` 會先跑檢查，通過了
+`.github/workflows/deploy.yml` 才呼叫 Render 的 Deploy Hook，部署完再打
+`/api/health` 比對 commit，確認新版真的上線。
+
+需要兩個 Repository secret：
+
+| Secret | 哪裡拿 |
+| --- | --- |
+| `RENDER_DEPLOY_HOOK` | Render 服務頁 → Settings → Deploy Hook |
+| `SITE_URL` | `https://quiz-app-i9k4.onrender.com` |
+
+沒設這兩個的話 workflow 會直接略過，不會變紅燈，但就得自己到 Render 按
+**Manual Deploy → Deploy latest commit**。手動部署踩過一次坑：按鈕位置會隨
+視窗寬度移動，點擊落空而沒人發現，新版整整沒上線。按完記得打一次
+`/api/health` 看 `commit` 對不對。
+
+### 免費方案的兩個限制
+
+- 閒置約 15 分鐘後服務會休眠，下一個人要等 50 秒以上。`keepalive.yml` 每 10 分鐘
+  叫醒一次，但 GitHub Actions 的排程不保證準時，偶爾還是會遇到冷啟動。
+- 每月 750 個免費執行小時，一個幾乎全天開著的服務就用掉約 730 小時。
+  **同一個帳號不要再開第二個免費服務**，否則月底會被停掉。
 
 ## 我做過的驗證（誠實交代，哪些測過、哪些受限於沙盒環境無法測）
 - ✅ 題庫產生器：185 個皆以真實編譯/執行驗證，0% 錯誤率（可重跑 `node tools/verify-bank.mjs` 確認）

@@ -1,0 +1,45 @@
+# 每週備份成績與學生名單。
+#
+# TiDB Cloud 免費方案的備份保留條件沒有保證，而成績是這套系統裡唯一
+# 重做不出來的資料——題庫可以重新產生，學生可以重新註冊，考過的成績不行。
+#
+# 備份方式是呼叫後台既有的匯出端點拿 CSV，存成 Actions 的 artifact（保留 90 天）。
+# 需要兩個 Repository secret：
+#   SITE_URL      例如 https://quiz-app-i9k4.onrender.com
+#   BACKUP_TOKEN  與伺服器 BACKUP_TOKEN 環境變數相同的一組字串
+# 沒設就略過，不會變紅燈。
+
+name: backup
+
+on:
+  schedule:
+    - cron: '17 19 * * 0'      # 每週日台灣時間早上 3:17
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 匯出成績與名單
+        env:
+          SITE: ${{ secrets.SITE_URL }}
+          TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          if [ -z "$SITE" ] || [ -z "$TOKEN" ]; then
+            echo "沒有設定 SITE_URL 或 BACKUP_TOKEN，略過備份"
+            exit 0
+          fi
+          mkdir -p backup
+          for what in scores students; do
+            curl -fsS -H "X-Backup-Token: $TOKEN" \
+              "$SITE/api/backup/$what.csv" -o "backup/$what.csv"
+            echo "$what: $(wc -l < backup/$what.csv) 行"
+          done
+          date -u +'匯出時間 %Y-%m-%d %H:%M UTC' > backup/README.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quiz-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 90
+          if-no-files-found: ignore

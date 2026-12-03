@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js';
 import examRoutes from './routes/exam.js';
 import adminRoutes from './routes/admin.js';
 import apcsRoutes from './routes/apcs.js';
+import backupRoutes from './routes/backup.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -81,6 +82,8 @@ app.use('/api/auth', rateLimit({ windowMs: 60_000, max: 20, message: '登入嘗�
 app.use('/api/exam', rateLimit({ windowMs: 60_000, max: 30 }), examRoutes);
 app.use('/api/admin', rateLimit({ windowMs: 60_000, max: 120 }), adminRoutes);
 app.use('/api/apcs', rateLimit({ windowMs: 60_000, max: 20, message: '教材載入太頻繁，請稍候再試' }), apcsRoutes);
+// 備份由排程呼叫，走固定權杖而非 Google 登入；沒設 BACKUP_TOKEN 時一律 404
+app.use('/api/backup', rateLimit({ windowMs: 60_000, max: 6 }), backupRoutes);
 
 // 回傳目前跑的是哪一版，部署後用它確認新版真的上線了（手動部署曾經點擊落空而沒人發現）。
 // RENDER_GIT_COMMIT 由 Render 自動注入；本機跑沒有這個變數，回 'dev'。
