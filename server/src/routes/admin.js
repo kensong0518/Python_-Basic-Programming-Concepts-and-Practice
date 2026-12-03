@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { getPool } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { buildExam } from '../bank.js';
+import { csvRow, BOM } from '../csv.js';
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -43,25 +44,41 @@ router.get('/schools', async (req, res) => {
   })));
 });
 
+/**
+ * 審核類的更新共用的收尾。
+ *
+ * 不能只看 affectedRows：MySQL 的 affectedRows 算的是「真的被改到的列」，
+ * 一位本來就待審的學生再按一次「重設為待審」，欄位值完全沒變，affectedRows 會是 0，
+ * 但人是存在的。所以 0 的時候要再查一次，確定是「查無此人」才回 404。
+ */
+async function doneOrMissing(pool, res, affectedRows, id) {
+  if (affectedRows) return res.json({ ok: true });
+  const [rows] = await pool.query("SELECT id FROM users WHERE id = ? AND role = 'student'", [id]);
+  if (!rows.length) return res.status(404).json({ error: '找不到這位學生，或對象不是學生帳號' });
+  res.json({ ok: true, unchanged: true });   // 人在，只是狀態本來就是這樣
+}
+
 // 審核：approve / reject
 router.post('/students/:id/approve', async (req, res) => {
   const pool = getPool();
-  await pool.query(
+  const [r] = await pool.query(
     `UPDATE users SET approval_status = 'approved', approved_at = NOW(), approved_by = ?
      WHERE id = ? AND role = 'student'`,
     [req.user.id, req.params.id]
   );
-  res.json({ ok: true });
+  // 原本不論如何都回 ok:true，後台會顯示「已核准」，但資料庫可能根本沒動
+  //（id 不存在，或對象不是學生），老師按完看不出差別。
+  return doneOrMissing(pool, res, r.affectedRows, req.params.id);
 });
 
 router.post('/students/:id/reject', async (req, res) => {
   const pool = getPool();
-  await pool.query(
+  const [r] = await pool.query(
     `UPDATE users SET approval_status = 'rejected', approved_at = NOW(), approved_by = ?
      WHERE id = ? AND role = 'student'`,
     [req.user.id, req.params.id]
   );
-  res.json({ ok: true });
+  return doneOrMissing(pool, res, r.affectedRows, req.params.id);
 });
 
 // 批次審核：一次通過或拒絕多位學生（例如同一所學校整批處理）
@@ -82,12 +99,12 @@ router.post('/students/batch', async (req, res) => {
 // 回到待審核狀態（若誤按核准/拒絕想復原）
 router.post('/students/:id/reset', async (req, res) => {
   const pool = getPool();
-  await pool.query(
+  const [r] = await pool.query(
     `UPDATE users SET approval_status = 'pending', approved_at = NULL, approved_by = NULL
      WHERE id = ? AND role = 'student'`,
     [req.params.id]
   );
-  res.json({ ok: true });
+  return doneOrMissing(pool, res, r.affectedRows, req.params.id);
 });
 
 // 所有學生成績（admin 專用總覽）
@@ -347,17 +364,14 @@ router.get('/scores.csv', async (req, res) => {
      ORDER BY e.submitted_at DESC LIMIT 5000`
   );
 
-  const esc = v => {
-    if (v === null || v === undefined) return '';
-    const s = String(v);
-    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  };
   const header = ['姓名', '學校', '班級', 'Email', '語言', '章節', '題數', '答對數', '分數', '用時(秒)', '繳交時間'];
   const lines = [header.join(',')];
   for (const r of rows) {
-    lines.push([r.name, r.school ?? '', r.class_name ?? '', r.email, r.lang, r.chapter ?? '混合', r.total_questions, r.correct_count, r.score, r.duration_sec ?? '', r.submitted_at.toISOString?.() ?? r.submitted_at].map(esc).join(','));
+    lines.push(csvRow([r.name, r.school ?? '', r.class_name ?? '', r.email, r.lang, r.chapter ?? '混合',
+      r.total_questions, r.correct_count, r.score, r.duration_sec ?? '',
+      r.submitted_at.toISOString?.() ?? r.submitted_at]));
   }
-  const csv = '﻿' + lines.join('\r\n'); // BOM 讓 Excel 正確顯示中文
+  const csv = BOM + lines.join('\r\n'); // BOM 讓 Excel 正確顯示中文
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="scores.csv"');

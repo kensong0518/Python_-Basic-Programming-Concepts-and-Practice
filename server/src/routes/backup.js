@@ -1,5 +1,6 @@
 import express from 'express';
 import { getPool } from '../db.js';
+import { csvRow, BOM } from '../csv.js';
 
 /**
  * 備份端點：排程沒有瀏覽器可以做 Google 登入，所以改用固定權杖。
@@ -24,13 +25,9 @@ router.use((req, res, next) => {
 });
 
 const csv = rows => {
-  if (!rows.length) return '﻿(沒有資料)\r\n';
+  if (!rows.length) return BOM + '(沒有資料)\r\n';
   const cols = Object.keys(rows[0]);
-  const esc = v => {
-    const s = v == null ? '' : (v instanceof Date ? v.toISOString() : String(v));
-    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-  };
-  return '﻿' + [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\r\n') + '\r\n';
+  return BOM + [cols.join(','), ...rows.map(r => csvRow(cols.map(c => r[c])))].join('\r\n') + '\r\n';
 };
 
 const send = (res, name, rows) => {
