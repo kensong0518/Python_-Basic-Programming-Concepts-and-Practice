@@ -2540,7 +2540,7 @@ async function loadApcsContent(){
 /* ============ 管理後台 ============ */
 /* 三個分頁各管一件事：① 審核申請（待審）② 學生名單（已審）③ 成績紀錄 */
 function adminTab(name){
-  ['pending','list','scores','reports','paper'].forEach(n => {
+  ['pending','list','scores','reports','qtypes','paper'].forEach(n => {
     // 老師出考卷只從上方導覽列進入，後台沒有它的分頁按鈕，所以要容許按鈕不存在
     const tab = document.getElementById('admin-tab-'+n);
     if(tab) tab.classList.toggle('on', n===name);
@@ -2551,7 +2551,72 @@ function adminTab(name){
   if(name==='list'){ loadAdminSchools(); loadAdminStudents(); }
   if(name==='scores') loadAdminScores();
   if(name==='reports') loadAdminReports();
+  if(name==='qtypes') loadQTypes();
   if(name==='paper') initPaperTab();
+}
+
+/* ⑤ 題型總覽：這套題庫涵蓋哪些題型、學生實際抽到的卷長什麼樣 */
+async function loadQTypes(){
+  const box = document.getElementById('qtypes-box');
+  box.innerHTML = '載入中…';
+  try{
+    const d = await apiFetch('/api/admin/qtypes');
+    const bar = (pct, color) =>
+      `<div style="background:#eee;border-radius:4px;height:8px;overflow:hidden">
+         <div style="width:${Math.max(1, pct)}%;height:100%;background:${color}"></div></div>`;
+    const table = (rows, color) => rows.map(t => `
+      <div style="display:grid;grid-template-columns:8em 1fr 4.5em 4em;gap:8px;align-items:center;margin:6px 0">
+        <div style="font-weight:600;font-size:13px">${escapeHtml(t.name)}</div>
+        ${bar(t.pct, color)}
+        <div style="font-size:12px;color:var(--dim);text-align:right">${t.count} 題</div>
+        <div style="font-size:13px;font-weight:700;text-align:right">${t.pct}%</div>
+      </div>`).join('');
+
+    box.innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 4px">學生實際抽到的卷</h3>
+        <p style="color:var(--dim);font-size:13px;margin:0 0 12px">
+          實際出 ${Math.round(d.實際出卷.樣本數/25)} 份卷（${d.實際出卷.樣本數} 題）統計而來。
+          其中人工題庫佔 <b>${d.實際出卷.人工題庫佔比}%</b>，其餘由產生器即時生成。
+        </p>
+        ${table(d.實際出卷.分布, 'var(--green)')}
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 4px">人工題庫的組成</h3>
+        <p style="color:var(--dim);font-size:13px;margin:0 0 12px">
+          共 ${d.題庫總數} 題。這是題庫本身的分布，與上面不同是正常的——
+          產生器偏重追程式碼，混進來之後會把比例往那邊拉。
+        </p>
+        ${table(d.題庫分布, 'var(--blue)')}
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h3 style="margin:0 0 10px">各章節前幾大題型</h3>
+        ${Object.entries(d.各章節).map(([ch, rows]) => `
+          <div style="margin-bottom:10px">
+            <div style="font-weight:700;font-size:13px;margin-bottom:4px">第 ${ch} 章</div>
+            <div style="font-size:12px;color:var(--dim)">
+              ${rows.map(t => `${escapeHtml(t.name)} ${t.pct}%`).join('　·　')}
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px">題型說明</h3>
+        ${d.題型清單.map(t => `
+          <div style="margin:6px 0;font-size:13px">
+            <b>${escapeHtml(t.name)}</b>
+            <span style="color:var(--dim)">—— ${escapeHtml(t.desc)}</span>
+          </div>`).join('')}
+        <p style="color:var(--muted);font-size:12px;margin:12px 0 0;line-height:1.6">
+          題型是比對題幹關鍵字歸類的，不是逐題人工標註，所以是概覽用的估計值。
+          歸不進上列任一類的會計入「其他」。
+        </p>
+      </div>`;
+  }catch(e){
+    box.innerHTML = `<p style="color:var(--red)">載入失敗：${escapeHtml(e.message)}</p>`;
+  }
 }
 
 /* ④ 題目回報 */

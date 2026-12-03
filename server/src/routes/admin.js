@@ -5,6 +5,7 @@ import { requireAdmin } from '../auth.js';
 import { buildExam } from '../bank.js';
 import { csvRow, BOM } from '../csv.js';
 import { qbank2100 } from '../qbank.js';
+import { distribution, QTYPES } from '../qtypes.js';
 import { localStamp, excelDate } from '../localtime.js';
 
 const router = express.Router();
@@ -144,6 +145,50 @@ function pickReal({ lang, chapters, diffs, count }) {
     opts: q.opts, a: q.a, exp: q.exp ?? '', detailedExp: '', src: '真題',
   })) };
 }
+
+/**
+ * 題型總覽：這套系統涵蓋哪些題型、各佔多少，以及學生實際抽到的卷長什麼樣。
+ *
+ * 兩個數字要分開看：
+ *   題庫分布   = 人工題庫 2,235 題本身的組成
+ *   實際出卷   = 學生按下「開始測驗」真正會拿到的分布（人工題庫與產生器各半）
+ * 兩者不一樣是正常的——產生器偏重追程式碼，混進來之後會把比例往那邊拉。
+ *
+ * 實際出卷的部分要真的出幾份卷來統計，成本不低，所以存一份快取。
+ */
+let QTYPE_CACHE = null;
+router.get('/qtypes', (req, res) => {
+  const TTL = 10 * 60 * 1000;
+  if (QTYPE_CACHE && Date.now() - QTYPE_CACHE.at < TTL) return res.json(QTYPE_CACHE.data);
+
+  const bank = qbank2100();
+  const byChapter = {};
+  for (const ch of [...new Set(bank.map(q => q.ch))].sort((a, b) => a - b)) {
+    byChapter[ch] = distribution(bank.filter(q => q.ch === ch)).slice(0, 6);
+  }
+
+  // 實際抽幾份卷來看學生拿到什麼
+  const sample = [];
+  for (let i = 0; i < 8; i++) {
+    const r = buildExam({ lang: 'cpp', chapter: null, count: 25, diff: 2 });
+    if (r) sample.push(...r.qs);
+  }
+  const realCount = sample.filter(q => q.gen === 'real').length;
+
+  const data = {
+    題型清單: QTYPES.map(t => ({ name: t.name, desc: t.desc })),
+    題庫總數: bank.length,
+    題庫分布: distribution(bank),
+    各章節: byChapter,
+    實際出卷: {
+      樣本數: sample.length,
+      人工題庫佔比: sample.length ? Math.round(realCount / sample.length * 1000) / 10 : 0,
+      分布: distribution(sample),
+    },
+  };
+  QTYPE_CACHE = { at: Date.now(), data };
+  res.json(data);
+});
 
 /** 模板：用線上那套產生器即時生成，可以無限出卷 */
 function pickTpl({ lang, chapters, diffs, count }) {

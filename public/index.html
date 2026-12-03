@@ -212,6 +212,7 @@
         <button class="admin-tab" id="admin-tab-list" data-on="click" data-act="adminTab" data-args="[&quot;list&quot;]">② 學生名單</button>
         <button class="admin-tab" id="admin-tab-scores" data-on="click" data-act="adminTab" data-args="[&quot;scores&quot;]">③ 成績紀錄</button>
         <button class="admin-tab" id="admin-tab-reports" data-on="click" data-act="adminTab" data-args="[&quot;reports&quot;]">④ 題目回報<span class="cnt" id="admin-reports-count">0</span></button>
+        <button class="admin-tab" id="admin-tab-qtypes" data-on="click" data-act="adminTab" data-args="[&quot;qtypes&quot;]">⑤ 題型總覽</button>
       </div>
 
       <div class="admin-pane on" id="admin-pane-pending">
@@ -260,6 +261,9 @@
       <div class="admin-pane" id="admin-pane-reports">
         <p style="color:var(--dim);font-size:14px;margin:0 0 12px">學生或老師在作答時按「這題怪怪的」留下的紀錄。考卷還在時由伺服器直接取題目與正解，內容無法竄改。</p>
         <div id="reports-list">載入中…</div>
+      </div>
+      <div class="admin-pane" id="admin-pane-qtypes">
+        <div id="qtypes-box">載入中…</div>
       </div>
       <div class="admin-pane" id="admin-pane-paper">
         <div class="admin-note">出一份紙本練習卷，可直接列印、存成 PDF 或匯出 CSV，答案與解析可切換要不要印。這個功能只有管理員看得到。</div>

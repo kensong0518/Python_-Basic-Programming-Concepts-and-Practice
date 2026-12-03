@@ -232,3 +232,56 @@ test('時區：匯出整條路徑都用當地時間（跑真的路由）', async
     assert.match(res.headers.get('content-disposition'), /scores-2026-12-\d\d\.xlsx/);
   } finally { srv.close(); }
 });
+
+// ---------------------------------------------------------------- 題型總覽
+
+const { classify, distribution, QTYPES } = await import(path.join(ROOT, 'server/src/qtypes.js'));
+
+test('題型：分類規則不重疊得太離譜，大部分題目歸得了類', async () => {
+  const { qbank2100 } = await import(path.join(ROOT, 'server/src/qbank.js'));
+  const bank = qbank2100();
+  const other = bank.filter(q => classify(q) === 'other').length;
+  const pct = other / bank.length;
+  // 這是比對關鍵字的估計值，不要求完美，但「其他」過半就失去概覽的意義
+  assert.ok(pct < 0.2, `歸不了類的題目佔 ${(pct * 100).toFixed(1)}%，分類規則需要補`);
+  // 每一種宣告的題型都要真的抓得到題目，否則就是死規則
+  const hit = new Set(bank.map(classify));
+  const dead = QTYPES.filter(t => !hit.has(t.id)).map(t => t.name);
+  assert.deepEqual(dead, [], `這些題型一題都沒抓到：${dead.join('、')}`);
+});
+
+test('題型：排序在前的規則優先，「執行幾次」不會被當成「問輸出」', () => {
+  assert.equal(classify({ q: '下列程式中 i = i*3 共執行幾次？' }), 'count');
+  assert.equal(classify({ q: '下列程式輸出為何？' }), 'output');
+  assert.equal(classify({ q: '7×8 二維陣列每元素 2 bytes，A[0][0] = 280，求 A[3][5] 位址？' }), 'addr');
+  assert.equal(classify({ q: '氣泡排序的時間複雜度（最壞）？' }), 'big_o');
+  assert.equal(classify({ q: '下列程式執行後 sum 的值？' }), 'value');
+});
+
+test('題型：distribution 的百分比加起來接近 100', () => {
+  const qs = [{ q: '輸出為何？' }, { q: '執行幾次？' }, { q: 'sum 的值？' }, { q: '這是什麼東西' }];
+  const d = distribution(qs);
+  const sum = d.reduce((a, t) => a + t.pct, 0);
+  assert.ok(Math.abs(sum - 100) < 1.5, `百分比加總 ${sum}，偏離 100 太多`);
+  assert.equal(d.reduce((a, t) => a + t.count, 0), qs.length, '題數加總對不上');
+});
+
+test('題型總覽：端點回得出完整結構（跑真的路由）', async () => {
+  setPoolForTests({ query: async () => [[]] });
+  process.env.ADMIN_EMAILS = 't@x.com';
+  const adminRoutes = (await import(path.join(ROOT, 'server/src/routes/admin.js'))).default;
+  const app = express();
+  app.use((r, _s, n) => { r.user = { id: '1', email: 't@x.com', role: 'admin' }; n(); });
+  app.use('/api/admin', adminRoutes);
+  const srv = app.listen(0);
+  try {
+    const d = await fetch(`http://127.0.0.1:${srv.address().port}/api/admin/qtypes`).then(r => r.json());
+    assert.ok(d.題庫總數 > 2000, `題庫總數看起來不對：${d.題庫總數}`);
+    assert.ok(Array.isArray(d.題庫分布) && d.題庫分布.length >= 8, '題庫分布太少');
+    assert.ok(Object.keys(d.各章節).length >= 7, '章節數不足');
+    assert.ok(d.實際出卷.樣本數 >= 100, '實際出卷的樣本太小');
+    // 這是整件事的重點：學生的卷裡真的要有人工題庫的題目
+    assert.ok(d.實際出卷.人工題庫佔比 > 20,
+      `學生抽到的人工題庫只有 ${d.實際出卷.人工題庫佔比}%，混合沒有生效`);
+  } finally { srv.close(); }
+});
