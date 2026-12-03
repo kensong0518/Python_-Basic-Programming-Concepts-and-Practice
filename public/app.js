@@ -2405,6 +2405,10 @@ function applyAuthVisibility(){
   apcsTab.classList.toggle('hidden', !canSeeApcs);
   adminTab.classList.toggle('hidden', !(G.auth && G.auth.role === 'admin'));
   document.getElementById('nav-paper').classList.toggle('hidden', !(G.auth && G.auth.role === 'admin'));
+  // 意見回饋：登入且審核通過才看得到。未登入的人看到也送不出去（伺服器會擋），
+  // 不如不要顯示。
+  const fab = document.getElementById('fb-fab');
+  if(fab) fab.classList.toggle('hidden', !canSeeApcs);
 }
 
 function save(){ try{ localStorage.setItem(SK, JSON.stringify({exams:G.exams, lang:G.lang, diff:G.diff})); }catch(e){} }
@@ -2540,7 +2544,7 @@ async function loadApcsContent(){
 /* ============ 管理後台 ============ */
 /* 三個分頁各管一件事：① 審核申請（待審）② 學生名單（已審）③ 成績紀錄 */
 function adminTab(name){
-  ['pending','list','scores','reports','qtypes','paper'].forEach(n => {
+  ['pending','list','scores','reports','qtypes','feedback','paper'].forEach(n => {
     // 老師出考卷只從上方導覽列進入，後台沒有它的分頁按鈕，所以要容許按鈕不存在
     const tab = document.getElementById('admin-tab-'+n);
     if(tab) tab.classList.toggle('on', n===name);
@@ -2552,7 +2556,58 @@ function adminTab(name){
   if(name==='scores') loadAdminScores();
   if(name==='reports') loadAdminReports();
   if(name==='qtypes') loadQTypes();
+  if(name==='feedback') loadAdminFeedback();
   if(name==='paper') initPaperTab();
+}
+
+/* ⑥ 學生意見回饋 */
+const FB_KIND_LABEL = { bug:'🐞 功能壞掉', question:'❓ 題目疑問', suggestion:'💡 建議', other:'其他' };
+
+async function loadAdminFeedback(){
+  const box = document.getElementById('feedback-list');
+  box.innerHTML = '載入中…';
+  try{
+    const rows = await apiFetch('/api/admin/feedback');
+    const open = rows.filter(r => !r.resolved).length;
+    document.getElementById('admin-feedback-count').textContent = String(open);
+    if(!rows.length){
+      box.innerHTML = '<p style="color:var(--dim)">目前沒有任何意見回饋。</p>'; return;
+    }
+    box.innerHTML = rows.map(r => `
+      <div class="card" style="margin-bottom:10px;${r.resolved ? 'opacity:.55' : ''}">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline">
+          <div style="font-weight:700;font-size:13px">
+            ${escapeHtml(FB_KIND_LABEL[r.kind] || r.kind)}
+            <span style="color:var(--dim);font-weight:400">
+              ${escapeHtml(r.name || '')}${r.school ? '（' + escapeHtml(r.school) + (r.class_name ? ' ' + escapeHtml(r.class_name) : '') + '）' : ''}
+            </span>
+          </div>
+          <div style="font-size:12px;color:var(--muted)">
+            ${new Date(r.created_at).toLocaleString('zh-TW')}${r.page ? '　·　' + escapeHtml(r.page) : ''}
+          </div>
+        </div>
+        <div style="margin:8px 0;white-space:pre-wrap;font-size:14px;line-height:1.6">${escapeHtml(r.message)}</div>
+        ${r.has_shot ? `<a href="/api/admin/feedback/${r.id}/shot" target="_blank" rel="noopener">
+             <img src="/api/admin/feedback/${r.id}/shot" alt="學生附的截圖"
+                  style="max-width:100%;max-height:300px;border:1px solid var(--line);border-radius:8px">
+           </a>` : ''}
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          ${r.resolved
+            ? '<span style="font-size:12px;color:var(--green);font-weight:700">已處理</span>'
+            : `<button class="btn-xs approve" data-on="click" data-act="resolveFeedback" data-args='[${r.id}]'>標記為已處理</button>`}
+          <span style="font-size:11px;color:var(--muted)" title="${escapeHtml(r.ua || '')}">${escapeHtml((r.ua || '').slice(0, 48))}</span>
+        </div>
+      </div>`).join('');
+  }catch(e){
+    box.innerHTML = `<p style="color:var(--red)">載入失敗：${escapeHtml(e.message)}</p>`;
+  }
+}
+
+async function resolveFeedback(id){
+  try{
+    await apiFetch('/api/admin/feedback/' + id + '/resolve', { method:'POST' });
+    loadAdminFeedback();
+  }catch(e){ toast('標記失敗：' + e.message); }
 }
 
 /* ⑤ 題型總覽：這套題庫涵蓋哪些題型、學生實際抽到的卷長什麼樣 */
@@ -4214,7 +4269,145 @@ function adminBatchFromEl(el, action, n){
   adminBatch(el.dataset.ids, action, n);
 }
 
+
+/* ===================== 意見回饋 ===================== */
+
+let _fbKind = 'bug';
+let _fbShot = null;      // 壓縮後的 data URL，沒附圖就是 null
+
+function openFeedback(){
+  _fbKind = 'bug'; _fbShot = null;
+  document.querySelectorAll('.fb-kind').forEach(b => b.classList.toggle('on', b.dataset.kind === 'bug'));
+  document.getElementById('fb-msg').value = '';
+  document.getElementById('fb-count').textContent = '0 / 2000';
+  document.getElementById('fb-preview').classList.add('hidden');
+  document.getElementById('fb-drop-hint').classList.remove('hidden');
+  document.getElementById('fb-shot-info').textContent = '';
+  document.getElementById('fb-result').textContent = '';
+  document.getElementById('fb-send').disabled = false;
+  document.getElementById('fb-modal').classList.remove('hidden');
+  document.getElementById('fb-msg').focus();
+}
+function closeFeedback(){ document.getElementById('fb-modal').classList.add('hidden'); }
+
+/* 點遮罩才關；點到視窗本身不關，否則打字選字會誤關 */
+function feedbackMaskClick(el, e){ if(e.target === el) closeFeedback(); }
+
+function pickFbKind(kind){
+  _fbKind = kind;
+  document.querySelectorAll('.fb-kind').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+}
+
+function pickFbFile(){ document.getElementById('fb-file').click(); }
+function onFbFile(el){ const f = el.files && el.files[0]; if(f) acceptShot(f); el.value = ''; }
+
+/**
+ * 把截圖縮小、壓到伺服器收得下的大小。
+ * 伺服器上限 400KB，base64 會膨脹約 1/3，所以這裡抓 520000 個字元。
+ * 先試 WebP：螢幕截圖是大片純色加文字，WebP 比 JPEG 小很多而且文字不會糊；
+ * 瀏覽器不支援才退回 JPEG。
+ */
+async function shrinkShot(file){
+  const MAX_EDGE = 1600, MAX_CHARS = 520000;
+  let w, h, draw;
+  if(typeof createImageBitmap === 'function'){
+    const bmp = await createImageBitmap(file);
+    w = bmp.width; h = bmp.height; draw = cx => cx.drawImage(bmp, 0, 0, cvW, cvH);
+  } else {
+    const img = await new Promise((ok, no) => {
+      const i = new Image(); i.onload = () => ok(i); i.onerror = no;
+      i.src = URL.createObjectURL(file);
+    });
+    w = img.naturalWidth; h = img.naturalHeight; draw = cx => cx.drawImage(img, 0, 0, cvW, cvH);
+  }
+  const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+  var cvW = Math.max(1, Math.round(w * scale)), cvH = Math.max(1, Math.round(h * scale));
+  const cv = document.createElement('canvas');
+  cv.width = cvW; cv.height = cvH;
+  draw(cv.getContext('2d'));
+
+  for(const q of [0.9, 0.8, 0.7, 0.6, 0.5]){
+    const url = cv.toDataURL('image/webp', q);
+    if(url.startsWith('data:image/webp') && url.length <= MAX_CHARS) return url;
+  }
+  for(const q of [0.85, 0.7, 0.55, 0.4, 0.3]){
+    const url = cv.toDataURL('image/jpeg', q);
+    if(url.length <= MAX_CHARS) return url;
+  }
+  return null;
+}
+
+async function acceptShot(file){
+  const info = document.getElementById('fb-shot-info');
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){
+    info.textContent = '只收 PNG、JPG、WebP 的圖片'; return;
+  }
+  info.textContent = '處理中…';
+  try{
+    const url = await shrinkShot(file);
+    if(!url){ info.textContent = '這張圖壓不下來，請截小一點的範圍再試'; return; }
+    _fbShot = url;
+    const img = document.getElementById('fb-preview');
+    img.src = url; img.classList.remove('hidden');
+    document.getElementById('fb-drop-hint').classList.add('hidden');
+    info.textContent = `已附上截圖（約 ${Math.round(url.length * 0.75 / 1024)} KB），再貼一次可以換圖`;
+  }catch(e){
+    info.textContent = '讀不到這張圖：' + e.message;
+  }
+}
+
+async function sendFeedback(){
+  const msg = document.getElementById('fb-msg').value.trim();
+  const out = document.getElementById('fb-result');
+  if(msg.length < 4){ out.textContent = '請多寫一點，至少四個字'; return; }
+  const btn = document.getElementById('fb-send');
+  btn.disabled = true; out.textContent = '送出中…';
+  try{
+    await apiFetch('/api/feedback', { method:'POST', body: JSON.stringify({
+      kind: _fbKind, message: msg, shot: _fbShot,
+      // 讓老師知道是在哪一頁遇到的
+      page: (document.querySelector('.page.on') || {}).id || null,
+    })});
+    closeFeedback();
+    toast('已送出，謝謝你的回饋！');
+  }catch(e){
+    out.textContent = '送出失敗：' + e.message;
+    btn.disabled = false;
+  }
+}
+
+/* 貼上與拖放：視窗開著的時候才接管，不要干擾平常的複製貼上 */
+document.addEventListener('paste', e => {
+  const modal = document.getElementById('fb-modal');
+  if(!modal || modal.classList.contains('hidden')) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if(!item) return;
+  e.preventDefault();
+  const f = item.getAsFile();
+  if(f) acceptShot(f);
+});
+for(const type of ['dragover','dragleave','drop']){
+  document.addEventListener(type, e => {
+    const drop = document.getElementById('fb-drop');
+    const modal = document.getElementById('fb-modal');
+    if(!drop || !modal || modal.classList.contains('hidden')) return;
+    if(!drop.contains(e.target) && e.target !== drop) return;
+    e.preventDefault();
+    drop.classList.toggle('over', type === 'dragover');
+    if(type === 'drop'){
+      const f = e.dataTransfer?.files?.[0];
+      if(f) acceptShot(f);
+    }
+  });
+}
+document.addEventListener('input', e => {
+  if(e.target && e.target.id === 'fb-msg')
+    document.getElementById('fb-count').textContent = `${e.target.value.length} / 2000`;
+});
+
 const ACTIONS = {
+  resolveFeedback,
+  openFeedback, closeFeedback, feedbackMaskClick, pickFbKind, pickFbFile, onFbFile, sendFeedback,
   submitProfile, enterAfterAuth, doLogout, navTo, resumeExam, discardExam,
   pickLang, pickDiff, startExam, askSubmit, examNav, submitExam,
   closeSubmitConfirm, adminTab, loadAdminStudents, onStudentFilterKey,

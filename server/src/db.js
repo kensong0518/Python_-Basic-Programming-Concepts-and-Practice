@@ -53,6 +53,7 @@ export async function runMigrations() {
   await dropColumn('groq_key_enc');   // 已移除 AI 出題功能，連同存過的金鑰一併刪除
   await createExamSessions();
   await createQuestionReports();
+  await createFeedback();
   await createPapers();
   startRetentionSweep();
 }
@@ -90,8 +91,15 @@ function startRetentionSweep() {
       const [a] = await db.query('DELETE FROM apcs_access_log WHERE accessed_at < NOW() - INTERVAL 180 DAY');
       const [b] = await db.query('DELETE FROM question_reports WHERE resolved = 1 AND created_at < NOW() - INTERVAL 90 DAY');
       const [c] = await db.query('DELETE FROM papers WHERE created_at < NOW() - INTERVAL 365 DAY');
-      if (a.affectedRows || b.affectedRows || c.affectedRows)
-        console.log(`[retention] 清掉教材紀錄 ${a.affectedRows} 筆、已處理回報 ${b.affectedRows} 筆、過期考卷 ${c.affectedRows} 份`);
+      // 截圖是這幾張表裡唯一會長大的東西。已處理的意見過 30 天先把圖清掉
+      // （文字留著，日後還查得到發生過什麼），整筆過 90 天才刪。
+      const [d] = await db.query(
+        'UPDATE feedback SET shot = NULL, shot_mime = NULL ' +
+        'WHERE resolved = 1 AND shot IS NOT NULL AND created_at < NOW() - INTERVAL 30 DAY');
+      const [e] = await db.query('DELETE FROM feedback WHERE resolved = 1 AND created_at < NOW() - INTERVAL 90 DAY');
+      if (a.affectedRows || b.affectedRows || c.affectedRows || d.affectedRows || e.affectedRows)
+        console.log(`[retention] 清掉教材紀錄 ${a.affectedRows} 筆、已處理回報 ${b.affectedRows} 筆、` +
+          `過期考卷 ${c.affectedRows} 份、意見截圖 ${d.affectedRows} 張、過期意見 ${e.affectedRows} 筆`);
     } catch (err) {
       console.error('[retention] 清理失敗，下次再試：', err.message);
     }
@@ -144,6 +152,38 @@ async function createQuestionReports() {
     console.log('[migrate] 已確認 question_reports 資料表存在');
   } catch (err) {
     console.error('[migrate] 建立 question_reports 失敗，APP 仍會繼續啟動：', err.message);
+  }
+}
+
+/**
+ * 學生的意見回饋，可以附一張截圖。
+ *
+ * 跟 question_reports 分開：那張表是「某一題有問題」，綁著題目內容與產生器編號；
+ * 這張是「用起來有狀況」——畫面壞掉、操作卡住、建議，不一定跟題目有關。
+ *
+ * 截圖存 MEDIUMBLOB。TiDB 免費方案只有 5 GiB，寫滿會直接拒絕連線，所以
+ * 伺服器端把單張壓在 400KB 以內，並在清理排程裡先砍圖、後砍整筆（見下方）。
+ */
+async function createFeedback() {
+  try {
+    await getPool().query(`
+      CREATE TABLE IF NOT EXISTS feedback (
+        id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+        user_id    BIGINT NOT NULL,
+        kind       VARCHAR(16)  NOT NULL,
+        message    VARCHAR(2000) NOT NULL,
+        page       VARCHAR(64)  NULL,
+        ua         VARCHAR(255) NULL,
+        shot_mime  VARCHAR(32)  NULL,
+        shot       MEDIUMBLOB   NULL,
+        resolved   TINYINT(1) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_created (created_at),
+        KEY idx_resolved (resolved)
+      )`);
+    console.log('[migrate] 已確認 feedback 資料表存在');
+  } catch (err) {
+    console.error('[migrate] 建立 feedback 失敗，APP 仍會繼續啟動：', err.message);
   }
 }
 

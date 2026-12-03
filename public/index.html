@@ -213,6 +213,7 @@
         <button class="admin-tab" id="admin-tab-scores" data-on="click" data-act="adminTab" data-args="[&quot;scores&quot;]">③ 成績紀錄</button>
         <button class="admin-tab" id="admin-tab-reports" data-on="click" data-act="adminTab" data-args="[&quot;reports&quot;]">④ 題目回報<span class="cnt" id="admin-reports-count">0</span></button>
         <button class="admin-tab" id="admin-tab-qtypes" data-on="click" data-act="adminTab" data-args="[&quot;qtypes&quot;]">⑤ 題型總覽</button>
+        <button class="admin-tab" id="admin-tab-feedback" data-on="click" data-act="adminTab" data-args="[&quot;feedback&quot;]">⑥ 意見回饋<span class="cnt" id="admin-feedback-count">0</span></button>
       </div>
 
       <div class="admin-pane on" id="admin-pane-pending">
@@ -261,6 +262,9 @@
       <div class="admin-pane" id="admin-pane-reports">
         <p style="color:var(--dim);font-size:14px;margin:0 0 12px">學生或老師在作答時按「這題怪怪的」留下的紀錄。考卷還在時由伺服器直接取題目與正解，內容無法竄改。</p>
         <div id="reports-list">載入中…</div>
+      </div>
+      <div class="admin-pane" id="admin-pane-feedback">
+        <div id="feedback-list">載入中…</div>
       </div>
       <div class="admin-pane" id="admin-pane-qtypes">
         <div id="qtypes-box">載入中…</div>
@@ -338,6 +342,52 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+
+<!-- 意見回饋：只有登入且審核通過的人看得到，由 applyAuthVisibility 控制 -->
+<button id="fb-fab" class="hidden" title="意見回饋" data-on="click" data-act="openFeedback">💬 意見回饋</button>
+
+<div id="fb-modal" class="fb-mask hidden" data-on="click" data-act="feedbackMaskClick" data-needs-el="1">
+  <div class="fb-box" id="fb-box">
+    <h3 style="margin:0 0 4px">意見回饋</h3>
+    <p style="color:var(--dim);font-size:13px;margin:0 0 14px">
+      遇到問題、覺得哪裡怪怪的、或有建議都可以寫。附一張截圖會更好找原因。
+    </p>
+
+    <label class="fb-label">這是什麼狀況？</label>
+    <div id="fb-kinds" class="fb-kinds">
+      <button type="button" class="fb-kind on" data-kind="bug"        data-on="click" data-act="pickFbKind" data-args="[&quot;bug&quot;]">🐞 畫面或功能壞掉</button>
+      <button type="button" class="fb-kind"    data-kind="question"   data-on="click" data-act="pickFbKind" data-args="[&quot;question&quot;]">❓ 題目有疑問</button>
+      <button type="button" class="fb-kind"    data-kind="suggestion" data-on="click" data-act="pickFbKind" data-args="[&quot;suggestion&quot;]">💡 建議</button>
+      <button type="button" class="fb-kind"    data-kind="other"      data-on="click" data-act="pickFbKind" data-args="[&quot;other&quot;]">其他</button>
+    </div>
+
+    <label class="fb-label" for="fb-msg">說明<span style="color:var(--red)">＊</span></label>
+    <textarea id="fb-msg" rows="4" maxlength="2000"
+      placeholder="例：按「下一題」沒有反應，重新整理之後作答也不見了"></textarea>
+    <div id="fb-count" class="fb-hint">0 / 2000</div>
+
+    <label class="fb-label">截圖（可不附）</label>
+    <div id="fb-drop" class="fb-drop" data-on="click" data-act="pickFbFile">
+      <div id="fb-drop-hint">
+        <div style="font-size:26px;line-height:1">🖼</div>
+        <div style="font-weight:600;margin-top:4px">點這裡選圖，或直接按 Ctrl+V 貼上</div>
+        <div class="fb-hint" style="margin-top:4px">
+          Windows 按 Win + Shift + S 截圖後回來貼上；手機可以選相簿裡的截圖
+        </div>
+      </div>
+      <img id="fb-preview" class="hidden" alt="截圖預覽">
+    </div>
+    <input type="file" id="fb-file" accept="image/png,image/jpeg,image/webp" class="hidden"
+           data-on="change" data-act="onFbFile" data-needs-el="1">
+    <div id="fb-shot-info" class="fb-hint"></div>
+
+    <div class="fb-actions">
+      <button class="btn btn-outline" data-on="click" data-act="closeFeedback">取消</button>
+      <button class="btn" id="fb-send" data-on="click" data-act="sendFeedback">送出</button>
+    </div>
+    <div id="fb-result" class="fb-hint"></div>
+  </div>
+</div>
 
 <script id="bank-core" src="/app.js"></script>
 

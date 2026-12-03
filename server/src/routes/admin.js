@@ -146,6 +146,43 @@ function pickReal({ lang, chapters, diffs, count }) {
   })) };
 }
 
+/* ===== 學生意見回饋 ===== */
+
+router.get('/feedback', async (req, res) => {
+  // 不撈 shot 本身，只回「有沒有圖」。一次列出幾十筆、每筆夾一張圖會很慢，
+  // 圖另外用 /feedback/:id/shot 取。
+  const [rows] = await getPool().query(`
+    SELECT f.id, f.kind, f.message, f.page, f.ua, f.resolved, f.created_at,
+           (f.shot IS NOT NULL) AS has_shot,
+           u.name, u.email, u.school, u.class_name
+    FROM feedback f JOIN users u ON u.id = f.user_id
+    ORDER BY f.resolved ASC, f.created_at DESC
+    LIMIT 200`);
+  res.json(rows);
+});
+
+router.get('/feedback/:id/shot', async (req, res) => {
+  const [rows] = await getPool().query('SELECT shot, shot_mime FROM feedback WHERE id = ?', [req.params.id]);
+  const r = rows[0];
+  if (!r || !r.shot) return res.status(404).send('沒有截圖');
+  // 只送回當初存進去時驗證過的三種型別，並且明確禁止瀏覽器自行猜測型別
+  const mime = ['image/png', 'image/jpeg', 'image/webp'].includes(r.shot_mime) ? r.shot_mime : 'application/octet-stream';
+  res.set('Content-Type', mime);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Disposition', 'inline');
+  res.set('Cache-Control', 'private, max-age=600');
+  res.send(r.shot);
+});
+
+router.post('/feedback/:id/resolve', async (req, res) => {
+  const [r] = await getPool().query('UPDATE feedback SET resolved = 1 WHERE id = ?', [req.params.id]);
+  if (!r.affectedRows) {
+    const [chk] = await getPool().query('SELECT id FROM feedback WHERE id = ?', [req.params.id]);
+    if (!chk.length) return res.status(404).json({ error: '找不到這筆意見' });
+  }
+  res.json({ ok: true });
+});
+
 /**
  * 題型總覽：這套系統涵蓋哪些題型、各佔多少，以及學生實際抽到的卷長什麼樣。
  *

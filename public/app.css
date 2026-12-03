@@ -382,3 +382,40 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
   .user-avatar{display:none}
   .u-name{max-width:5em}
 }
+
+/* ===== 意見回饋 ===== */
+#fb-fab{position:fixed;right:16px;bottom:16px;z-index:500;border:none;cursor:pointer;
+  background:var(--green);color:#fff;font-weight:700;font-size:13px;
+  padding:11px 16px;border-radius:24px;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+#fb-fab:hover{filter:brightness(1.08)}
+.fb-mask{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.45);
+  display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.fb-box{background:#fff;border-radius:14px;padding:20px;max-width:520px;width:100%;
+  max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.fb-label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+.fb-kinds{display:flex;flex-wrap:wrap;gap:6px}
+.fb-kind{border:1px solid var(--line);background:#fff;border-radius:18px;
+  padding:7px 12px;font-size:13px;cursor:pointer}
+.fb-kind.on{background:var(--greenll);border-color:var(--green);color:var(--green);font-weight:700}
+#fb-msg{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;
+  font-size:14px;font-family:inherit;resize:vertical;box-sizing:border-box}
+.fb-hint{font-size:12px;color:var(--muted);margin-top:4px}
+.fb-drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;
+  cursor:pointer;background:#fafafa}
+.fb-drop.over{border-color:var(--green);background:var(--greenll)}
+#fb-preview{max-width:100%;max-height:260px;border-radius:8px;display:block;margin:0 auto}
+/* 黏在視窗底部：附了截圖之後內容會變長，送出鈕不能被推到摺線下面。
+   與其逐像素調整預覽圖高度，不如讓它永遠在那裡。 */
+.fb-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;
+  position:sticky;bottom:-20px;background:#fff;padding:12px 0 0;
+  box-shadow:0 -10px 12px -10px rgba(0,0,0,.12)}
+
+/* 手機：視窗佔滿一點，浮動鈕讓開底部的操作列 */
+@media(max-width:700px){
+  #fb-fab{right:12px;bottom:12px;padding:10px 14px;font-size:12px}
+  .fb-box{padding:16px;border-radius:12px}
+  .fb-kind{font-size:12px;padding:8px 11px}
+  #fb-preview{max-height:170px}
+  .fb-drop{padding:12px}
+  .fb-actions{bottom:-16px}
+}

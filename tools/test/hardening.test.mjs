@@ -285,3 +285,75 @@ test('題型總覽：端點回得出完整結構（跑真的路由）', async ()
       `學生抽到的人工題庫只有 ${d.實際出卷.人工題庫佔比}%，混合沒有生效`);
   } finally { srv.close(); }
 });
+
+// ------------------------------------------------------------ 學生意見回饋
+
+/** 一張真的 1×1 PNG */
+const TINY_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ' +
+  'AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+async function feedbackServer() {
+  const saved = [];
+  setPoolForTests({ query: async (sql, p) => {
+    if (/INSERT INTO feedback/.test(sql)) { saved.push(p); return [{ insertId: 1 }]; }
+    return [[]];
+  } });
+  const routes = (await import(path.join(ROOT, 'server/src/routes/feedback.js'))).default;
+  const app = express();
+  app.use(express.json({ limit: '1mb' }));
+  app.use((r, _s, n) => { r.user = { id: '1', email: 's@x.com', role: 'student', approval_status: 'approved' }; n(); });
+  app.use('/api/feedback', routes);
+  const srv = app.listen(0);
+  const post = body => fetch(`http://127.0.0.1:${srv.address().port}/api/feedback`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then(async r => ({ status: r.status, body: await r.json() }));
+  return { srv, post, saved };
+}
+
+test('意見回饋：文字與截圖都收得下', async () => {
+  const { srv, post, saved } = await feedbackServer();
+  try {
+    assert.equal((await post({ kind: 'bug', message: '按下一題沒有反應' })).status, 200);
+    assert.equal((await post({ kind: 'bug', message: '畫面破掉了', shot: TINY_PNG })).status, 200);
+    assert.equal(saved.length, 2);
+    assert.equal(saved[1][5], 'image/png', '存進去的圖片型別不對');
+    assert.ok(Buffer.isBuffer(saved[1][6]) && saved[1][6].length > 0, '圖片沒有存成 Buffer');
+  } finally { srv.close(); }
+});
+
+test('意見回饋：宣告是圖片、內容其實是 HTML 的檔案要擋下來', async () => {
+  // 只看前端宣告的 MIME 是不夠的，那是可以亂填的。若放進來又原樣送回瀏覽器，
+  // 等於在自己的網域上託管別人寫的一頁。所以要用檔頭位元組判斷。
+  const { srv, post, saved } = await feedbackServer();
+  try {
+    const evil = 'data:image/png;base64,' +
+      Buffer.from('<html><script>alert(document.cookie)</script></html>').toString('base64');
+    const r = await post({ kind: 'bug', message: '這是一個偽裝成圖片的檔案', shot: evil });
+    assert.equal(r.status, 400, '假圖片被收下了');
+    assert.equal(saved.length, 0, '假圖片竟然寫進資料庫');
+  } finally { srv.close(); }
+});
+
+test('意見回饋：太大的圖、外部網址、空訊息都要擋', async () => {
+  const { srv, post, saved } = await feedbackServer();
+  try {
+    assert.equal((await post({ kind: 'bug', message: '圖片過大的測試',
+      shot: 'data:image/png;base64,' + Buffer.alloc(500 * 1024).toString('base64') })).status, 400, '超過上限的圖被收下了');
+    assert.equal((await post({ kind: 'bug', message: '外部網址的測試',
+      shot: 'https://evil.example/x.png' })).status, 400, '外部網址被當成截圖收下了');
+    assert.equal((await post({ kind: 'bug', message: '壞' })).status, 400, '太短的訊息被收下了');
+    assert.equal((await post({ kind: 'bug', message: '   ' })).status, 400, '空白訊息被收下了');
+    assert.equal(saved.length, 0);
+  } finally { srv.close(); }
+});
+
+test('意見回饋：分類與長度會被收斂，不信任前端送的值', async () => {
+  const { srv, post, saved } = await feedbackServer();
+  try {
+    await post({ kind: '<script>', message: '分類亂填的測試' });
+    assert.equal(saved[0][1], 'other', '未知的分類應該收斂成 other');
+    await post({ kind: 'bug', message: 'x'.repeat(5000), page: 'y'.repeat(300) });
+    assert.ok(saved[1][2].length <= 2000, `訊息沒有截斷，長度 ${saved[1][2].length}`);
+    assert.ok((saved[1][3] || '').length <= 64, '頁面欄位沒有截斷');
+  } finally { srv.close(); }
+});
