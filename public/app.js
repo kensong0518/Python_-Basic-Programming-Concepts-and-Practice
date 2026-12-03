@@ -2249,6 +2249,13 @@ async function checkSession(){
 
 async function doLogout(){
   try{ await apiFetch('/api/auth/logout', { method:'POST' }); }catch(e){}
+  /* 把這台電腦上的作答痕跡清掉。
+     學校電腦教室是共用的：前一個人登出後若進度還留在 localStorage，
+     下一個人一進來就會看到「要不要接著考」，而且接的是別人的卷。
+     考試中途登出時也一併取消自動跳題的計時器。 */
+  clearTimeout(_autoNext);
+  clearExamProgress();
+  G.examState = null;
   G.auth = null;
   G.user = '考生';
   renderUserWrap();
@@ -3589,7 +3596,7 @@ function renderQuestion(q, opts){
     </div>
     <div class="qtxt">${q.q}</div>
     ${renderCode(codeForDisplay(q), q.lang || 'cpp')}
-    <div class="opts">`;
+    <div class="opts"${opts.qIdx != null ? ' role="radiogroup" aria-label="選項"' : ''}>`;
   q.opts.forEach((o,i)=>{
     let cls = 'opt';
     if(showAns){
@@ -3600,7 +3607,13 @@ function renderQuestion(q, opts){
     }
     // 原本是把 'examPick(qi,IDX)' 這串字塞進 onclick 再把 IDX 換掉；
     // 改成委派之後直接帶題號與選項索引，不再拼字串。
-    const pick = opts.qIdx != null ? ` data-on="click" data-act="examPick" data-args='[${opts.qIdx},${i}]'` : '';
+    /* 選項原本是純 div：滑鼠點得到，但 Tab 跳不過來、Enter 也選不了，
+       讀螢幕軟體也不知道這是一組單選。補上 radio 語意與 tabindex 之後，
+       鍵盤與輔助工具才操作得了。（A–D／1–4 的快捷鍵本來就有，是另一條路。） */
+    const pick = opts.qIdx != null
+      ? ` data-on="click" data-act="examPick" data-args='[${opts.qIdx},${i}]'` +
+        ` role="radio" tabindex="0" aria-checked="${sel === i ? 'true' : 'false'}"`
+      : '';
     html += `<div class="${cls}"${pick}>
       <span class="lt" style="font-weight:700;margin-right:8px">${String.fromCharCode(65+i)}:</span><span>${escapeHtml(o)}</span></div>`;
   });
@@ -3802,8 +3815,16 @@ function reportQ(qIdx, qid){
   };
 }
 
+/* 自動跳下一題的計時器。留著 handle 才取消得掉——考試中途結束時若不取消，
+   它會在 0.5 秒後對著已經清空的 examState 操作。 */
+let _autoNext = null;
+
 function renderExamQ(){
   const s = G.examState;
+  // 考卷可能在這之前就結束了（交完卷，或伺服器回報考卷已逾時而清掉）。
+  // 這個函式會從好幾個地方被呼叫（自動跳題、鍵盤方向鍵、題號列），
+  // 任何一條慢半拍都會打到空的 examState。
+  if(!s) return;
   const qi = s.idx;
   const q = s.qs[qi];
   const total = s.qs.length;
@@ -3885,16 +3906,26 @@ function examPick(qIdx, optIdx){
   saveExamProgress();
   // 選完後 0.5 秒自動跳下一題（最後一題不跳）
   if(qIdx < s.qs.length - 1){
-    setTimeout(()=>{ s.idx = qIdx + 1; renderExamQ(); }, 500);
+    clearTimeout(_autoNext);
+    _autoNext = setTimeout(()=>{
+      // 這 0.5 秒之間考試可能已經結束（交完卷、或伺服器說考卷逾時而被清掉），
+      // 那就不要再跳題了，否則會對著已經不存在的 examState 操作
+      if(!G.examState || G.examState.result) return;
+      G.examState.idx = qIdx + 1; renderExamQ();
+    }, 500);
   }
 }
-function examNav(d){ saveExamProgress();
+function examNav(d){
   const s = G.examState;
+  if(!s || s.result) return;          // 考完或考卷已失效就不要再動
+  saveExamProgress();
   s.idx = Math.max(0, Math.min(s.qs.length-1, s.idx + d));
   renderExamQ();
 }
 function jumpExam(i){
-  G.examState.idx = i;
+  const s = G.examState;
+  if(!s || s.result) return;
+  s.idx = Math.max(0, Math.min(s.qs.length-1, Number(i) || 0));
   renderExamQ();
 }
 let _timerInt=null;
@@ -4022,6 +4053,7 @@ async function submitExam(){
       // 留著進度只會讓學生一直重試一直失敗。
       if(e.status === 404 || e.status === 410){
         clearExamProgress();
+        clearTimeout(_autoNext);
         G.examState = null;
         toast('這份考卷已經逾時或不存在，成績無法登記，請重新考一次。');
         document.getElementById('exam-run').classList.add('hidden');
@@ -4063,6 +4095,7 @@ async function submitExam(){
 
 function finishExam(ok, score){
   const s = G.examState;
+  clearTimeout(_autoNext);    // 交卷了就不要再自動跳題
   clearExamProgress();        // 到這裡才算真的考完，可以把暫存的進度丟掉
   if(s.offline) toast('這是離線練習，成績沒有登記到後台');
   const chStat = {};
@@ -4417,6 +4450,16 @@ const ACTIONS = {
   toggleChip, adminBatchFromEl, adminSetStatus, deleteScore, examPick,
   reportQ, jumpExam, toggleQEI, backToExamIntro,
 };
+
+/* 用 Enter 或空白鍵觸發的元素：它們不是 <button>，瀏覽器不會自動把按鍵
+   當成點擊，要自己轉，否則鍵盤使用者按下去沒反應。 */
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const el = e.target.closest && e.target.closest('[data-act][tabindex="0"]');
+  if(!el || el.dataset.on !== 'click') return;
+  e.preventDefault();
+  el.click();
+});
 
 for(const type of ['click', 'change', 'input', 'keydown']){
   document.addEventListener(type, e => {

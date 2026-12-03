@@ -87,7 +87,9 @@ test('CSV：成績匯出整條路徑擋得住（跑真的路由）', async () =>
 
 // ------------------------------------------------------- 伺服器設定（讀原始碼確認）
 
-const indexSrc = fs.readFileSync(path.join(ROOT, 'server/src/index.js'), 'utf8');
+// 伺服器的組裝在 app.js，index.js 只負責跑遷移與 listen（拆開是為了讓
+// 測試與模擬可以直接 import app 自己挑 port）。這些設定要去 app.js 找。
+const indexSrc = fs.readFileSync(path.join(ROOT, 'server/src/app.js'), 'utf8');
 
 test('設定：有開 trust proxy，req.ip 才會是學生真正的 IP', () => {
   assert.match(indexSrc, /app\.set\(\s*['"]trust proxy['"]\s*,\s*1\s*\)/,

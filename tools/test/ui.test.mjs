@@ -314,3 +314,123 @@ test('手機版', { skip: chromium ? false : '沒有安裝 playwright' }, async 
     srv.close();
   }
 });
+
+/**
+ * 以使用者角度跑過二十趟之後抓到的三個問題。tools/sim/ 是那次模擬的腳本。
+ */
+test('使用者模擬抓到的問題', { skip: chromium ? false : '沒有安裝 playwright' }, async (t) => {
+  const { buildExam } = await import(path.join(ROOT, 'server/src/bank.js'));
+  const qs = buildExam({ lang: 'cpp', chapter: 3, count: 6, diff: 2 }).qs
+    .map(q => ({ id: q.id, ch: q.ch, q: q.q, code: q.code, pyCode: q.pyCode, opts: q.opts, lang: 'cpp', gen: q.gen }));
+
+  let submitStatus = 200;
+  const srv = http.createServer((req, res) => {
+    const u = req.url.split('?')[0];
+    if (u.startsWith('/api/')) {
+      res.setHeader('Content-Type', 'application/json');
+      if (u === '/api/auth/me') return res.end(JSON.stringify({ id:'1', email:'s@x.com', name:'陳小明',
+        role:'student', approval_status:'approved', school:'興安國中', class_name:'七年一班' }));
+      if (u === '/api/exam/start') return res.end(JSON.stringify({ examId:'E1', qs, limitMs:5400000 }));
+      if (u === '/api/exam/submit') {
+        if (submitStatus !== 200) { res.statusCode = submitStatus; return res.end('{"error":"這份考卷已經逾時"}'); }
+        return res.end(JSON.stringify({ ok:true, score:50, correctCount:3, total:qs.length,
+          key: qs.map(() => ({ a:0, exp:'', detailedExp:'' })) }));
+      }
+      if (u === '/api/auth/logout') return res.end('{"ok":true}');
+      return res.end('[]');
+    }
+    const f = path.join(PUB, u === '/' ? 'index.html' : u);
+    if (!fs.existsSync(f)) { res.statusCode = 404; return res.end('x'); }
+    res.setHeader('Content-Type', MIME[path.extname(f)] || 'text/plain');
+    res.end(fs.readFileSync(f));
+  });
+  await new Promise(r => srv.listen(0, r));
+  const base = `http://localhost:${srv.address().port}/`;
+  const browser = await chromium.launch();
+
+  const fresh = async () => {
+    const pg = await browser.newPage();
+    const errs = [];
+    pg.on('pageerror', e => errs.push(e.message));
+    await pg.goto(base, { waitUntil: 'networkidle' });
+    await pg.waitForTimeout(500);
+    return { pg, errs };
+  };
+  const answer = async (pg, i) => {
+    await pg.locator(`[data-act="jumpExam"][data-args='[${i}]']`).click();
+    await pg.waitForTimeout(120);
+    await pg.locator('#exam-qwrap .opt[data-act="examPick"]').first().click();
+    await pg.waitForTimeout(100);
+  };
+
+  try {
+    await t.test('考卷在伺服器上失效之後，不會丟出執行期錯誤', async () => {
+      // 選完答案有一個 0.5 秒後自動跳下一題的計時器。伺服器回 404／410 時
+      // 會把 examState 清掉回首頁，那個計時器若沒取消，就會對著 null 操作。
+      const { pg, errs } = await fresh();
+      await pg.locator('[data-act="startExam"]').first().click();
+      await pg.waitForTimeout(1200);
+      submitStatus = 404;
+      await answer(pg, 0);                       // 這一下會排一個 0.5 秒後跳題
+      await pg.locator('[data-act="askSubmit"]').first().click();
+      await pg.waitForTimeout(200);
+      await pg.locator('[data-act="submitExam"]').first().click();
+      await pg.waitForTimeout(1500);             // 等自動跳題的計時器也燒完
+      submitStatus = 200;
+      assert.deepEqual(errs.filter(e => /null|undefined/.test(e)), [],
+        `考卷失效後丟出執行期錯誤：${errs[0] || ''}`);
+      await pg.close();
+    });
+
+    await t.test('登出之後，這台電腦上不會留下別人的作答進度', async () => {
+      // 學校電腦教室共用機器：進度留著的話，下一個人會看到「要不要接著考」，
+      // 而且接的是前一個人的卷。
+      const { pg } = await fresh();
+      await pg.locator('[data-act="startExam"]').first().click();
+      await pg.waitForTimeout(1200);
+      await answer(pg, 0); await answer(pg, 1);
+      assert.ok(await pg.evaluate(() => localStorage.getItem('hs_prog_exam_v1')), '作答中本來就該有進度');
+      pg.on('dialog', d => d.accept());
+      await pg.locator('[data-act="doLogout"]').last().click();
+      await pg.waitForTimeout(1200);
+      assert.equal(await pg.evaluate(() => localStorage.getItem('hs_prog_exam_v1')), null,
+        '登出後作答進度還留在這台電腦上');
+      await pg.close();
+    });
+
+    await t.test('只用鍵盤也能作答', async () => {
+      // 選項是 div，瀏覽器不會自動讓它可聚焦、也不會把 Enter 當成點擊
+      const { pg } = await fresh();
+      await pg.locator('[data-act="startExam"]').first().click();
+      await pg.waitForTimeout(1200);
+      const sem = await pg.evaluate(() => {
+        const o = [...document.querySelectorAll('#exam-qwrap .opt[data-act="examPick"]')];
+        return { 可聚焦: o.every(x => x.tabIndex === 0),
+                 單選語意: o.every(x => x.getAttribute('role') === 'radio'),
+                 群組: document.querySelector('#exam-qwrap .opts')?.getAttribute('role') };
+      });
+      assert.ok(sem.可聚焦, 'Tab 跳不到選項');
+      assert.ok(sem.單選語意, '選項沒有 radio 語意，讀螢幕軟體不知道這是一組單選');
+      assert.equal(sem.群組, 'radiogroup');
+
+      await pg.evaluate(() => document.querySelector('#exam-qwrap .opt[role="radio"]').focus());
+      await pg.keyboard.press('Enter');
+      await pg.waitForTimeout(800);
+      assert.match(await pg.locator('#exam-prog-txt').innerText(), /^1\//, 'Enter 沒有選到答案');
+      await pg.evaluate(() => document.querySelectorAll('#exam-qwrap .opt[role="radio"]')[1].focus());
+      await pg.keyboard.press(' ');
+      await pg.waitForTimeout(800);
+      assert.match(await pg.locator('#exam-prog-txt').innerText(), /^2\//, '空白鍵沒有選到答案');
+
+      await pg.locator(`[data-act="jumpExam"][data-args='[0]']`).click();
+      await pg.waitForTimeout(400);
+      const aria = await pg.evaluate(() =>
+        [...document.querySelectorAll('#exam-qwrap .opt[role="radio"]')].map(x => x.getAttribute('aria-checked')));
+      assert.equal(aria.filter(a => a === 'true').length, 1, 'aria-checked 沒有正確標示被選的那一個');
+      await pg.close();
+    });
+  } finally {
+    await browser.close();
+    srv.close();
+  }
+});
