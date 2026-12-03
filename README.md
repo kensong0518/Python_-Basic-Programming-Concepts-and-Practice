@@ -142,48 +142,38 @@ exceljs → uuid   GHSA-w5hq-g745-h8pq（v3/v5/v6 傳 buf 參數時缺少邊界�
 
 ### 部署怎麼觸發
 
-推上 `main`，Render 收到 GitHub 的 push 通知就自動部署。
+推上 `main` → `check.yml` 跑快速檢查 → 通過後 `deploy.yml` 呼叫 Render 的
+Deploy Hook → 部署完再打 `/api/health` 比對 commit，確認新版真的上線。
 
-這件事曾經整整壞掉一段時間，而且壞得很安靜：Render 的 GitHub App 在
-kensong0518 帳號下只被授權看 `yiju` 一個 repo，沒有這一個。Render 仍然
-部署得動（它存著 Git 憑證，拉得到程式碼），但收不到這個 repo 的 push 事件，
-所以推再多次都不會自己部署，服務頁也不會顯示任何錯誤——曾經一天推了 11 個
-commit 一次都沒觸發。排查時的關鍵線索是服務頁 Settings → Update Source
-的 repo 清單只有兩個，搜尋「Python」顯示 No results。
-
-修法（2026-12-03）：github.com/settings/installations → Render →
-Configure → Repository access → Only select repositories 裡加入
-`Python_-Basic-Programming-Concepts-and-Practice` → Save。
-這一步會要求收信驗證身分，只有帳號本人做得到。
-
-授權生效的判斷方式：Render 服務頁 → Settings → Source → Edit，
-repo 清單裡要看得到這個 repo（修好之前是完全找不到）。
-授權之後若 push 仍然沒反應，到同一個 Update Source 對話框重選一次
-repo 再 Deploy，讓 Render 重新訂閱這個 repo 的 push 事件。
-
-要確認自動部署真的通了，看部署紀錄那一筆的 TRIGGER 欄：
-寫 `Manual` 是手動按的，寫 `Commit`／`Deployed by` 之類才是 push 觸發的。
-光看「有部署成功」不算數——手動按也會成功。
-
-`.github/workflows/check.yml` 仍然會在每次推送時跑檢查，但它和部署
-各走各的，檢查沒過不會擋下 Render 的部署。
-
-2026-12-03 的實際狀況：授權生效後又試了重選 Source、把 Auto-Deploy 關掉再開，
-push 仍然沒有在 Render 的 Events 留下任何事件。在原生連線恢復之前，
-實際可用的是下面這條 Deploy Hook 路線（一樣免費）。
-
-#### 備援：用 Deploy Hook 部署
-
-`.github/workflows/deploy.yml` 保留著，但預設不啟用——上面的原生連線修好
-之後就不需要它了。真要用（例如想讓「檢查通過才部署」成立），補兩個
-Repository secret 就會自己啟動：
+需要兩個 Repository secret（都已設定，2026-12-03）：
 
 | Secret | 哪裡拿 |
 | --- | --- |
-| `RENDER_DEPLOY_HOOK` | Render 服務頁 → Settings → Deploy Hook |
+| `RENDER_DEPLOY_HOOK` | Render 服務頁 → Settings → Deploy Hook，右端的 Copy |
 | `SITE_URL` | `https://quiz-app-i9k4.onrender.com` |
 
-沒設的話 workflow 直接略過，不會變紅燈。
+沒設的話 workflow 會直接略過，不會變紅燈，但就得自己按手動部署。
+
+這條路比 Render 原生的自動部署多一層保障：檢查沒過就不會部署，而且部署後
+會主動確認新版真的上線（手動部署曾經點擊落空而沒人發現）。
+
+#### Render 原生的自動部署為什麼不用
+
+原生那條（Render 收到 GitHub push 通知自己部署）目前是壞的，而且壞得很安靜。
+
+根因之一已經排除：Render 的 GitHub App 原本在 kensong0518 帳號下只被授權看
+`yiju` 一個 repo，沒有這一個。2026-12-03 已在 github.com/settings/installations
+→ Render → Configure → Repository access 加入本 repo（這一步會要求收信驗證
+身分，只有帳號本人做得到），Render 的 Update Source 清單現在列得出這個 repo。
+
+但授權之後 push 仍然不會觸發：又試過重選 Source（Render 當成「沒有變更」靜默
+略過）、把 Auto-Deploy 關掉再開，推了三次測試，Render 的 Events **連一筆事件
+都沒有**——不是被過濾，是根本沒收到。剩下的是 Render 內部看不到也清不掉的
+狀態，要開 support ticket 才查得到。
+
+判斷原生那條有沒有恢復：看部署紀錄的 TRIGGER 欄。`Deploy Hook` 是走上面這條
+GitHub Actions，`Manual` 是手動按的，要變成 push 觸發的字樣才算原生恢復。
+光看「有部署成功」不算數。
 
 #### 手動部署
 
