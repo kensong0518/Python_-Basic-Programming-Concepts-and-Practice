@@ -18,11 +18,15 @@ const has = cmd => spawnSync(process.platform === 'win32' ? 'where' : 'which', [
 const steps = [
   { name: '後端語法', cmd: 'node', args: ['--check', 'server/src/index.js'] },
   { name: '前端 HTML 與事件', cmd: 'node', args: ['tools/check-frontend.mjs'] },
+  { name: '後端測試', cmd: 'node', summary: /^# (?:tests|pass|fail) \d+$/gm,
+    args: ['--test', 'tools/test/exam.test.mjs', 'tools/test/grading.test.mjs',
+           'tools/test/permission.test.mjs', 'tools/test/report.test.mjs'] },
   { name: '題庫結構', cmd: 'node', args: ['tools/qbank/structure.mjs'] },
   { name: '盲測基準', cmd: 'node', args: ['tools/qbank/check-blind.mjs'] },
   { name: '獨立重算', cmd: 'python3', args: ['-I', 'tools/qbank/oracle.py'], need: 'python3' },
   { name: '題庫實跑', cmd: 'node', args: ['tools/qbank/execute.cjs'], need: 'g++', slow: true },
   { name: '產生器驗證', cmd: 'node', args: ['tools/verify-bank.mjs', '200', '1', '1'], need: 'g++', slow: true },
+  { name: '產生器覆蓋', cmd: 'node', args: ['tools/qbank/generators.mjs', '8'], need: 'g++', slow: true },
 ];
 
 // 後端每個檔案都要過語法檢查，不只進入點
@@ -41,7 +45,8 @@ for (const s of steps) {
   const out = (r.stdout || '') + (r.stderr || '');
   if (r.status === 0) {
     console.log(`✓ ${s.name}`);
-    if (!s.quiet && out.trim()) console.log(out.trimEnd().split('\n').map(l => '   ' + l).join('\n'));
+    const body = s.summary ? (out.match(s.summary) || []).join('\n') : out;
+    if (!s.quiet && body.trim()) console.log(body.trimEnd().split('\n').map(l => '   ' + l).join('\n'));
   } else {
     failed++;
     console.log(`✗ ${s.name}`);

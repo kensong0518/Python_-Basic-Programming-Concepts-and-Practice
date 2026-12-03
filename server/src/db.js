@@ -3,6 +3,14 @@ import fs from 'fs';
 
 let pool = null;
 
+/**
+ * 測試用：塞一個假的連線池進來，不必連真的 TiDB。
+ * 正式執行時沒有人會呼叫它，pool 仍由 getPool() 自己建立。
+ */
+export function setPoolForTests(fake) {
+  pool = fake;
+}
+
 export function getPool() {
   if (pool) return pool;
 
@@ -45,6 +53,7 @@ export async function runMigrations() {
   await dropColumn('groq_key_enc');   // 已移除 AI 出題功能，連同存過的金鑰一併刪除
   await createExamSessions();
   await createQuestionReports();
+  await createPapers();
   startRetentionSweep();
 }
 
@@ -53,14 +62,36 @@ export async function runMigrations() {
  * 與其等爆掉，不如留下夠用的區間：教材存取紀錄 180 天、已處理的回報 90 天。
  * 每 12 小時掃一次就夠，失敗只記 log，不影響服務。
  */
+/**
+ * 老師出的考卷：每份存一個短代碼，用代碼可以把同一份題目與答案卷調回來。
+ * 沒有這個的話重新整理就換一份，印壞了或要補印都得重出。
+ */
+async function createPapers() {
+  try {
+    await getPool().query(`
+      CREATE TABLE IF NOT EXISTS papers (
+        code       VARCHAR(12) PRIMARY KEY,
+        user_id    BIGINT NOT NULL,
+        payload    JSON NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_user (user_id),
+        KEY idx_created (created_at)
+      )`);
+    console.log('[migrate] 已確認 papers 資料表存在');
+  } catch (err) {
+    console.error('[migrate] 建立 papers 失敗，APP 仍會繼續啟動：', err.message);
+  }
+}
+
 function startRetentionSweep() {
   const sweep = async () => {
     try {
       const db = getPool();
       const [a] = await db.query('DELETE FROM apcs_access_log WHERE accessed_at < NOW() - INTERVAL 180 DAY');
       const [b] = await db.query('DELETE FROM question_reports WHERE resolved = 1 AND created_at < NOW() - INTERVAL 90 DAY');
-      if (a.affectedRows || b.affectedRows)
-        console.log(`[retention] 清掉教材紀錄 ${a.affectedRows} 筆、已處理回報 ${b.affectedRows} 筆`);
+      const [c] = await db.query('DELETE FROM papers WHERE created_at < NOW() - INTERVAL 365 DAY');
+      if (a.affectedRows || b.affectedRows || c.affectedRows)
+        console.log(`[retention] 清掉教材紀錄 ${a.affectedRows} 筆、已處理回報 ${b.affectedRows} 筆、過期考卷 ${c.affectedRows} 份`);
     } catch (err) {
       console.error('[retention] 清理失敗，下次再試：', err.message);
     }

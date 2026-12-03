@@ -64,6 +64,9 @@ button{cursor:pointer;font-family:inherit}
 .ver-mini-btn{padding:6px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:12px;font-weight:700;color:var(--dim);cursor:pointer}
 .ver-mini-btn.on{background:var(--green);border-color:var(--green);color:#fff}
 .t-empty{text-align:center;padding:44px 10px;color:var(--muted);font-size:13px}
+.paper-code{font-size:12px;color:var(--dim);margin-top:4px}
+.t-recall{display:flex;gap:8px;margin-top:10px}
+.t-recall input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;letter-spacing:2px;text-align:center;font-family:ui-monospace,monospace}
 .paper-src{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
 .paper-src.real{background:var(--greenll);color:var(--green)}
 .paper-src.tpl{background:#ede9fe;color:#5b21b6}
@@ -618,6 +621,10 @@ pre.code-block .cm{color:#8b949e;font-style:italic}
                 <button class="mt-btn" id="tl-py" onclick="setTeacherLang('python')">🐍 Python</button>
               </div></div>
             <button class="btn btn-green full" onclick="teacherGen()">🎲 隨機出題</button>
+            <div class="t-recall">
+              <input id="t-code" maxlength="6" placeholder="考卷代碼" oninput="this.value=this.value.toUpperCase().replace(/[^0-9A-Z]/g,'')">
+              <button class="btn-sm" onclick="recallPaper()">調回舊卷</button>
+            </div>
           </div>
           <div class="t-sec">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
@@ -3216,6 +3223,7 @@ async function teacherGen(){
     document.getElementById('ver-toggle').classList.remove('hidden');
     document.getElementById('t-actions').classList.remove('hidden');
     if(r.relaxed) toast('符合難度的題目不足，已混入其他難度補滿');
+    PAPER.code = r.code || null;
     if(r.topped)  toast('所選條件的題目不足 '+r.topped+' 題，已從另一個來源補滿（每題下方有來源標籤）');
     if(r.short)   toast('所選章節與語言的題目只有 '+r.qs.length+' 題，少了 '+r.short+' 題。Python 模式下第 6 章（指標）題目較少，建議多選幾章或改用 C++。');
     if(r.count < count) toast(`這些條件最多只出得到 ${r.count} 題`);
@@ -3234,6 +3242,29 @@ function paperMeta(){
   const mName  = {real:'真題',tpl:'模板',mix:'混合'}[PAPER.mode] || '';
   return { chName, dName, mName };
 }
+/* 用代碼把先前出過的同一份考卷調回來（補印、對答案都用得到） */
+async function recallPaper(){
+  const code = (document.getElementById('t-code').value || '').trim();
+  if(code.length < 4) { toast('請輸入考卷代碼'); return; }
+  try{
+    const r = await fetch('/api/admin/paper/' + encodeURIComponent(code));
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || '調閱失敗');
+    PAPER = { ...d, qs: d.qs.map((q,i) => ({ ...q, no: i+1 })) };
+    TP.chs   = Array.isArray(d.chapters) ? d.chapters.slice() : [];
+    TP.diffs = Array.isArray(d.diffs) ? d.diffs.slice() : [];
+    TP.mode  = d.mode || 'real';
+    TP.lang  = d.lang || 'cpp';
+    initPaperTab();
+    // 把設定區的標籤同步成這份卷的條件，否則畫面顯示的條件跟卷子對不上
+    document.querySelectorAll('[data-ch]').forEach(b => b.classList.toggle('on', TP.chs.includes(Number(b.dataset.ch))));
+    document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', TP.diffs.includes(Number(b.dataset.diff))));
+    setTeacherLang(TP.lang);
+    renderPaper();
+    toast('已調回 ' + d.createdAt.slice(0,10) + ' 出的考卷，共 ' + d.count + ' 題');
+  }catch(e){ toast(e.message || '調閱失敗'); }
+}
+
 function renderPaper(){
   const r = PAPER, L = 'ABCD', wa = TP.ver === 'teacher';
   const cls = document.getElementById('t-class').value.trim() || '____________';
@@ -3256,6 +3287,7 @@ function renderPaper(){
       <div class="paper-head">
         <h3>程式能力檢測練習卷${wa ? '（含解析）' : ''}</h3>
         <div class="paper-meta">${r.lang === 'python' ? '🐍 Python' : '🅒 C/C++'}　${escapeHtml(chName)}　${dName}　${mName}　共 ${r.count} 題　每題 ${(100/r.count).toFixed(1)} 分</div>
+        ${r.code ? `<div class="paper-code">考卷代碼 <b>${escapeHtml(r.code)}</b>　（用這組代碼可以把同一份卷調回來補印）</div>` : ''}
       </div>
       <div class="paper-fields no-print-fields"><span>班級：${escapeHtml(cls)}</span><span>座號：________</span><span>姓名：____________________</span><span>分數：________</span></div>
       ${qs}

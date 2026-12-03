@@ -208,9 +208,17 @@ router.get('/paper', (req, res) => {
       built = u.qs.length ? { relaxed: !!(r && r.relaxed), qs: u.qs } : null;
     }
     if (!built) return res.status(400).json({ error: '沒有符合條件的題目，請放寬條件' });
+
+    // 每份考卷存一個短代碼，老師可以用代碼把同一份調回來補印。
+    // 去掉 0/O/1/I 這些印出來會看錯的字。
+    const AB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const code = Array.from({ length: 6 }, () => AB[Math.floor(Math.random() * AB.length)]).join('');
+    getPool().query('INSERT INTO papers (code, user_id, payload) VALUES (?, ?, ?)',
+      [code, req.user.id, JSON.stringify({ qs: built.qs, lang, mode, chapters, diffs })])
+      .catch(err => console.error('[paper/save]', err.message));
     res.json({
       lang, mode, chapters, diffs, count: built.qs.length, relaxed: !!built.relaxed, topped,
-      short: Math.max(0, count - built.qs.length),
+      short: Math.max(0, count - built.qs.length), code,
       generatedAt: new Date().toISOString(),
       qs: built.qs.map((q, i) => ({
         no: i + 1, ch: q.ch, q: q.q, code: q.code ?? null, opts: q.opts,
@@ -220,6 +228,23 @@ router.get('/paper', (req, res) => {
   } catch (err) {
     console.error('[admin/paper]', err.message);
     res.status(500).json({ error: '出考卷失敗，請稍後再試' });
+  }
+});
+
+/** 用代碼把先前出過的考卷原樣調回來（補印、對答案都用得到） */
+router.get('/paper/:code', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 12);
+    if (!code) return res.status(400).json({ error: '代碼格式不對' });
+    const [rows] = await getPool().query(
+      'SELECT payload, created_at FROM papers WHERE code = ?', [code]);
+    if (!rows.length) return res.status(404).json({ error: '找不到這個代碼的考卷' });
+    let p = rows[0].payload;
+    if (typeof p === 'string') p = JSON.parse(p);
+    res.json({ ...p, code, createdAt: rows[0].created_at, count: (p.qs || []).length });
+  } catch (err) {
+    console.error('[admin/paper/:code]', err.message);
+    res.status(500).json({ error: '調閱失敗' });
   }
 });
 
