@@ -33,11 +33,26 @@ fail() {
 
 [ -n "${APCS_FETCH_TOKEN:-}" ] || fail "沒有設定 APCS_FETCH_TOKEN"
 
-URL="https://api.github.com/repos/kensong0518/apcs-transfer-temp/contents/apcs.html"
-CODE=$(curl -sS -w '%{http_code}' -o "$DEST.tmp" \
-  -H "Authorization: Bearer $APCS_FETCH_TOKEN" \
-  -H "Accept: application/vnd.github.raw" \
-  "$URL" || echo 000)
+# 兩個端點都試。raw.githubusercontent 這個請求形狀（含 Authorization: token）
+# 與 Render 原本內嵌的建置指令完全一樣，是已經驗證可行的那一個，所以放第一順位；
+# api.github.com 當備援，細粒度權杖只給 Contents 讀取權時走得通。
+#
+# 註：在開發容器裡測不出認證是否正確，因為容器的 HTTPS 代理會自動補上 GitHub
+# 認證，連假權杖都會成功。真正的驗證只能看 Render 的建置日誌。
+RAW="https://raw.githubusercontent.com/kensong0518/apcs-transfer-temp/main/apcs.html"
+API="https://api.github.com/repos/kensong0518/apcs-transfer-temp/contents/apcs.html"
+
+fetch() {
+  curl -sS -w '%{http_code}' -o "$DEST.tmp" \
+    -H "Authorization: token $APCS_FETCH_TOKEN" \
+    -H "Accept: $2" "$1" 2>/dev/null || echo 000
+}
+
+CODE=$(fetch "$RAW" 'application/vnd.github.raw')
+if [ "$CODE" != "200" ]; then
+  echo "APCS_FETCH raw 端點 http=$CODE，改試 API 端點"
+  CODE=$(fetch "$API" 'application/vnd.github.raw')
+fi
 
 if [ "$CODE" != "200" ]; then
   rm -f "$DEST.tmp"
